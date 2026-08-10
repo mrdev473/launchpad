@@ -13,6 +13,7 @@ import {
   loadDraft,
   saveDraft,
 } from "@/lib/draft";
+import { addMyToken } from "@/lib/my-tokens";
 import { explorerUrl } from "@/lib/network";
 import { useNetwork } from "./solana-providers";
 
@@ -268,6 +269,19 @@ export function TokenCreator() {
       );
       if (result.value.err)
         throw new Error(`Transaction failed: ${JSON.stringify(result.value.err)}`);
+
+      // The token exists on-chain now: drop the draft immediately (don't wait
+      // for the effect — a refresh mid-render would restore stale data) and
+      // remember the launch on this device.
+      clearDraft(DRAFT_KEY);
+      addMyToken({
+        mint: mint.toBase58(),
+        name: form.name.trim(),
+        symbol: form.symbol.trim().toUpperCase(),
+        image: logoUrl,
+        network,
+        createdAt: Date.now(),
+      });
 
       setPhase({ step: "done", mint: mint.toBase58(), signature });
 

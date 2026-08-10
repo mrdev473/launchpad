@@ -1,5 +1,6 @@
 import { SiteHeader } from "@/components/site-header";
 import { TokenCreator } from "@/components/token-creator";
+import { MyCoins } from "@/components/my-coins";
 import { RecentLaunches } from "@/components/recent-launches";
 
 const STATS = [
@@ -110,6 +111,8 @@ export default function Home() {
               ))}
             </dl>
           </section>
+
+          <MyCoins />
 
           <RecentLaunches />
 

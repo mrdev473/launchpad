@@ -250,6 +250,9 @@ export function PoolCreator() {
             ? { recipient: new PublicKey(FEE_WALLET), sol: POOL_FEE_SOL }
             : undefined,
       });
+      // Pool is live: drop the draft immediately so a refresh can't restore
+      // the form for an already-created pool.
+      clearDraft(DRAFT_KEY);
       setPhase({ step: "done", poolId: result.poolId, txId: result.txId });
       const confetti = (await import("canvas-confetti")).default;
       confetti({ particleCount: 160, spread: 75, origin: { y: 0.6 } });
