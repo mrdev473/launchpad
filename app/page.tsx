@@ -66,18 +66,6 @@ function Eyebrow({ children }: { children: React.ReactNode }) {
 export default function Home() {
   return (
     <>
-      {/* Announcement bar */}
-      <div className="flex items-center justify-center gap-2 border-b border-white/[0.06] bg-[#0b0e0c] px-4 py-2 text-center font-mono text-[11px] uppercase tracking-wider text-zinc-500">
-        <span className="relative flex size-1.5">
-          <span className="absolute inline-flex size-1.5 animate-ping rounded-full bg-accent opacity-75" />
-          <span className="relative inline-flex size-1.5 rounded-full bg-accent" />
-        </span>
-        <span>
-          <span className="font-bold text-accent">~0.02 SOL</span> network cost
-          — cheapest way to blast a coin onto Solana
-        </span>
-      </div>
-
       <SiteHeader />
 
       <main className="relative flex-1">
