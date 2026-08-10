@@ -887,7 +887,7 @@ function SuccessCard({
       </div>
 
       <a
-        className="mt-4 inline-flex h-11 w-full items-center justify-center rounded-full bg-accent text-sm font-bold text-[#04110a] transition-all hover:brightness-110"
+        className="btn-primary mt-4 h-11 w-full text-sm"
         href={`/liquidity?mint=${mint}`}
       >
         Next step: create a liquidity pool 💧

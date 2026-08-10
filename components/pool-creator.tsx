@@ -384,7 +384,7 @@ export function PoolCreator() {
     return (
       <div className="rounded-2xl border border-accent/20 bg-gradient-to-b from-[#0d110e] to-[#090b0a] p-8 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_24px_60px_-24px_rgba(0,0,0,0.9)]">
         <div className="mx-auto grid size-16 place-items-center rounded-full bg-accent/15 text-3xl ring-1 ring-accent/40">
-          💧
+          🚀
         </div>
         <h2 className="mt-4 text-2xl font-bold">
           Your pool is live{selectedLaunch ? ` — $${selectedLaunch.symbol}` : ""}!
@@ -612,7 +612,7 @@ export function PoolCreator() {
                 ? "Approve in your wallet…"
                 : phase.step === "confirming"
                   ? "Confirming on Solana…"
-                  : (validationError ?? "Create pool 💧")}
+                  : (validationError ?? "Create pool 🚀")}
           </button>
         ) : (
           <button
