@@ -1,36 +1,98 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Launchpad — Solana meme coin creator
 
-## Getting Started
+A non-custodial website for creating tokens on Solana. Users connect their own
+wallet (Phantom, Solflare, Backpack, …), fill in name / ticker / logo / supply,
+and sign **one transaction** that:
 
-First, run the development server:
+1. Creates a Token-2022 mint with on-chain metadata (name, symbol, metadata URI
+   — no separate Metaplex program involved)
+2. Mints the full supply to the creator's wallet
+3. Revokes the mint authority and never sets a freeze authority (both optional
+   toggles, on by default — this is what makes rug-check screeners mark a coin
+   as safe)
+4. Optionally transfers a platform fee to your wallet
+
+The site never holds keys or funds; users pay their own network rent
+(~0.02 SOL).
+
+## Run locally
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000, switch to **Devnet** in the header, connect a
+wallet, and use the built-in airdrop link for free test SOL.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Environment variables
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+See `.env.example`. Everything is optional for devnet testing. For a real
+mainnet deployment you want:
 
-## Learn More
+- `NEXT_PUBLIC_RPC_MAINNET` — a dedicated RPC (free tier at
+  [helius.dev](https://helius.dev) or [quicknode.com](https://quicknode.com));
+  the public endpoint rate-limits hard.
+- `PINATA_JWT` — free API key (JWT) from [pinata.cloud](https://pinata.cloud);
+  pins logos & metadata permanently to IPFS, which is the production-grade
+  choice for token metadata. Optional `PINATA_GATEWAY` for a dedicated
+  gateway domain. Falls back to Vercel Blob, then local disk.
+- `BLOB_READ_WRITE_TOKEN` — fallback storage, created automatically when you
+  add a **Blob store** to the Vercel project (Storage tab).
+- `NEXT_PUBLIC_FEE_WALLET` + `NEXT_PUBLIC_FEE_SOL` — set these to charge a
+  service fee (e.g. `0.05`) inside the creation transaction. Empty = free.
 
-To learn more about Next.js, take a look at the following resources:
+## Testing without a browser wallet
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+`scripts/create-token-devnet.ts` runs the exact transaction the site builds,
+headlessly, and verifies the resulting mint on-chain (metadata, supply,
+revoked authorities):
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+# against devnet (needs faucet SOL; the script airdrops automatically)
+npx tsx scripts/create-token-devnet.ts
 
-## Deploy on Vercel
+# against a local validator (no faucet limits)
+solana-test-validator --reset --quiet &
+NEXT_PUBLIC_RPC_DEVNET=http://127.0.0.1:8899 npx tsx scripts/create-token-devnet.ts
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Liquidity pools (Raydium)
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The `/liquidity` page creates a Raydium **CPMM** pool (token/SOL) so a coin
+becomes tradable — one signature, non-custodial, Token-2022 compatible, no
+OpenBook market needed. Costs: 0.15 SOL Raydium protocol fee + ~0.02 SOL rent
++ the configurable service fee (`NEXT_PUBLIC_POOL_FEE_SOL`, default 0.1).
+`scripts/create-pool-devnet.ts` verifies the full flow headlessly (works
+against a local validator with the CPMM program cloned from devnet:
+`solana-test-validator --reset --url https://api.devnet.solana.com \
+  --clone-upgradeable-program DRaycpLY18LhpbydsBWbVJtxpNv9oXPgjRSfpF2bWpYb \
+  --clone 3oE58BKVt8KuYkGxx8zBojugnymWmBiyafWgMrnb6eYy \
+  --clone 5MxLgy9oPdTC3YgkiePHqr3EoCRD9uLVYRQS2ANAs7wy`).
+
+> **Important:** the public Solana mainnet RPC (`api.mainnet-beta.solana.com`)
+> returns 403 to browser requests. The site does not work on mainnet without
+> your own `NEXT_PUBLIC_RPC_MAINNET` endpoint (free key at helius.dev).
+
+## Deploy
+
+```bash
+npx vercel deploy        # preview
+npx vercel deploy --prod # production
+```
+
+Then add a Blob store in the Vercel dashboard (Storage → Create → Blob) and
+set the env vars above.
+
+## Architecture notes
+
+- `lib/token.ts` — builds the single creation transaction (Token-2022 +
+  metadata extension). Includes handling for the 355-byte Multisig-length
+  padding edge case in rent calculation.
+- `app/api/upload/route.ts` — logo/metadata uploads: Vercel Blob when
+  configured, local-disk fallback otherwise (served by
+  `app/uploads/[name]/route.ts`).
+- `components/token-creator.tsx` — form, live preview, creation flow, success
+  screen.
+- Liquidity pools are deliberately out of scope; the success screen links to
+  Raydium's pool creation for that.
