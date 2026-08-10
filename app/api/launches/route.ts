@@ -57,9 +57,10 @@ async function writeLaunches(launches: Launch[]): Promise<void> {
   await writeFile(LOCAL_PATH, json);
 }
 
-/** Personal launch history: requires ?creator=<wallet address>. */
+/** Personal launch history: requires ?creator=<wallet>, optional &network=. */
 export async function GET(req: NextRequest) {
   const creator = req.nextUrl.searchParams.get("creator");
+  const network = req.nextUrl.searchParams.get("network");
   if (!creator) {
     return NextResponse.json({ launches: [] });
   }
@@ -67,7 +68,9 @@ export async function GET(req: NextRequest) {
   return NextResponse.json(
     {
       launches: launches
-        .filter((l) => l.creator === creator)
+        .filter(
+          (l) => l.creator === creator && (!network || l.network === network)
+        )
         .slice(0, PER_CREATOR),
     },
     { headers: { "Cache-Control": "no-store" } }

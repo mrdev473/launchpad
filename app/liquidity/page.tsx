@@ -4,7 +4,7 @@ import { SiteHeader } from "@/components/site-header";
 import { PoolCreator } from "@/components/pool-creator";
 
 export const metadata: Metadata = {
-  title: "Create a liquidity pool — Launchpad",
+  title: "Create a liquidity pool — CoinBlast",
   description:
     "Make your coin tradable: create a Raydium liquidity pool for your token in one signature.",
 };
@@ -50,7 +50,7 @@ export default function LiquidityPage() {
 
       <footer className="border-t border-white/[0.07] py-8 text-center text-xs leading-relaxed text-zinc-600">
         <p className="mx-auto max-w-2xl px-4">
-          Launchpad is a token-creation tool, not financial advice. Creating a
+          CoinBlast is a token-creation tool, not financial advice. Creating a
           pool locks your deposit into the market — do your own research.
         </p>
       </footer>

@@ -11,6 +11,15 @@ import { explorerUrl } from "@/lib/network";
 import { useNetwork } from "./solana-providers";
 import type { Launch } from "@/app/api/launches/route";
 
+/** A token the connected wallet can pick — from our launch registry or found
+ *  on-chain in the wallet (Token-2022 mints with embedded metadata). */
+interface PickerToken {
+  mint: string;
+  name: string;
+  symbol: string;
+  image: string | null;
+}
+
 const FEE_WALLET = process.env.NEXT_PUBLIC_FEE_WALLET;
 /** Our service fee for pool creation, on top of Raydium's 0.15 SOL. */
 const POOL_FEE_SOL = Number(process.env.NEXT_PUBLIC_POOL_FEE_SOL ?? 0.1);
@@ -27,12 +36,20 @@ type Phase =
   | { step: "done"; poolId: string; txId: string }
   | { step: "error"; message: string };
 
-const DRAFT_KEY = "launchpad:pool-draft:v1";
+const DRAFT_KEY = "coinblast:pool-draft:v1";
 
 interface PoolDraft {
   mint: string;
   tokenAmount: string;
   solAmount: string;
+}
+
+/** Format raw units back into a human amount, trimming trailing zeros. */
+function formatRaw(raw: bigint, decimals: number): string {
+  const s = raw.toString().padStart(decimals + 1, "0");
+  const whole = s.slice(0, s.length - decimals) || "0";
+  const frac = decimals ? s.slice(s.length - decimals).replace(/0+$/, "") : "";
+  return frac ? `${whole}.${frac}` : whole;
 }
 
 /** Parse a human amount ("1,000,000.5") into raw units without float loss. */
@@ -55,7 +72,7 @@ export function PoolCreator() {
   const { network } = useNetwork();
   const searchParams = useSearchParams();
 
-  const [launches, setLaunches] = useState<Launch[]>([]);
+  const [launches, setLaunches] = useState<PickerToken[]>([]);
   const [mintInput, setMintInput] = useState(searchParams.get("mint") ?? "");
   const [decimals, setDecimals] = useState<number | null>(null);
   const [tokenBalance, setTokenBalance] = useState<string | null>(null);
@@ -86,6 +103,8 @@ export function PoolCreator() {
       clearDraft(DRAFT_KEY);
       return;
     }
+    // Never overwrite a stored draft with a pristine, untouched form.
+    if (!mintInput && !tokenAmount && !solAmount) return;
     const t = setTimeout(() => {
       saveDraft(DRAFT_KEY, {
         mint: mintInput,
@@ -107,17 +126,82 @@ export function PoolCreator() {
 
   const selectedLaunch = launches.find((l) => l.mint === mintInput.trim());
 
-  // Personal launches for the token picker.
+  // Tokens for the picker: launches recorded by our site, plus any other
+  // Token-2022 mints the wallet holds (covers tokens the registry missed).
   useEffect(() => {
     if (!publicKey) {
       setLaunches([]);
       return;
     }
-    fetch(`/api/launches?creator=${publicKey.toBase58()}`)
-      .then((r) => r.json())
-      .then((d) => setLaunches(d.launches ?? []))
-      .catch(() => {});
-  }, [publicKey]);
+    let cancelled = false;
+    (async () => {
+      let registry: PickerToken[] = [];
+      try {
+        const res = await fetch(
+          `/api/launches?creator=${publicKey.toBase58()}&network=${network}`
+        );
+        const data = await res.json();
+        registry = ((data.launches ?? []) as Launch[]).map((l) => ({
+          mint: l.mint,
+          name: l.name,
+          symbol: l.symbol,
+          image: l.image || null,
+        }));
+      } catch {
+        // Registry unreachable — the on-chain scan below still works.
+      }
+      if (cancelled) return;
+      setLaunches(registry);
+
+      try {
+        const { TOKEN_2022_PROGRAM_ID, getTokenMetadata } = await import(
+          "@solana/spl-token"
+        );
+        const { value: accounts } =
+          await connection.getParsedTokenAccountsByOwner(publicKey, {
+            programId: TOKEN_2022_PROGRAM_ID,
+          });
+        const known = new Set(registry.map((l) => l.mint));
+        const held = accounts
+          .map((a) => a.account.data.parsed?.info)
+          .filter(
+            (info) =>
+              info?.mint &&
+              info.tokenAmount?.amount !== "0" &&
+              !known.has(info.mint)
+          )
+          .slice(0, 8);
+        const found = await Promise.all(
+          held.map(async (info): Promise<PickerToken | null> => {
+            try {
+              const meta = await getTokenMetadata(
+                connection,
+                new PublicKey(info.mint)
+              );
+              if (!meta?.symbol) return null;
+              let image: string | null = null;
+              if (meta.uri) {
+                const json = await fetch(meta.uri)
+                  .then((r) => r.json())
+                  .catch(() => null);
+                if (typeof json?.image === "string") image = json.image;
+              }
+              return { mint: info.mint, name: meta.name, symbol: meta.symbol, image };
+            } catch {
+              return null;
+            }
+          })
+        );
+        const extra = found.filter((t): t is PickerToken => t !== null);
+        if (!cancelled && extra.length) setLaunches([...registry, ...extra]);
+      } catch {
+        // Public RPCs often block browser scans — the registry list stands.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [publicKey, connection, network]);
 
   const [rpcBlocked, setRpcBlocked] = useState(false);
 
@@ -223,6 +307,23 @@ export function PoolCreator() {
     phase.step === "building" ||
     phase.step === "signing" ||
     phase.step === "confirming";
+
+  // Quick-amount helpers ("Half" / "90%" / "Max").
+  const tokenBalanceRaw =
+    decimals !== null && tokenBalance !== null
+      ? parseAmount(tokenBalance, decimals)
+      : null;
+  const setTokenFraction = (num: bigint, den: bigint) => {
+    if (decimals === null || !tokenBalanceRaw) return;
+    setTokenAmount(formatRaw((tokenBalanceRaw * num) / den, decimals));
+  };
+  // Spendable SOL: wallet balance minus pool fees, rent and a small buffer.
+  const usableSol =
+    solBalance !== null ? Math.max(0, solBalance - SOL_BUFFER) : null;
+  const setSolFraction = (f: number) => {
+    if (!usableSol) return;
+    setSolAmount(String(Math.floor(usableSol * f * 1e4) / 1e4));
+  };
 
   const createPool = useCallback(async () => {
     if (
@@ -345,12 +446,18 @@ export function PoolCreator() {
                       : "border-white/10 bg-white/[0.03] text-zinc-400 hover:text-zinc-200"
                   }`}
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={l.image}
-                    alt=""
-                    className="size-5 rounded-full object-cover"
-                  />
+                  {l.image ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={l.image}
+                      alt=""
+                      className="size-5 rounded-full object-cover"
+                    />
+                  ) : (
+                    <span className="grid size-5 place-items-center rounded-full bg-white/10 text-[10px] font-bold text-zinc-300">
+                      {l.symbol.slice(0, 1)}
+                    </span>
+                  )}
                   <span className="font-mono font-bold">${l.symbol}</span>
                 </button>
               ))}
@@ -381,23 +488,42 @@ export function PoolCreator() {
           <label className="grid gap-1.5">
             <span className="flex items-baseline justify-between text-sm font-medium text-zinc-300">
               Tokens to deposit
-              {tokenBalance && (
-                <button
-                  type="button"
-                  onClick={() => setTokenAmount(tokenBalance)}
-                  className="text-xs text-accent hover:brightness-110"
-                >
-                  Max
-                </button>
+              {tokenBalance !== null && (
+                <span className="text-xs text-zinc-600">
+                  balance:{" "}
+                  <span className="font-mono">{tokenBalance}</span>
+                </span>
               )}
             </span>
-            <input
-              className={inputCls}
-              inputMode="decimal"
-              placeholder="800,000,000"
-              value={tokenAmount}
-              onChange={(e) => setTokenAmount(e.target.value)}
-            />
+            <div className="relative">
+              <input
+                className={`${inputCls} pr-[8.25rem]`}
+                inputMode="decimal"
+                placeholder="800,000,000"
+                value={tokenAmount}
+                onChange={(e) => setTokenAmount(e.target.value)}
+              />
+              <span className="absolute inset-y-0 right-2 flex items-center gap-1">
+                <AmountChip
+                  disabled={!tokenBalanceRaw}
+                  onClick={() => setTokenFraction(1n, 2n)}
+                >
+                  Half
+                </AmountChip>
+                <AmountChip
+                  disabled={!tokenBalanceRaw}
+                  onClick={() => setTokenFraction(9n, 10n)}
+                >
+                  90%
+                </AmountChip>
+                <AmountChip
+                  disabled={!tokenBalanceRaw}
+                  onClick={() => setTokenFraction(1n, 1n)}
+                >
+                  Max
+                </AmountChip>
+              </span>
+            </div>
           </label>
           <label className="grid gap-1.5">
             <span className="flex items-baseline justify-between text-sm font-medium text-zinc-300">
@@ -409,13 +535,29 @@ export function PoolCreator() {
                 </span>
               )}
             </span>
-            <input
-              className={inputCls}
-              inputMode="decimal"
-              placeholder="1.0"
-              value={solAmount}
-              onChange={(e) => setSolAmount(e.target.value)}
-            />
+            <div className="relative">
+              <input
+                className={`${inputCls} pr-[5.75rem]`}
+                inputMode="decimal"
+                placeholder="1.0"
+                value={solAmount}
+                onChange={(e) => setSolAmount(e.target.value)}
+              />
+              <span className="absolute inset-y-0 right-2 flex items-center gap-1">
+                <AmountChip
+                  disabled={!usableSol}
+                  onClick={() => setSolFraction(0.5)}
+                >
+                  Half
+                </AmountChip>
+                <AmountChip
+                  disabled={!usableSol}
+                  onClick={() => setSolFraction(1)}
+                >
+                  Max
+                </AmountChip>
+              </span>
+            </div>
           </label>
         </div>
 
@@ -488,6 +630,27 @@ export function PoolCreator() {
         </p>
       </div>
     </div>
+  );
+}
+
+function AmountChip({
+  onClick,
+  disabled,
+  children,
+}: {
+  onClick: () => void;
+  disabled?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className="rounded-md border border-white/10 bg-white/[0.06] px-2 py-1 text-[11px] font-semibold text-zinc-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition-colors hover:border-accent/40 hover:text-accent disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-white/10 disabled:hover:text-zinc-300"
+    >
+      {children}
+    </button>
   );
 }
 

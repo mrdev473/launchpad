@@ -14,9 +14,24 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Launchpad — Create your Solana meme coin",
+  metadataBase: new URL("https://coinblast.fun"),
+  title: "CoinBlast — Blast your Solana meme coin into orbit",
   description:
-    "Launch a Solana token in under a minute. Non-custodial: connect your wallet, sign one transaction, done.",
+    "Cook your coin, blast it off. Launch a Solana token in under a minute for ~0.02 SOL. Non-custodial: connect your wallet, sign one transaction, done.",
+  openGraph: {
+    title: "CoinBlast — Blast your Solana meme coin into orbit",
+    description:
+      "Three fields, one signature, full supply in your wallet. No code. No custody. No rug.",
+    url: "https://coinblast.fun",
+    siteName: "CoinBlast",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "CoinBlast — Blast your Solana meme coin into orbit",
+    description:
+      "Three fields, one signature, full supply in your wallet. No code. No custody. No rug.",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

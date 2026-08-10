@@ -61,7 +61,7 @@ const INITIAL_FORM: FormState = {
 
 const STEP_LABELS = ["Identity", "Story", "Launch"];
 
-const DRAFT_KEY = "launchpad:create-draft:v1";
+const DRAFT_KEY = "coinblast:create-draft:v1";
 
 interface CreateDraft {
   form: FormState;
@@ -98,7 +98,6 @@ export function TokenCreator() {
   // this must happen after hydration).
   useEffect(() => {
     const draft = loadDraft<CreateDraft>(DRAFT_KEY);
-    console.log("[draft] restore:", JSON.stringify({ name: draft?.form?.name, step: draft?.wizardStep, hasLogo: !!draft?.logo }));
     if (draft) {
       setForm({ ...INITIAL_FORM, ...draft.form });
       setShowSocials(Boolean(draft.showSocials));
@@ -127,8 +126,13 @@ export function TokenCreator() {
       clearDraft(DRAFT_KEY);
       return;
     }
+    // Never overwrite a stored draft with a pristine, untouched form.
+    const pristine =
+      wizardStep === 0 &&
+      !logoDraft &&
+      JSON.stringify(form) === JSON.stringify(INITIAL_FORM);
+    if (pristine) return;
     const t = setTimeout(() => {
-      console.log("[draft] save:", JSON.stringify({ name: form.name, step: wizardStep, hasLogo: !!logoDraft }));
       saveDraft(DRAFT_KEY, {
         form,
         wizardStep,

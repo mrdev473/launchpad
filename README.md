@@ -1,4 +1,4 @@
-# Launchpad — Solana meme coin creator
+# CoinBlast (coinblast.fun) — Solana meme coin creator
 
 A non-custodial website for creating tokens on Solana. Users connect their own
 wallet (Phantom, Solflare, Backpack, …), fill in name / ticker / logo / supply,

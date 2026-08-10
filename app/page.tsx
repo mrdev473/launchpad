@@ -74,7 +74,7 @@ export default function Home() {
         </span>
         <span>
           <span className="font-bold text-accent">~0.02 SOL</span> network cost
-          — cheapest way to ship a coin on Solana
+          — cheapest way to blast a coin onto Solana
         </span>
       </div>
 
@@ -92,7 +92,7 @@ export default function Home() {
           <section className="mx-auto max-w-2xl pt-14 pb-10 text-center sm:pt-20">
             <h1 className="text-4xl font-extrabold leading-tight tracking-tight sm:text-6xl">
               Cook your coin.{" "}
-              <span className="text-accent">Send it.</span>
+              <span className="text-accent">Blast it off.</span>
             </h1>
             <p className="mx-auto mt-4 max-w-md text-base leading-relaxed text-zinc-400">
               Three fields, one signature, full supply in your wallet.
@@ -198,14 +198,14 @@ export default function Home() {
           {/* ——— Final CTA ——— */}
           <section className="my-24 text-center">
             <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
-              Ready to send it?
+              Ready for liftoff?
             </h2>
             <p className="mx-auto mt-3 max-w-sm text-sm text-zinc-400">
               Your coin can be live on Solana before you finish your coffee.
             </p>
             <div className="mt-6">
               <a href="#create" className={primaryBtnCls}>
-                Launch your coin
+                Blast your coin
               </a>
             </div>
           </section>
@@ -214,7 +214,7 @@ export default function Home() {
 
       <footer className="border-t border-white/[0.07] py-8 text-center text-xs leading-relaxed text-zinc-600">
         <p className="mx-auto max-w-2xl px-4">
-          Launchpad is a token-creation tool, not financial advice. Creating a
+          CoinBlast is a token-creation tool, not financial advice. Creating a
           token does not give it value or a market. Trading crypto is risky —
           do your own research.
         </p>

@@ -23,7 +23,7 @@ async function uploadToPinata(
 ): Promise<string> {
   const form = new FormData();
   form.append("file", file, filename);
-  form.append("pinataMetadata", JSON.stringify({ name: `launchpad/${filename}` }));
+  form.append("pinataMetadata", JSON.stringify({ name: `coinblast/${filename}` }));
   form.append("pinataOptions", JSON.stringify({ cidVersion: 1 }));
 
   const res = await fetch("https://api.pinata.cloud/pinning/pinFileToIPFS", {
