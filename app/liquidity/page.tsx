@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { SiteHeader } from "@/components/site-header";
-import { PoolCreator } from "@/components/pool-creator";
+import { LiquidityTabs } from "@/components/liquidity-tabs";
 
 export const metadata: Metadata = {
   title: "Create a liquidity pool — CoinBlast",
@@ -34,7 +34,7 @@ export default function LiquidityPage() {
 
             <div className="mt-10 text-left">
               <Suspense fallback={null}>
-                <PoolCreator />
+                <LiquidityTabs />
               </Suspense>
             </div>
 

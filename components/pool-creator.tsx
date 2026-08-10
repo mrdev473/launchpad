@@ -6,19 +6,11 @@ import { useConnection, useWallet } from "@solana/wallet-adapter-react";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import { LAMPORTS_PER_SOL, PublicKey } from "@solana/web3.js";
 import { createCpmmPool, RAYDIUM_POOL_FEE_SOL } from "@/lib/pool";
+import { formatRaw, parseAmount } from "@/lib/amount";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/draft";
 import { explorerUrl } from "@/lib/network";
 import { useNetwork } from "./solana-providers";
-import type { Launch } from "@/app/api/launches/route";
-
-/** A token the connected wallet can pick — from our launch registry or found
- *  on-chain in the wallet (Token-2022 mints with embedded metadata). */
-interface PickerToken {
-  mint: string;
-  name: string;
-  symbol: string;
-  image: string | null;
-}
+import { usePickerTokens } from "./use-picker-tokens";
 
 const FEE_WALLET = process.env.NEXT_PUBLIC_FEE_WALLET;
 /** Our service fee for pool creation, on top of Raydium's 0.15 SOL. */
@@ -44,27 +36,6 @@ interface PoolDraft {
   solAmount: string;
 }
 
-/** Format raw units back into a human amount, trimming trailing zeros. */
-function formatRaw(raw: bigint, decimals: number): string {
-  const s = raw.toString().padStart(decimals + 1, "0");
-  const whole = s.slice(0, s.length - decimals) || "0";
-  const frac = decimals ? s.slice(s.length - decimals).replace(/0+$/, "") : "";
-  return frac ? `${whole}.${frac}` : whole;
-}
-
-/** Parse a human amount ("1,000,000.5") into raw units without float loss. */
-function parseAmount(ui: string, decimals: number): bigint | null {
-  const clean = ui.replace(/,/g, "").trim();
-  if (!/^\d*\.?\d*$/.test(clean) || clean === "" || clean === ".") return null;
-  const [whole, frac = ""] = clean.split(".");
-  const fracPadded = frac.slice(0, decimals).padEnd(decimals, "0");
-  try {
-    return BigInt(whole || "0") * 10n ** BigInt(decimals) + BigInt(fracPadded);
-  } catch {
-    return null;
-  }
-}
-
 export function PoolCreator() {
   const { connection } = useConnection();
   const { publicKey, signAllTransactions, connected } = useWallet();
@@ -72,7 +43,7 @@ export function PoolCreator() {
   const { network } = useNetwork();
   const searchParams = useSearchParams();
 
-  const [launches, setLaunches] = useState<PickerToken[]>([]);
+  const launches = usePickerTokens();
   const [mintInput, setMintInput] = useState(searchParams.get("mint") ?? "");
   const [decimals, setDecimals] = useState<number | null>(null);
   const [tokenBalance, setTokenBalance] = useState<string | null>(null);
@@ -125,83 +96,6 @@ export function PoolCreator() {
   }, [mintInput]);
 
   const selectedLaunch = launches.find((l) => l.mint === mintInput.trim());
-
-  // Tokens for the picker: launches recorded by our site, plus any other
-  // Token-2022 mints the wallet holds (covers tokens the registry missed).
-  useEffect(() => {
-    if (!publicKey) {
-      setLaunches([]);
-      return;
-    }
-    let cancelled = false;
-    (async () => {
-      let registry: PickerToken[] = [];
-      try {
-        const res = await fetch(
-          `/api/launches?creator=${publicKey.toBase58()}&network=${network}`
-        );
-        const data = await res.json();
-        registry = ((data.launches ?? []) as Launch[]).map((l) => ({
-          mint: l.mint,
-          name: l.name,
-          symbol: l.symbol,
-          image: l.image || null,
-        }));
-      } catch {
-        // Registry unreachable — the on-chain scan below still works.
-      }
-      if (cancelled) return;
-      setLaunches(registry);
-
-      try {
-        const { TOKEN_2022_PROGRAM_ID, getTokenMetadata } = await import(
-          "@solana/spl-token"
-        );
-        const { value: accounts } =
-          await connection.getParsedTokenAccountsByOwner(publicKey, {
-            programId: TOKEN_2022_PROGRAM_ID,
-          });
-        const known = new Set(registry.map((l) => l.mint));
-        const held = accounts
-          .map((a) => a.account.data.parsed?.info)
-          .filter(
-            (info) =>
-              info?.mint &&
-              info.tokenAmount?.amount !== "0" &&
-              !known.has(info.mint)
-          )
-          .slice(0, 8);
-        const found = await Promise.all(
-          held.map(async (info): Promise<PickerToken | null> => {
-            try {
-              const meta = await getTokenMetadata(
-                connection,
-                new PublicKey(info.mint)
-              );
-              if (!meta?.symbol) return null;
-              let image: string | null = null;
-              if (meta.uri) {
-                const json = await fetch(meta.uri)
-                  .then((r) => r.json())
-                  .catch(() => null);
-                if (typeof json?.image === "string") image = json.image;
-              }
-              return { mint: info.mint, name: meta.name, symbol: meta.symbol, image };
-            } catch {
-              return null;
-            }
-          })
-        );
-        const extra = found.filter((t): t is PickerToken => t !== null);
-        if (!cancelled && extra.length) setLaunches([...registry, ...extra]);
-      } catch {
-        // Public RPCs often block browser scans — the registry list stands.
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [publicKey, connection, network]);
 
   const [rpcBlocked, setRpcBlocked] = useState(false);
 
