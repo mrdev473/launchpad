@@ -15,6 +15,7 @@ export function MyCoins() {
   const { network } = useNetwork();
   const [tokens, setTokens] = useState<MyToken[]>([]);
   const [copied, setCopied] = useState<string | null>(null);
+  const [brokenImages, setBrokenImages] = useState<string[]>([]);
 
   // localStorage is client-only: load after mount, refresh on changes.
   useEffect(() => {
@@ -56,11 +57,12 @@ export function MyCoins() {
               ✕
             </button>
             <div className="flex items-center gap-3">
-              {t.image ? (
+              {t.image && !brokenImages.includes(t.mint) ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img
                   src={t.image}
                   alt=""
+                  onError={() => setBrokenImages((prev) => [...prev, t.mint])}
                   className="size-10 rounded-full object-cover ring-1 ring-white/10"
                 />
               ) : (

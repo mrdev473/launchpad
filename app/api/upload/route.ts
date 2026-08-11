@@ -24,7 +24,12 @@ async function uploadToPinata(
   const form = new FormData();
   form.append("file", file, filename);
   form.append("pinataMetadata", JSON.stringify({ name: `coinblast/${filename}` }));
-  form.append("pinataOptions", JSON.stringify({ cidVersion: 1 }));
+  // Pinata wraps single-file pins in a directory; make that explicit so the
+  // returned CID is always the directory and `<CID>/<filename>` is the file.
+  form.append(
+    "pinataOptions",
+    JSON.stringify({ cidVersion: 1, wrapWithDirectory: true })
+  );
 
   const res = await fetch("https://api.pinata.cloud/pinning/pinFileToIPFS", {
     method: "POST",
@@ -38,7 +43,9 @@ async function uploadToPinata(
   const gateway = (
     process.env.PINATA_GATEWAY ?? "https://gateway.pinata.cloud"
   ).replace(/\/+$/, "");
-  return `${gateway}/ipfs/${IpfsHash}`;
+  // Link the file inside the wrapping directory — the bare directory URL
+  // serves an HTML listing, which breaks <img> tags and wallet previews.
+  return `${gateway}/ipfs/${IpfsHash}/${encodeURIComponent(filename)}`;
 }
 
 export async function POST(req: NextRequest) {
