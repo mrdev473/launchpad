@@ -24,12 +24,10 @@ async function uploadToPinata(
   const form = new FormData();
   form.append("file", file, filename);
   form.append("pinataMetadata", JSON.stringify({ name: `coinblast/${filename}` }));
-  // Pinata wraps single-file pins in a directory; make that explicit so the
-  // returned CID is always the directory and `<CID>/<filename>` is the file.
-  form.append(
-    "pinataOptions",
-    JSON.stringify({ cidVersion: 1, wrapWithDirectory: true })
-  );
+  // Pinata wraps single-file pins in a directory keyed by the upload
+  // filename. Don't set wrapWithDirectory explicitly: that switches the
+  // in-directory path to the pinataMetadata name instead of the filename.
+  form.append("pinataOptions", JSON.stringify({ cidVersion: 1 }));
 
   const res = await fetch("https://api.pinata.cloud/pinning/pinFileToIPFS", {
     method: "POST",
