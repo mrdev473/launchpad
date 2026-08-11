@@ -904,7 +904,7 @@ function SuccessCard({
         className="btn-primary mt-4 h-11 w-full text-sm"
         href={`/liquidity?mint=${mint}`}
       >
-        Next step: create a liquidity pool 💧
+        Next step: create a liquidity pool
       </a>
       <p className="mt-2 text-xs text-zinc-600">
         No pool, no market — this is how your coin becomes tradable.
