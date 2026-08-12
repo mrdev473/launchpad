@@ -2,7 +2,6 @@ import {
   Connection,
   LAMPORTS_PER_SOL,
   PublicKey,
-  SystemProgram,
   Transaction,
   VersionedTransaction,
 } from "@solana/web3.js";
@@ -17,10 +16,15 @@ export const RAYDIUM_POOL_FEE_SOL = 0.15;
 export interface CreatePoolParams {
   connection: Connection;
   owner: PublicKey;
-  /** Wallet-adapter signAllTransactions (or a keypair shim in tests). */
-  signAllTransactions: <T extends Transaction | VersionedTransaction>(
-    txs: T[]
-  ) => Promise<T[]>;
+  /**
+   * Signs AND broadcasts one transaction, returning the signature. In the
+   * browser pass the wallet adapter's sendTransaction so the wallet signs
+   * first and broadcasts itself — Phantom flags dApp-side broadcasting of
+   * wallet-signed transactions as a malicious-dApp signal.
+   */
+  sendTransaction: (
+    tx: Transaction | VersionedTransaction
+  ) => Promise<string>;
   network: Network;
   /** The Token-2022 mint to pool against SOL. */
   mint: string;
@@ -29,7 +33,7 @@ export interface CreatePoolParams {
   tokenAmount: bigint;
   /** Lamports of SOL to pair. */
   solAmount: bigint;
-  /** Optional platform fee, sent in a second transaction signed together. */
+  /** Optional platform fee, appended inside the same transaction. */
   fee?: { recipient: PublicKey; sol: number };
 }
 
@@ -67,62 +71,46 @@ async function loadRaydium(
   });
 }
 
+/** The platform fee as the SDK's tip config: a transfer inside the same tx. */
+function feeTip(fee?: { recipient: PublicKey; sol: number }) {
+  if (!fee || fee.sol <= 0) return undefined;
+  return {
+    address: fee.recipient,
+    amount: new BN(Math.round(fee.sol * LAMPORTS_PER_SOL)),
+  };
+}
+
 /**
- * Signs the main transaction plus an optional platform-fee transfer in one
- * wallet prompt, sends the main transaction, and confirms it. The fee is
- * best-effort: once the main transaction lands we never fail the flow.
+ * Pre-simulates, then lets the wallet sign-and-broadcast the transaction and
+ * confirms it. A transaction that would fail must never reach the wallet:
+ * Phantom shows its malicious-dApp warning whenever its own simulation fails.
  */
-async function signSendConfirm(p: {
+async function sendAndConfirm(p: {
   connection: Connection;
-  owner: PublicKey;
-  signAllTransactions: CreatePoolParams["signAllTransactions"];
-  transaction: Transaction | VersionedTransaction;
-  fee?: { recipient: PublicKey; sol: number };
+  sendTransaction: CreatePoolParams["sendTransaction"];
+  transaction: VersionedTransaction;
   errorLabel: string;
 }): Promise<string> {
-  const txs: (Transaction | VersionedTransaction)[] = [p.transaction];
-  if (p.fee && p.fee.sol > 0) {
-    const feeTx = new Transaction().add(
-      SystemProgram.transfer({
-        fromPubkey: p.owner,
-        toPubkey: p.fee.recipient,
-        lamports: Math.round(p.fee.sol * LAMPORTS_PER_SOL),
-      })
+  const sim = await p.connection.simulateTransaction(p.transaction, {
+    sigVerify: false,
+    replaceRecentBlockhash: true,
+  });
+  if (sim.value.err) {
+    throw new Error(
+      `${p.errorLabel}: simulation failed — ${JSON.stringify(sim.value.err)}`
     );
-    feeTx.feePayer = p.owner;
-    feeTx.recentBlockhash = (
-      await p.connection.getLatestBlockhash()
-    ).blockhash;
-    txs.push(feeTx);
   }
 
-  const signed = await p.signAllTransactions(txs);
-
-  const mainSig = await p.connection.sendRawTransaction(signed[0].serialize());
+  const sig = await p.sendTransaction(p.transaction);
   const latest = await p.connection.getLatestBlockhash();
   const result = await p.connection.confirmTransaction(
-    { signature: mainSig, ...latest },
+    { signature: sig, ...latest },
     "confirmed"
   );
   if (result.value.err) {
     throw new Error(`${p.errorLabel}: ${JSON.stringify(result.value.err)}`);
   }
-
-  if (signed.length > 1) {
-    try {
-      const feeSig = await p.connection.sendRawTransaction(
-        signed[1].serialize()
-      );
-      await p.connection.confirmTransaction(
-        { signature: feeSig, ...latest },
-        "confirmed"
-      );
-    } catch {
-      // ignore — never fail the flow after the main transaction landed
-    }
-  }
-
-  return mainSig;
+  return sig;
 }
 
 /**
@@ -198,14 +186,13 @@ export async function createCpmmPool(
     associatedOnly: false,
     ownerInfo: { useSOLBalance: true },
     txVersion: TxVersion.V0,
+    txTipConfig: feeTip(p.fee),
   });
 
-  const poolSig = await signSendConfirm({
+  const poolSig = await sendAndConfirm({
     connection: p.connection,
-    owner: p.owner,
-    signAllTransactions: p.signAllTransactions,
+    sendTransaction: p.sendTransaction,
     transaction,
-    fee: p.fee,
     errorLabel: "Pool creation failed",
   });
 
@@ -298,12 +285,12 @@ export async function findPoolPosition(p: {
 export interface WithdrawParams {
   connection: Connection;
   owner: PublicKey;
-  signAllTransactions: CreatePoolParams["signAllTransactions"];
+  sendTransaction: CreatePoolParams["sendTransaction"];
   network: Network;
   poolId: string;
   /** Raw LP tokens to burn. */
   lpAmount: bigint;
-  /** Optional platform fee, sent in a second transaction signed together. */
+  /** Optional platform fee, appended inside the same transaction. */
   fee?: { recipient: PublicKey; sol: number };
 }
 
@@ -328,14 +315,13 @@ export async function withdrawCpmmLiquidity(
     slippage: new Percent(1, 100),
     closeWsol: true,
     txVersion: TxVersion.V0,
+    txTipConfig: feeTip(p.fee),
   });
 
-  const txId = await signSendConfirm({
+  const txId = await sendAndConfirm({
     connection: p.connection,
-    owner: p.owner,
-    signAllTransactions: p.signAllTransactions,
+    sendTransaction: p.sendTransaction,
     transaction,
-    fee: p.fee,
     errorLabel: "Withdrawal failed",
   });
 

@@ -38,7 +38,7 @@ interface PoolDraft {
 
 export function PoolCreator() {
   const { connection } = useConnection();
-  const { publicKey, signAllTransactions, connected } = useWallet();
+  const { publicKey, sendTransaction, connected } = useWallet();
   const { setVisible: openWalletModal } = useWalletModal();
   const { network } = useNetwork();
   const searchParams = useSearchParams();
@@ -222,7 +222,6 @@ export function PoolCreator() {
   const createPool = useCallback(async () => {
     if (
       !publicKey ||
-      !signAllTransactions ||
       validationError ||
       decimals === null ||
       !tokenRaw ||
@@ -234,11 +233,11 @@ export function PoolCreator() {
       const result = await createCpmmPool({
         connection,
         owner: publicKey,
-        signAllTransactions: async (txs) => {
+        sendTransaction: async (tx) => {
           setPhase({ step: "signing" });
-          const signed = await signAllTransactions(txs);
+          const sig = await sendTransaction(tx, connection);
           setPhase({ step: "confirming" });
-          return signed;
+          return sig;
         },
         network,
         mint: mintInput.trim(),
@@ -267,7 +266,7 @@ export function PoolCreator() {
     }
   }, [
     publicKey,
-    signAllTransactions,
+    sendTransaction,
     validationError,
     decimals,
     tokenRaw,

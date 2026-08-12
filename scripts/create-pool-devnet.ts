@@ -88,22 +88,18 @@ async function main() {
 
   // ——— 2. Create the CPMM pool ———
   const feeWallet = Keypair.generate();
-  const signAllTransactions = async <
-    T extends Transaction | VersionedTransaction,
-  >(
-    txs: T[]
-  ): Promise<T[]> => {
-    for (const tx of txs) {
-      if (tx instanceof VersionedTransaction) tx.sign([payer]);
-      else tx.partialSign(payer);
-    }
-    return txs;
+  const sendTransaction = async (
+    tx: Transaction | VersionedTransaction
+  ): Promise<string> => {
+    if (tx instanceof VersionedTransaction) tx.sign([payer]);
+    else tx.partialSign(payer);
+    return connection.sendRawTransaction(tx.serialize());
   };
 
   const result = await createCpmmPool({
     connection,
     owner: payer.publicKey,
-    signAllTransactions,
+    sendTransaction,
     network: "devnet",
     mint: mint.toBase58(),
     mintDecimals: 9,

@@ -31,7 +31,7 @@ const PCT_PRESETS = [25, 50, 75, 100] as const;
 
 export function LiquidityManager() {
   const { connection } = useConnection();
-  const { publicKey, signAllTransactions, connected } = useWallet();
+  const { publicKey, sendTransaction, connected } = useWallet();
   const { setVisible: openWalletModal } = useWalletModal();
   const { network } = useNetwork();
   const searchParams = useSearchParams();
@@ -111,18 +111,17 @@ export function LiquidityManager() {
     phase.step === "confirming";
 
   const withdraw = useCallback(async () => {
-    if (!publicKey || !signAllTransactions || !position || withdrawLp <= 0n)
-      return;
+    if (!publicKey || !position || withdrawLp <= 0n) return;
     try {
       setPhase({ step: "building" });
       const { txId } = await withdrawCpmmLiquidity({
         connection,
         owner: publicKey,
-        signAllTransactions: async (txs) => {
+        sendTransaction: async (tx) => {
           setPhase({ step: "signing" });
-          const signed = await signAllTransactions(txs);
+          const sig = await sendTransaction(tx, connection);
           setPhase({ step: "confirming" });
-          return signed;
+          return sig;
         },
         network,
         poolId: position.poolId,
@@ -149,7 +148,7 @@ export function LiquidityManager() {
     }
   }, [
     publicKey,
-    signAllTransactions,
+    sendTransaction,
     position,
     withdrawLp,
     tokenOut,

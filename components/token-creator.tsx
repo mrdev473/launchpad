@@ -78,7 +78,8 @@ function formatSupply(raw: string): string {
 
 export function TokenCreator() {
   const { connection } = useConnection();
-  const { publicKey, sendTransaction, connected } = useWallet();
+  const { publicKey, sendTransaction, signTransaction, connected } =
+    useWallet();
   const { setVisible: openWalletModal } = useWalletModal();
   const { network } = useNetwork();
 
@@ -258,9 +259,30 @@ export function TokenCreator() {
       transaction.feePayer = publicKey;
       transaction.recentBlockhash = blockhash;
 
-      const signature = await sendTransaction(transaction, connection, {
-        signers: [mintKeypair],
-      });
+      // A transaction that would fail must never reach the wallet: Phantom
+      // shows its malicious-dApp warning whenever its own simulation fails.
+      const sim = await connection.simulateTransaction(transaction);
+      if (sim.value.err)
+        throw new Error(
+          `Simulation failed: ${JSON.stringify(sim.value.err)}${
+            sim.value.logs?.length ? `\n${sim.value.logs.join("\n")}` : ""
+          }`
+        );
+
+      let signature: string;
+      if (signTransaction) {
+        // Phantom's multi-signer guidance: the wallet must sign before any
+        // other signer, so the mint keypair signs after, never before.
+        const signed = await signTransaction(transaction);
+        signed.partialSign(mintKeypair);
+        signature = await connection.sendRawTransaction(signed.serialize());
+      } else {
+        // Wallets without signTransaction (some mobile ones) can only take
+        // pre-signed extra signers.
+        signature = await sendTransaction(transaction, connection, {
+          signers: [mintKeypair],
+        });
+      }
 
       setPhase({ step: "confirming", signature });
       const result = await connection.confirmTransaction(
@@ -319,6 +341,7 @@ export function TokenCreator() {
     supplyBig,
     connection,
     sendTransaction,
+    signTransaction,
     network,
   ]);
 
