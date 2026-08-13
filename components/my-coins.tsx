@@ -7,6 +7,7 @@ import {
   MY_TOKENS_EVENT,
   type MyToken,
 } from "@/lib/my-tokens";
+import { xIntentUrl } from "@/app/coin/[mint]/share-actions";
 import { explorerUrl } from "@/lib/network";
 import { useNetwork } from "./solana-providers";
 
@@ -93,6 +94,20 @@ export function MyCoins() {
               {copied === t.mint ? "Copied ✓" : t.mint}
             </button>
             <div className="mt-3 flex flex-wrap gap-2 text-xs">
+              <a
+                className="btn-secondary px-3 py-1.5 text-xs"
+                href={`/coin/${t.mint}`}
+              >
+                View coin page →
+              </a>
+              <a
+                className="btn-secondary px-3 py-1.5 text-xs"
+                href={xIntentUrl(t.symbol, t.mint)}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Share on X ↗
+              </a>
               <a
                 className="btn-secondary px-3 py-1.5 text-xs"
                 href={explorerUrl(`token/${t.mint}`, t.network)}
