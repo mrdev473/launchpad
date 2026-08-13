@@ -1,0 +1,153 @@
+import { NextRequest, NextResponse } from "next/server";
+import { generateImage, generateObject } from "ai";
+import { z } from "zod";
+
+export const maxDuration = 60;
+
+// Same free-tier-eligible fallback chain as lib/meta.ts: the free tier
+// rate-limits per model, so trying the next model rides it out.
+const TEXT_MODELS = [
+  "google/gemini-2.5-flash-lite",
+  "openai/gpt-5-nano",
+  "openai/gpt-4.1-nano",
+];
+
+// Cheapest/fastest first. All verified gateway image-model ids — language
+// models (e.g. gemini-*-image) must never be passed to generateImage.
+const IMAGE_MODELS = [
+  "prodia/flux-fast-schnell",
+  "google/imagen-4.0-fast-generate-001",
+  "openai/gpt-image-1-mini",
+];
+
+// Per-IP fixed window. Module state lives per warm instance only — good
+// enough to bound abuse cost; a Vercel WAF rate rule is the production knob.
+const WINDOW_MS = 10 * 60 * 1000;
+const WINDOW_LIMIT = 5;
+const hits = new Map<string, number[]>();
+
+function rateLimited(ip: string): boolean {
+  const now = Date.now();
+  if (hits.size > 1000) {
+    for (const [key, stamps] of hits) {
+      if (stamps.every((t) => now - t >= WINDOW_MS)) hits.delete(key);
+    }
+  }
+  const recent = (hits.get(ip) ?? []).filter((t) => now - t < WINDOW_MS);
+  if (recent.length >= WINDOW_LIMIT) {
+    hits.set(ip, recent);
+    return true;
+  }
+  recent.push(now);
+  hits.set(ip, recent);
+  return false;
+}
+
+const coinSchema = z.object({
+  name: z.string().min(1).max(32),
+  symbol: z.string().min(2).max(12),
+  description: z.string().min(1).max(300),
+  imagePrompt: z.string().min(1).max(400),
+});
+
+const SYSTEM_PROMPT = `You are a meme-coin brander for a Solana launchpad. From the user's idea, invent one coin:
+- name: catchy, memeable, max 32 chars.
+- symbol: the ticker — 2 to 10 characters, UPPERCASE letters and digits only, punchy (e.g. DOGE, PEPE).
+- description: 1-2 sentences of fun, degen-flavored lore for the coin. No financial promises, no "to the moon" price claims.
+- imagePrompt: a prompt for an image model to draw the coin's logo. Describe a single bold mascot or object, centered, circular coin/sticker composition, flat vector style with thick outlines, vibrant colors that pop on a dark background. No text, no letters, no words in the image.`;
+
+export async function POST(req: NextRequest) {
+  // Fail fast when the AI Gateway has no credentials (local dev without a key).
+  if (
+    !process.env.AI_GATEWAY_API_KEY &&
+    !process.env.VERCEL &&
+    !process.env.VERCEL_OIDC_TOKEN
+  ) {
+    return NextResponse.json(
+      { error: "AI generation is not configured on this server" },
+      { status: 503 }
+    );
+  }
+
+  const ip =
+    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  if (rateLimited(ip)) {
+    return NextResponse.json(
+      { error: "Slow down — try again in a few minutes" },
+      { status: 429 }
+    );
+  }
+
+  let prompt: string;
+  try {
+    const body = await req.json();
+    prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+  }
+  if (prompt.length < 3 || prompt.length > 200) {
+    return NextResponse.json(
+      { error: "Describe your coin idea in 3-200 characters" },
+      { status: 400 }
+    );
+  }
+
+  let coin: z.infer<typeof coinSchema> | null = null;
+  let lastError: unknown;
+  for (const model of TEXT_MODELS) {
+    try {
+      ({ object: coin } = await generateObject({
+        model,
+        schema: coinSchema,
+        system: SYSTEM_PROMPT,
+        prompt,
+        temperature: 0.9,
+      }));
+      break;
+    } catch (err) {
+      lastError = err;
+    }
+  }
+  if (!coin) {
+    console.error("generate-coin text failed", lastError);
+    return NextResponse.json(
+      { error: "Generation failed — try again" },
+      { status: 502 }
+    );
+  }
+
+  const symbol =
+    coin.symbol
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, "")
+      .slice(0, 10) ||
+    coin.name
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, "")
+      .slice(0, 6);
+
+  // Logo generation is best-effort: a coin without a logo is still usable
+  // (the form asks for one), so image failure never fails the request.
+  let image: string | null = null;
+  for (const model of IMAGE_MODELS) {
+    try {
+      const result = await generateImage({
+        model,
+        prompt: coin.imagePrompt,
+        size: "1024x1024",
+      });
+      image = `data:${result.image.mediaType};base64,${result.image.base64}`;
+      break;
+    } catch (err) {
+      lastError = err;
+    }
+  }
+  if (!image) console.error("generate-coin image failed", lastError);
+
+  return NextResponse.json({
+    name: coin.name.trim().slice(0, 32),
+    symbol,
+    description: coin.description.trim().slice(0, 300),
+    image,
+  });
+}

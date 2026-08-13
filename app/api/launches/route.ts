@@ -1,66 +1,49 @@
 import { NextRequest, NextResponse } from "next/server";
-import { mkdir, readFile, writeFile } from "fs/promises";
-import path from "path";
 import { Connection, PublicKey } from "@solana/web3.js";
 import {
   ASSOCIATED_TOKEN_PROGRAM_ID,
   TOKEN_2022_PROGRAM_ID,
   getAssociatedTokenAddressSync,
 } from "@solana/spl-token";
-import { rpcEndpoint, type Network } from "@/lib/network";
+import { rpcEndpoint } from "@/lib/network";
+import {
+  MAX_STORED,
+  PER_CREATOR,
+  readLaunches,
+  writeLaunches,
+  type Launch,
+} from "@/lib/launches";
 
-export const runtime = "nodejs";
+export type { Launch } from "@/lib/launches";
 
-export interface Launch {
-  mint: string;
-  creator: string;
-  name: string;
-  symbol: string;
-  image: string;
-  network: Network;
-  createdAt: number;
-}
-
-const MAX_STORED = 1000;
-const PER_CREATOR = 20;
-const LOCAL_PATH = path.join(process.cwd(), ".uploads", "launches.json");
-const BLOB_PATH = "launches/launches.json";
-
-async function readLaunches(): Promise<Launch[]> {
-  try {
-    if (process.env.BLOB_READ_WRITE_TOKEN) {
-      const { list } = await import("@vercel/blob");
-      const { blobs } = await list({ prefix: BLOB_PATH, limit: 1 });
-      if (!blobs.length) return [];
-      const res = await fetch(blobs[0].url, { cache: "no-store" });
-      return (await res.json()) as Launch[];
-    }
-    return JSON.parse(await readFile(LOCAL_PATH, "utf8")) as Launch[];
-  } catch {
-    return [];
-  }
-}
-
-async function writeLaunches(launches: Launch[]): Promise<void> {
-  const json = JSON.stringify(launches);
-  if (process.env.BLOB_READ_WRITE_TOKEN) {
-    const { put } = await import("@vercel/blob");
-    await put(BLOB_PATH, json, {
-      access: "public",
-      contentType: "application/json",
-      addRandomSuffix: false,
-      allowOverwrite: true,
-    });
-    return;
-  }
-  await mkdir(path.dirname(LOCAL_PATH), { recursive: true });
-  await writeFile(LOCAL_PATH, json);
-}
-
-/** Personal launch history: requires ?creator=<wallet>, optional &network=. */
+/**
+ * Launch history. Two modes:
+ *  - ?creator=<wallet>   personal history (uncached)
+ *  - ?scope=all&limit=N  site-wide feed, newest first (CDN-cached 30s)
+ * Both accept an optional &network= filter.
+ */
 export async function GET(req: NextRequest) {
-  const creator = req.nextUrl.searchParams.get("creator");
-  const network = req.nextUrl.searchParams.get("network");
+  const params = req.nextUrl.searchParams;
+  const network = params.get("network");
+
+  if (params.get("scope") === "all") {
+    const limit = Math.min(Math.max(Number(params.get("limit")) || 12, 1), 50);
+    const launches = await readLaunches();
+    return NextResponse.json(
+      {
+        launches: launches
+          .filter((l) => !network || l.network === network)
+          .slice(0, limit),
+      },
+      {
+        headers: {
+          "Cache-Control": "public, s-maxage=30, stale-while-revalidate=60",
+        },
+      }
+    );
+  }
+
+  const creator = params.get("creator");
   if (!creator) {
     return NextResponse.json({ launches: [] });
   }
@@ -75,6 +58,15 @@ export async function GET(req: NextRequest) {
     },
     { headers: { "Cache-Control": "no-store" } }
   );
+}
+
+/** An https? URL of sane length, or undefined — never a validation error. */
+function optionalUrl(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
+  return /^https?:\/\//.test(trimmed) && trimmed.length <= 200
+    ? trimmed
+    : undefined;
 }
 
 export async function POST(req: NextRequest) {
@@ -99,6 +91,24 @@ export async function POST(req: NextRequest) {
   ) {
     return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
   }
+
+  // Optional coin-page details. Invalid values are dropped rather than
+  // rejected: recording a real launch must never fail on cosmetics.
+  const description =
+    typeof body.description === "string" && body.description.trim()
+      ? body.description.trim().slice(0, 500)
+      : undefined;
+  const supply =
+    typeof body.supply === "string" && /^\d{1,20}$/.test(body.supply)
+      ? body.supply
+      : undefined;
+  const decimals =
+    typeof body.decimals === "number" &&
+    Number.isInteger(body.decimals) &&
+    body.decimals >= 0 &&
+    body.decimals <= 9
+      ? body.decimals
+      : undefined;
 
   let mintKey: PublicKey;
   let creatorKey: PublicKey;
@@ -152,6 +162,12 @@ export async function POST(req: NextRequest) {
     image,
     network,
     createdAt: Date.now(),
+    description,
+    supply,
+    decimals,
+    website: optionalUrl(body.website),
+    twitter: optionalUrl(body.twitter),
+    telegram: optionalUrl(body.telegram),
   });
   await writeLaunches(launches.slice(0, MAX_STORED));
   return NextResponse.json({ ok: true });

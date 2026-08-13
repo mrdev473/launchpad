@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useConnection, useWallet } from "@solana/wallet-adapter-react";
 import { PublicKey } from "@solana/web3.js";
 import { useNetwork } from "./solana-providers";
-import type { Launch } from "@/app/api/launches/route";
+import type { Launch } from "@/lib/launches";
 
 /** A token the connected wallet can pick — from our launch registry or found
  *  on-chain in the wallet (Token-2022 mints with embedded metadata). */

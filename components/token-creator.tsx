@@ -14,7 +14,16 @@ import {
   saveDraft,
 } from "@/lib/draft";
 import { addMyToken } from "@/lib/my-tokens";
+import { META_PREFILL_EVENT, type MetaPrefill } from "@/lib/meta-prefill";
+import {
+  CREATE_DRAFT_KEY,
+  INITIAL_FORM,
+  type CreateDraft,
+  type FormState,
+} from "@/lib/create-draft";
 import { explorerUrl } from "@/lib/network";
+import { xIntentUrl } from "@/app/coin/[mint]/share-actions";
+import { CoinGenerator, type GeneratedCoin } from "./coin-generator";
 import { useNetwork } from "./solana-providers";
 
 const U64_MAX = 2n ** 64n - 1n;
@@ -32,44 +41,7 @@ type Phase =
   | { step: "done"; mint: string; signature: string }
   | { step: "error"; message: string };
 
-interface FormState {
-  name: string;
-  symbol: string;
-  description: string;
-  supply: string;
-  decimals: number;
-  website: string;
-  twitter: string;
-  telegram: string;
-  revokeMint: boolean;
-  revokeFreeze: boolean;
-  revokeUpdate: boolean;
-}
-
-const INITIAL_FORM: FormState = {
-  name: "",
-  symbol: "",
-  description: "",
-  supply: "1000000000",
-  decimals: 9,
-  website: "",
-  twitter: "",
-  telegram: "",
-  revokeMint: true,
-  revokeFreeze: true,
-  revokeUpdate: true,
-};
-
 const STEP_LABELS = ["Identity", "Story", "Launch"];
-
-const DRAFT_KEY = "coinblast:create-draft:v1";
-
-interface CreateDraft {
-  form: FormState;
-  wizardStep: number;
-  showSocials: boolean;
-  logo: { dataUrl: string; name: string } | null;
-}
 
 function formatSupply(raw: string): string {
   const digits = raw.replace(/\D/g, "");
@@ -92,6 +64,9 @@ export function TokenCreator() {
   const [airdropBusy, setAirdropBusy] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // Set when a homepage "Launch a coin in this meta" CTA was clicked.
+  const [metaHint, setMetaHint] = useState<string | null>(null);
+
   // Serialized copy of the (resized) logo so the draft can round-trip it.
   const [logoDraft, setLogoDraft] = useState<CreateDraft["logo"]>(null);
   const draftRestored = useRef(false);
@@ -99,7 +74,7 @@ export function TokenCreator() {
   // Restore any saved draft once on mount (localStorage is client-only, so
   // this must happen after hydration).
   useEffect(() => {
-    const draft = loadDraft<CreateDraft>(DRAFT_KEY);
+    const draft = loadDraft<CreateDraft>(CREATE_DRAFT_KEY);
     if (draft) {
       setForm({ ...INITIAL_FORM, ...draft.form });
       setShowSocials(Boolean(draft.showSocials));
@@ -121,11 +96,25 @@ export function TokenCreator() {
     draftRestored.current = true;
   }, []);
 
+  // Meta CTA on the homepage: prefill the theme without clobbering user input.
+  useEffect(() => {
+    const onPrefill = (e: Event) => {
+      const detail = (e as CustomEvent<MetaPrefill>).detail;
+      if (!detail?.meta) return;
+      setMetaHint(detail.meta);
+      setForm((f) =>
+        f.description.trim() ? f : { ...f, description: detail.description }
+      );
+    };
+    window.addEventListener(META_PREFILL_EVENT, onPrefill);
+    return () => window.removeEventListener(META_PREFILL_EVENT, onPrefill);
+  }, []);
+
   // Persist the draft (debounced) so a refresh doesn't wipe the form.
   useEffect(() => {
     if (!draftRestored.current) return;
     if (phase.step === "done") {
-      clearDraft(DRAFT_KEY);
+      clearDraft(CREATE_DRAFT_KEY);
       return;
     }
     // Never overwrite a stored draft with a pristine, untouched form.
@@ -135,7 +124,7 @@ export function TokenCreator() {
       JSON.stringify(form) === JSON.stringify(INITIAL_FORM);
     if (pristine) return;
     const t = setTimeout(() => {
-      saveDraft(DRAFT_KEY, {
+      saveDraft(CREATE_DRAFT_KEY, {
         form,
         wizardStep,
         showSocials,
@@ -175,6 +164,20 @@ export function TokenCreator() {
     phase.step === "uploading" ||
     phase.step === "signing" ||
     phase.step === "confirming";
+
+  // AI generator results overwrite the identity fields — generation is an
+  // explicit button press, and the draft system keeps everything recoverable.
+  const applyGenerated = (coin: GeneratedCoin) => {
+    setForm((f) => ({
+      ...f,
+      name: coin.name,
+      symbol: coin.symbol,
+      description: coin.description,
+    }));
+    if (coin.image) {
+      onPickLogo(dataUrlToFile(coin.image, "ai-logo.png"));
+    }
+  };
 
   const onPickLogo = (file: File | null) => {
     setLogoFile(file);
@@ -295,7 +298,7 @@ export function TokenCreator() {
       // The token exists on-chain now: drop the draft immediately (don't wait
       // for the effect — a refresh mid-render would restore stale data) and
       // remember the launch on this device.
-      clearDraft(DRAFT_KEY);
+      clearDraft(CREATE_DRAFT_KEY);
       addMyToken({
         mint: mint.toBase58(),
         name: form.name.trim(),
@@ -318,6 +321,12 @@ export function TokenCreator() {
           symbol: form.symbol.trim().toUpperCase(),
           image: logoUrl,
           network,
+          description: form.description.trim() || undefined,
+          supply: supplyDigits,
+          decimals: form.decimals,
+          website: form.website.trim() || undefined,
+          twitter: form.twitter.trim() || undefined,
+          telegram: form.telegram.trim() || undefined,
         }),
       }).catch(() => {});
 
@@ -339,6 +348,8 @@ export function TokenCreator() {
     step2Error,
     form,
     supplyBig,
+    supplyDigits,
+    totalFeeSol,
     connection,
     sendTransaction,
     signTransaction,
@@ -399,6 +410,23 @@ export function TokenCreator() {
         ))}
       </ol>
 
+      {metaHint && (
+        <p className="mx-5 mt-4 flex items-center justify-between gap-3 rounded-lg border border-accent/20 bg-accent/[0.06] px-4 py-2.5 text-xs text-zinc-300 sm:mx-6">
+          <span>
+            Riding the <strong className="text-accent">{metaHint}</strong> meta
+            — name and ticker are yours to invent
+          </span>
+          <button
+            type="button"
+            onClick={() => setMetaHint(null)}
+            className="text-zinc-500 transition-colors hover:text-zinc-300"
+            aria-label="Dismiss meta hint"
+          >
+            ✕
+          </button>
+        </p>
+      )}
+
       {/* Live coin preview — appears once the coin starts taking shape */}
       {hasIdentity && (
         <div className="mx-5 mt-5 flex items-center gap-3 rounded-xl border border-accent/15 bg-accent/[0.04] px-4 py-3 sm:mx-6">
@@ -441,6 +469,7 @@ export function TokenCreator() {
         {/* ——— Step 1: Identity ——— */}
         {wizardStep === 0 && (
           <div className="grid gap-4">
+            <CoinGenerator onGenerated={applyGenerated} />
             <input
               ref={fileInputRef}
               type="file"
@@ -905,6 +934,17 @@ function SuccessCard({
       </button>
 
       <div className="mt-4 flex flex-wrap justify-center gap-3 text-sm">
+        <a className="btn-secondary px-4 py-2 text-sm" href={`/coin/${mint}`}>
+          View coin page →
+        </a>
+        <a
+          className="btn-secondary px-4 py-2 text-sm"
+          href={xIntentUrl(symbol, mint)}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Share on X ↗
+        </a>
         <a
           className="btn-secondary px-4 py-2 text-sm"
           href={explorerUrl(`token/${mint}`, network)}

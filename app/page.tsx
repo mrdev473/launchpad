@@ -2,6 +2,8 @@ import { SiteHeader } from "@/components/site-header";
 import { TokenCreator } from "@/components/token-creator";
 import { MyCoins } from "@/components/my-coins";
 import { RecentLaunches } from "@/components/recent-launches";
+import { LaunchFeed } from "@/components/launch-feed";
+import { CurrentMeta } from "@/components/current-meta";
 
 const STATS = [
   { value: "~0.02 SOL", caption: "base network cost, paid to Solana" },
@@ -115,6 +117,10 @@ export default function Home() {
           <MyCoins />
 
           <RecentLaunches />
+
+          <LaunchFeed />
+
+          <CurrentMeta />
 
           {/* ——— How it works ——— */}
           <section id="how" className="mx-auto mt-24 max-w-4xl scroll-mt-24">

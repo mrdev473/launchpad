@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { explorerUrl } from "@/lib/network";
-import type { Launch } from "@/app/api/launches/route";
+import type { Launch } from "@/lib/launches";
 
 function timeAgo(ts: number): string {
   const s = Math.max(1, Math.floor((Date.now() - ts) / 1000));
