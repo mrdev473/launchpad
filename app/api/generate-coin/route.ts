@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import { PublicKey } from "@solana/web3.js";
 import { generateImage, generateObject } from "ai";
 import { z } from "zod";
+import { refundCredit, spendCredit } from "@/lib/credits";
 
 export const maxDuration = 60;
 
@@ -20,10 +22,10 @@ const IMAGE_MODELS = [
   "openai/gpt-image-1-mini",
 ];
 
-// Per-IP fixed window. Module state lives per warm instance only — good
-// enough to bound abuse cost; a Vercel WAF rate rule is the production knob.
+// Per-IP fixed window — belt-and-braces on top of the credit gate, loose
+// enough that a paying user burning through a bundle never hits it.
 const WINDOW_MS = 10 * 60 * 1000;
-const WINDOW_LIMIT = 5;
+const WINDOW_LIMIT = 15;
 const hits = new Map<string, number[]>();
 
 function rateLimited(ip: string): boolean {
@@ -79,9 +81,11 @@ export async function POST(req: NextRequest) {
   }
 
   let prompt: string;
+  let wallet: string;
   try {
     const body = await req.json();
     prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
+    wallet = typeof body.wallet === "string" ? body.wallet.trim() : "";
   } catch {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
@@ -89,6 +93,24 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       { error: "Describe your coin idea in 3-200 characters" },
       { status: 400 }
+    );
+  }
+  try {
+    new PublicKey(wallet);
+  } catch {
+    return NextResponse.json(
+      { error: "Connect your wallet to generate" },
+      { status: 400 }
+    );
+  }
+
+  // Generation costs real money: one credit is taken up-front (so parallel
+  // requests can't ride one balance) and refunded if generation fails.
+  const remaining = await spendCredit(wallet);
+  if (remaining === null) {
+    return NextResponse.json(
+      { error: "No generations left — top up to continue" },
+      { status: 402 }
     );
   }
 
@@ -110,8 +132,9 @@ export async function POST(req: NextRequest) {
   }
   if (!coin) {
     console.error("generate-coin text failed", lastError);
+    await refundCredit(wallet).catch(() => {});
     return NextResponse.json(
-      { error: "Generation failed — try again" },
+      { error: "Generation failed — try again (you were not charged)" },
       { status: 502 }
     );
   }
@@ -149,5 +172,6 @@ export async function POST(req: NextRequest) {
     symbol,
     description: coin.description.trim().slice(0, 300),
     image,
+    credits: remaining,
   });
 }
