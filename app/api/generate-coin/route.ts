@@ -14,12 +14,15 @@ const TEXT_MODELS = [
   "openai/gpt-4.1-nano",
 ];
 
-// Cheapest/fastest first. All verified gateway image-model ids — language
-// models (e.g. gemini-*-image) must never be passed to generateImage.
+// Quality first — users pay per generation, so the best model is worth its
+// ~$0.03; flux-schnell stays as the cheap last resort. All verified gateway
+// image-model ids — language models (gemini-*-image) must never be passed
+// to generateImage.
 const IMAGE_MODELS = [
-  "prodia/flux-fast-schnell",
   "google/imagen-4.0-fast-generate-001",
+  "bytedance/seedream-4.0",
   "openai/gpt-image-1-mini",
+  "prodia/flux-fast-schnell",
 ];
 
 // Per-IP fixed window — belt-and-braces on top of the credit gate, loose
@@ -56,7 +59,7 @@ const SYSTEM_PROMPT = `You are a meme-coin brander for a Solana launchpad. From 
 - name: catchy, memeable, max 32 chars.
 - symbol: the ticker — 2 to 10 characters, UPPERCASE letters and digits only, punchy (e.g. DOGE, PEPE).
 - description: 1-2 sentences of fun, degen-flavored lore for the coin. No financial promises, no "to the moon" price claims.
-- imagePrompt: a prompt for an image model to draw the coin's logo. Describe a single bold mascot or object, centered, circular coin/sticker composition, flat vector style with thick outlines, vibrant colors that pop on a dark background. No text, no letters, no words in the image.`;
+- imagePrompt: a prompt for an image model to create the coin's logo image. Describe the single subject of the user's idea as an adorable, expressive, ultra-detailed character or object in a photorealistic photography style (or a cinematic 3D-render style for fantastical subjects). Extreme close-up portrait that FILLS the entire square frame edge to edge, shallow depth of field, soft warm lighting, vivid colors, crisp focus. No text, no letters, no watermarks, no borders, no circular badge framing.`;
 
 export async function POST(req: NextRequest) {
   // Fail fast when the AI Gateway has no credentials (local dev without a key).
