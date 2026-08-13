@@ -31,12 +31,22 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
   }
 
-  const result = await claimDeposit(wallet, signature);
-  if (!result.ok) {
+  try {
+    const result = await claimDeposit(wallet, signature);
+    if (!result.ok) {
+      return NextResponse.json(
+        { error: result.error },
+        { status: result.status }
+      );
+    }
+    return NextResponse.json({ credits: result.credits });
+  } catch (err) {
+    // e.g. credit storage unavailable — the deposit signature stays
+    // claimable, so an honest retry-later beats an opaque crash.
+    console.error("credits claim failed", err);
     return NextResponse.json(
-      { error: result.error },
-      { status: result.status }
+      { error: "Could not record the deposit — try again shortly" },
+      { status: 500 }
     );
   }
-  return NextResponse.json({ credits: result.credits });
 }
