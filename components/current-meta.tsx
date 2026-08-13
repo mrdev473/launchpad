@@ -143,7 +143,7 @@ export function CurrentMeta() {
                   ))}
                 </ul>
                 <a
-                  href="#create"
+                  href="/#create"
                   onClick={() =>
                     requestMetaPrefill({
                       meta: m.name,
@@ -152,7 +152,7 @@ export function CurrentMeta() {
                   }
                   className="btn-secondary mt-5 px-4 py-2 text-center text-xs"
                 >
-                  Launch a coin in this meta ↑
+                  Launch a coin in this meta →
                 </a>
               </div>
             ))}

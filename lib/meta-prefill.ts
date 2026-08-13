@@ -1,9 +1,10 @@
 /**
- * Bridge between the homepage "Current meta" cards and the token creator:
- * a CTA click dispatches a window event the mounted form listens for.
+ * Bridge between the "Current meta" cards on the Explore page and the token
+ * creator on the homepage: a CTA click stashes the prefill in sessionStorage
+ * before navigating to /#create, where TokenCreator consumes it on mount.
  */
 
-export const META_PREFILL_EVENT = "coinblast:meta-prefill";
+const META_PREFILL_KEY = "coinblast:meta-prefill:v1";
 
 export interface MetaPrefill {
   /** Meta name, e.g. "AI agent animals". */
@@ -13,7 +14,22 @@ export interface MetaPrefill {
 }
 
 export function requestMetaPrefill(detail: MetaPrefill): void {
-  window.dispatchEvent(
-    new CustomEvent<MetaPrefill>(META_PREFILL_EVENT, { detail })
-  );
+  try {
+    sessionStorage.setItem(META_PREFILL_KEY, JSON.stringify(detail));
+  } catch {
+    /* prefill is best-effort */
+  }
+}
+
+/** Read and clear the pending prefill, if any. */
+export function consumeMetaPrefill(): MetaPrefill | null {
+  try {
+    const raw = sessionStorage.getItem(META_PREFILL_KEY);
+    if (!raw) return null;
+    sessionStorage.removeItem(META_PREFILL_KEY);
+    const detail = JSON.parse(raw) as MetaPrefill;
+    return detail?.meta ? detail : null;
+  } catch {
+    return null;
+  }
 }

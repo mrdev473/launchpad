@@ -18,13 +18,13 @@ function timeAgo(ts: number): string {
  * 30s so new launches tick in live. Rows link to each coin's share page.
  * Renders nothing until there is at least one launch.
  */
-export function LaunchFeed() {
+export function LaunchFeed({ limit = 12 }: { limit?: number }) {
   const [launches, setLaunches] = useState<Launch[]>([]);
 
   useEffect(() => {
     let cancelled = false;
     const load = () =>
-      fetch("/api/launches?scope=all&limit=12")
+      fetch(`/api/launches?scope=all&limit=${limit}`)
         .then((r) => r.json())
         .then((d) => {
           if (!cancelled) setLaunches(d.launches ?? []);
@@ -36,7 +36,7 @@ export function LaunchFeed() {
       cancelled = true;
       clearInterval(t);
     };
-  }, []);
+  }, [limit]);
 
   if (!launches.length) return null;
 

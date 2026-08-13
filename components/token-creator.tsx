@@ -14,7 +14,7 @@ import {
   saveDraft,
 } from "@/lib/draft";
 import { addMyToken } from "@/lib/my-tokens";
-import { META_PREFILL_EVENT, type MetaPrefill } from "@/lib/meta-prefill";
+import { consumeMetaPrefill } from "@/lib/meta-prefill";
 import {
   CREATE_DRAFT_KEY,
   INITIAL_FORM,
@@ -93,21 +93,16 @@ export function TokenCreator() {
       // Without a restorable logo the step-1 gate applies again, so the
       // wizard stays on step 1 where the "upload a logo" message shows.
     }
-    draftRestored.current = true;
-  }, []);
-
-  // Meta CTA on the homepage: prefill the theme without clobbering user input.
-  useEffect(() => {
-    const onPrefill = (e: Event) => {
-      const detail = (e as CustomEvent<MetaPrefill>).detail;
-      if (!detail?.meta) return;
-      setMetaHint(detail.meta);
+    // Meta CTA on the Explore page: prefill the theme without clobbering a
+    // restored draft's own description.
+    const prefill = consumeMetaPrefill();
+    if (prefill) {
+      setMetaHint(prefill.meta);
       setForm((f) =>
-        f.description.trim() ? f : { ...f, description: detail.description }
+        f.description.trim() ? f : { ...f, description: prefill.description }
       );
-    };
-    window.addEventListener(META_PREFILL_EVENT, onPrefill);
-    return () => window.removeEventListener(META_PREFILL_EVENT, onPrefill);
+    }
+    draftRestored.current = true;
   }, []);
 
   // Persist the draft (debounced) so a refresh doesn't wipe the form.

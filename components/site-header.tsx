@@ -43,6 +43,9 @@ export function SiteHeader() {
               hot
             </span>
           </a>
+          <a href="/explore" className="transition-colors hover:text-zinc-100">
+            Explore
+          </a>
           <a href="/copy" className="transition-colors hover:text-zinc-100">
             Copy Coins
           </a>
