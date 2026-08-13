@@ -15,8 +15,9 @@
 
 import { mkdir, readFile, writeFile } from "fs/promises";
 import path from "path";
-import { Connection, LAMPORTS_PER_SOL, PublicKey } from "@solana/web3.js";
-import { rpcEndpoint, type Network } from "@/lib/network";
+import { LAMPORTS_PER_SOL, PublicKey } from "@solana/web3.js";
+import { type Network } from "@/lib/network";
+import { serverConnection } from "@/lib/server-rpc";
 import {
   CREDITS_MEMO,
   CREDITS_PER_DEPOSIT,
@@ -130,7 +131,7 @@ export async function claimDeposit(
 
   // RPC nodes can lag noticeably behind confirmation for transaction
   // lookups, so this polls patiently (~15s worst case; route allows 30).
-  const connection = new Connection(rpcEndpoint(CREDITS_NETWORK), "confirmed");
+  const connection = serverConnection(CREDITS_NETWORK);
   let tx = null;
   for (let attempt = 0; attempt < 6 && !tx; attempt++) {
     if (attempt > 0) await new Promise((r) => setTimeout(r, 3000));

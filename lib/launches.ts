@@ -1,12 +1,13 @@
 import { mkdir, readFile, writeFile } from "fs/promises";
 import path from "path";
-import { Connection, PublicKey } from "@solana/web3.js";
+import { PublicKey } from "@solana/web3.js";
 import {
   TOKEN_2022_PROGRAM_ID,
   getMint,
   getTokenMetadata,
 } from "@solana/spl-token";
-import { rpcEndpoint, type Network } from "@/lib/network";
+import { type Network } from "@/lib/network";
+import { serverConnection } from "@/lib/server-rpc";
 
 export interface Launch {
   mint: string;
@@ -89,7 +90,7 @@ export async function enrichLaunch(launch: Launch): Promise<Launch> {
     return launch;
   }
   try {
-    const connection = new Connection(rpcEndpoint(launch.network), "confirmed");
+    const connection = serverConnection(launch.network);
     const mintKey = new PublicKey(launch.mint);
     const [mintInfo, meta] = await Promise.all([
       getMint(connection, mintKey, "confirmed", TOKEN_2022_PROGRAM_ID),

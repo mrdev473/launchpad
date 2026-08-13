@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { Connection, PublicKey } from "@solana/web3.js";
+import { PublicKey } from "@solana/web3.js";
 import {
   ASSOCIATED_TOKEN_PROGRAM_ID,
   TOKEN_2022_PROGRAM_ID,
   getAssociatedTokenAddressSync,
 } from "@solana/spl-token";
-import { rpcEndpoint } from "@/lib/network";
+import { serverConnection } from "@/lib/server-rpc";
 import {
   MAX_STORED,
   PER_CREATOR,
@@ -122,7 +122,7 @@ export async function POST(req: NextRequest) {
   // Anti-spoofing: the mint must exist on-chain as a Token-2022 mint, and the
   // claimed creator must actually hold it (at launch they hold full supply).
   try {
-    const connection = new Connection(rpcEndpoint(network), "confirmed");
+    const connection = serverConnection(network);
     const info = await connection.getAccountInfo(mintKey);
     if (!info || !info.owner.equals(TOKEN_2022_PROGRAM_ID)) {
       return NextResponse.json(

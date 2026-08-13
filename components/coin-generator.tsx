@@ -77,7 +77,8 @@ export function CoinGenerator({
     []
   );
 
-  // On connect: load the balance and finish any interrupted claim.
+  // On connect: show the balance immediately (it's a fast lookup), then
+  // settle any interrupted deposit claim in the background.
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -86,25 +87,21 @@ export function CoinGenerator({
         return;
       }
       const wallet = publicKey.toBase58();
-      const pending = loadDraft<PendingDeposit>(PENDING_KEY);
-      if (pending?.wallet === wallet) {
-        try {
-          const claimed = await claimDeposit(wallet, pending.signature);
-          if (!cancelled && claimed !== null) {
-            setCredits(claimed);
-            return;
-          }
-        } catch {
-          // Claim still failing (e.g. propagation) — fall through to the
-          // balance fetch; the pending marker stays for the next attempt.
-        }
-      }
       try {
         const res = await fetch(`/api/credits?wallet=${wallet}`);
         const data = await res.json();
         if (!cancelled) setCredits(data.credits ?? 0);
       } catch {
         if (!cancelled) setCredits(0);
+      }
+      const pending = loadDraft<PendingDeposit>(PENDING_KEY);
+      if (pending?.wallet === wallet) {
+        try {
+          const claimed = await claimDeposit(wallet, pending.signature);
+          if (!cancelled && claimed !== null) setCredits(claimed);
+        } catch {
+          // Claim still failing — the pending marker stays for next time.
+        }
       }
     })();
     return () => {
