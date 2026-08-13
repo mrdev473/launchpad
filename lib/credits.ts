@@ -128,10 +128,12 @@ export async function claimDeposit(
     return { ok: false, status: 409, error: "Deposit already claimed" };
   }
 
+  // RPC nodes can lag noticeably behind confirmation for transaction
+  // lookups, so this polls patiently (~15s worst case; route allows 30).
   const connection = new Connection(rpcEndpoint(CREDITS_NETWORK), "confirmed");
   let tx = null;
-  for (let attempt = 0; attempt < 3 && !tx; attempt++) {
-    if (attempt > 0) await new Promise((r) => setTimeout(r, 2000));
+  for (let attempt = 0; attempt < 6 && !tx; attempt++) {
+    if (attempt > 0) await new Promise((r) => setTimeout(r, 3000));
     try {
       tx = await connection.getParsedTransaction(signature, {
         commitment: "confirmed",

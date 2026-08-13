@@ -160,8 +160,35 @@ export function CoinGenerator({
       }
 
       setDepositPhase("claiming");
-      const claimed = await claimDeposit(wallet, signature);
-      if (claimed !== null) setCredits(claimed);
+      // The RPC can lag behind confirmation; keep trying before worrying
+      // the user — the payment is already safe on-chain either way.
+      let claimed: number | null = null;
+      for (let attempt = 0; attempt < 4; attempt++) {
+        if (attempt > 0) await new Promise((r) => setTimeout(r, 4000));
+        try {
+          claimed = await claimDeposit(wallet, signature);
+          break;
+        } catch (claimErr) {
+          // A parallel retry (e.g. another tab) may have claimed it first:
+          // that's success — the balance just lives on the server already.
+          if (
+            claimErr instanceof Error &&
+            /already claimed/i.test(claimErr.message)
+          ) {
+            const res = await fetch(`/api/credits?wallet=${wallet}`);
+            const data = await res.json().catch(() => null);
+            claimed = typeof data?.credits === "number" ? data.credits : null;
+            break;
+          }
+        }
+      }
+      if (claimed !== null) {
+        setCredits(claimed);
+      } else {
+        throw new Error(
+          "Your payment went through, but verifying it is taking longer than usual. Refresh the page and reconnect your wallet — your generations will be added automatically."
+        );
+      }
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
       setError(
