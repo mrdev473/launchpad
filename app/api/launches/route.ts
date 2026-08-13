@@ -18,8 +18,9 @@ export type { Launch } from "@/lib/launches";
 
 /**
  * Launch history. Two modes:
- *  - ?creator=<wallet>   personal history (uncached)
- *  - ?scope=all&limit=N  site-wide feed, newest first (CDN-cached 30s)
+ *  - ?creator=<wallet>            personal history (uncached)
+ *  - ?scope=all&limit=N&offset=M  site-wide feed, newest first (CDN-cached
+ *                                 30s), with `total` for pagination
  * Both accept an optional &network= filter.
  */
 export async function GET(req: NextRequest) {
@@ -27,13 +28,18 @@ export async function GET(req: NextRequest) {
   const network = params.get("network");
 
   if (params.get("scope") === "all") {
-    const limit = Math.min(Math.max(Number(params.get("limit")) || 12, 1), 50);
-    const launches = await readLaunches();
+    const limit = Math.min(Math.max(Number(params.get("limit")) || 12, 1), 100);
+    const offset = Math.min(
+      Math.max(Math.trunc(Number(params.get("offset")) || 0), 0),
+      MAX_STORED
+    );
+    const launches = (await readLaunches()).filter(
+      (l) => !network || l.network === network
+    );
     return NextResponse.json(
       {
-        launches: launches
-          .filter((l) => !network || l.network === network)
-          .slice(0, limit),
+        launches: launches.slice(offset, offset + limit),
+        total: launches.length,
       },
       {
         headers: {

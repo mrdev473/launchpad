@@ -31,7 +31,7 @@ export default function ExplorePage() {
 
           <CurrentMeta />
 
-          <LaunchFeed limit={50} />
+          <LaunchFeed limit={12} viewAllHref="/launches" />
         </div>
       </main>
 

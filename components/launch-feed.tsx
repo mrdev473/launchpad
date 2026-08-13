@@ -2,24 +2,24 @@
 
 import { useEffect, useState } from "react";
 import type { Launch } from "@/lib/launches";
+import { LaunchList } from "./launch-list";
 
 const POLL_MS = 30_000;
-
-function timeAgo(ts: number): string {
-  const s = Math.max(1, Math.floor((Date.now() - ts) / 1000));
-  if (s < 60) return `${s}s`;
-  if (s < 3600) return `${Math.floor(s / 60)}m`;
-  if (s < 86400) return `${Math.floor(s / 3600)}h`;
-  return `${Math.floor(s / 86400)}d`;
-}
 
 /**
  * Site-wide social proof: the latest coins launched by anyone, polled every
  * 30s so new launches tick in live. Rows link to each coin's share page.
  * Renders nothing until there is at least one launch.
  */
-export function LaunchFeed({ limit = 12 }: { limit?: number }) {
+export function LaunchFeed({
+  limit = 12,
+  viewAllHref,
+}: {
+  limit?: number;
+  viewAllHref?: string;
+}) {
   const [launches, setLaunches] = useState<Launch[]>([]);
+  const [total, setTotal] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -27,7 +27,9 @@ export function LaunchFeed({ limit = 12 }: { limit?: number }) {
       fetch(`/api/launches?scope=all&limit=${limit}`)
         .then((r) => r.json())
         .then((d) => {
-          if (!cancelled) setLaunches(d.launches ?? []);
+          if (cancelled) return;
+          setLaunches(d.launches ?? []);
+          setTotal(d.total ?? (d.launches?.length || 0));
         })
         .catch(() => {});
     load();
@@ -49,38 +51,17 @@ export function LaunchFeed({ limit = 12 }: { limit?: number }) {
         </span>
         Launched on CoinBlast
       </h2>
-      <ul className="divide-y divide-white/5 rounded-xl border border-white/10 bg-white/[0.03]">
-        {launches.map((l) => (
-          <li key={l.mint}>
-            <a
-              href={`/coin/${l.mint}`}
-              className="flex items-center gap-3 px-4 py-2.5 text-sm transition-colors hover:bg-pos/5"
-            >
-              <span className="w-12 shrink-0 font-mono text-xs text-zinc-600">
-                [{timeAgo(l.createdAt)}]
-              </span>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={l.image}
-                alt=""
-                className="size-6 rounded-full bg-white/5 object-cover"
-              />
-              <span className="shrink-0 font-mono font-bold text-pos">
-                ${l.symbol}
-              </span>
-              <span className="min-w-0 flex-1 truncate text-zinc-400">
-                {l.name}
-              </span>
-              {l.network === "devnet" && (
-                <span className="shrink-0 rounded border border-white/10 px-1.5 py-0.5 text-[10px] uppercase text-zinc-600">
-                  devnet
-                </span>
-              )}
-              <span className="shrink-0 text-xs text-zinc-600">view →</span>
-            </a>
-          </li>
-        ))}
-      </ul>
+      <LaunchList launches={launches} />
+      {viewAllHref && total > launches.length && (
+        <p className="mt-3 text-right text-sm">
+          <a
+            href={viewAllHref}
+            className="text-zinc-500 transition-colors hover:text-accent"
+          >
+            View all {total} launches →
+          </a>
+        </p>
+      )}
     </section>
   );
 }

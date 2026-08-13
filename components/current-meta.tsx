@@ -3,14 +3,7 @@
 import { useEffect, useState } from "react";
 import { requestMetaPrefill } from "@/lib/meta-prefill";
 import type { Meta, MetaResponse } from "@/lib/meta";
-
-function timeAgo(ts: number): string {
-  const s = Math.max(1, Math.floor((Date.now() - ts) / 1000));
-  if (s < 60) return `${s}s`;
-  if (s < 3600) return `${Math.floor(s / 60)}m`;
-  if (s < 86400) return `${Math.floor(s / 3600)}h`;
-  return `${Math.floor(s / 86400)}d`;
-}
+import { timeAgo } from "@/lib/time-ago";
 
 function formatMarketCap(usd: number): string {
   if (usd >= 1_000_000) return `$${(usd / 1_000_000).toFixed(1)}M`;

@@ -1,33 +1,76 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useWallet } from "@solana/wallet-adapter-react";
 import {
   loadMyTokens,
   removeMyToken,
   MY_TOKENS_EVENT,
   type MyToken,
 } from "@/lib/my-tokens";
+import type { Launch } from "@/lib/launches";
 import { xIntentUrl } from "@/app/coin/[mint]/share-actions";
 import { explorerUrl } from "@/lib/network";
 import { useNetwork } from "./solana-providers";
 
-/** Coins created on this device (localStorage), shown on the homepage. */
+/** One coin the visitor launched, whatever the source. */
+interface OwnedCoin {
+  mint: string;
+  name: string;
+  symbol: string;
+  image: string | null;
+  network: MyToken["network"];
+  createdAt: number;
+  /** True when the entry lives in this browser's localStorage (removable). */
+  onDevice: boolean;
+}
+
+/**
+ * The visitor's own launches, merged from two sources: coins created in this
+ * browser (localStorage) and launches recorded for the connected wallet
+ * (verified on-chain by the API). One section, deduped by mint.
+ */
 export function MyCoins() {
   const { network } = useNetwork();
-  const [tokens, setTokens] = useState<MyToken[]>([]);
+  const { publicKey } = useWallet();
+  const [local, setLocal] = useState<MyToken[]>([]);
+  const [walletLaunches, setWalletLaunches] = useState<Launch[]>([]);
   const [copied, setCopied] = useState<string | null>(null);
   const [brokenImages, setBrokenImages] = useState<string[]>([]);
 
   // localStorage is client-only: load after mount, refresh on changes.
   useEffect(() => {
     const refresh = () =>
-      setTokens(loadMyTokens().filter((t) => t.network === network));
+      setLocal(loadMyTokens().filter((t) => t.network === network));
     refresh();
     window.addEventListener(MY_TOKENS_EVENT, refresh);
     return () => window.removeEventListener(MY_TOKENS_EVENT, refresh);
   }, [network]);
 
-  if (tokens.length === 0) return null;
+  useEffect(() => {
+    if (!publicKey) {
+      setWalletLaunches([]);
+      return;
+    }
+    fetch(`/api/launches?creator=${publicKey.toBase58()}&network=${network}`)
+      .then((r) => r.json())
+      .then((d) => setWalletLaunches(d.launches ?? []))
+      .catch(() => {});
+  }, [publicKey, network]);
+
+  const coins = useMemo<OwnedCoin[]>(() => {
+    const byMint = new Map<string, OwnedCoin>();
+    for (const l of walletLaunches) {
+      byMint.set(l.mint, { ...l, onDevice: false });
+    }
+    // Device entries win: same coin, but removable from the list.
+    for (const t of local) {
+      byMint.set(t.mint, { ...t, onDevice: true });
+    }
+    return [...byMint.values()].sort((a, b) => b.createdAt - a.createdAt);
+  }, [local, walletLaunches]);
+
+  if (coins.length === 0) return null;
 
   return (
     <section id="my-coins" className="mx-auto mt-20 max-w-4xl">
@@ -36,27 +79,29 @@ export function MyCoins() {
       </p>
       <div className="mt-3 flex items-baseline justify-between gap-4">
         <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
-          Created on this device
+          Your launches
         </h2>
         <p className="text-xs text-zinc-600">
-          Saved in your browser only — clearing site data removes the list, not
-          your coins.
+          Coins created in this browser, plus launches recorded for your
+          connected wallet.
         </p>
       </div>
       <ul className="mt-6 grid gap-4 sm:grid-cols-2">
-        {tokens.map((t) => (
+        {coins.map((t) => (
           <li
             key={t.mint}
             className="group relative rounded-xl border border-white/10 bg-white/[0.03] p-5 transition-colors hover:border-accent/30"
           >
-            <button
-              type="button"
-              onClick={() => removeMyToken(t.mint)}
-              title="Remove from this list (the coin itself is unaffected)"
-              className="absolute right-3 top-3 hidden size-6 place-items-center rounded-full text-zinc-600 transition-colors hover:bg-white/10 hover:text-zinc-300 group-hover:grid"
-            >
-              ✕
-            </button>
+            {t.onDevice && (
+              <button
+                type="button"
+                onClick={() => removeMyToken(t.mint)}
+                title="Remove from this list (the coin itself is unaffected)"
+                className="absolute right-3 top-3 hidden size-6 place-items-center rounded-full text-zinc-600 transition-colors hover:bg-white/10 hover:text-zinc-300 group-hover:grid"
+              >
+                ✕
+              </button>
+            )}
             <div className="flex items-center gap-3">
               {t.image && !brokenImages.includes(t.mint) ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
