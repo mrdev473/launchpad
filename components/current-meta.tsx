@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import Link from "next/link";
 import { requestMetaPrefill } from "@/lib/meta-prefill";
 import type { Meta, MetaResponse } from "@/lib/meta";
 import { timeAgo } from "@/lib/time-ago";
@@ -11,16 +12,43 @@ function formatMarketCap(usd: number): string {
   return `$${Math.round(usd)}`;
 }
 
+const STORAGE_KEY = "coinblast:current-meta";
+
+// Read once per page load — useSyncExternalStore needs a stable snapshot, and
+// re-parsing JSON every render would return a fresh object each time.
+let storedMeta: MetaResponse | null | undefined;
+
+function readStoredMeta(): MetaResponse | null {
+  if (storedMeta === undefined) {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      const parsed = raw ? (JSON.parse(raw) as MetaResponse) : null;
+      storedMeta = parsed?.metas?.length ? parsed : null;
+    } catch {
+      storedMeta = null;
+    }
+  }
+  return storedMeta;
+}
+
+// The stored value never changes during a page load, so nothing to subscribe to.
+const noSubscription = () => () => {};
+
 /**
  * Trending pump.fun themes, AI-clustered server-side from recent launches.
- * Hides itself entirely when the API has no data (no key / upstream down).
+ * Shows the last known result (kept in localStorage) while a fresh one is
+ * fetched — a cold server cache can take a while to recompute. Hides itself
+ * only when there is no data at all (first visit + no key / upstream down).
  */
 export function CurrentMeta() {
-  const [metas, setMetas] = useState<Meta[]>([]);
-  const [generatedAt, setGeneratedAt] = useState(0);
-  const [state, setState] = useState<"loading" | "ready" | "hidden">(
-    "loading"
+  const stored = useSyncExternalStore(
+    noSubscription,
+    readStoredMeta,
+    // Server render has no localStorage; hydrate as loading, then re-render.
+    () => null
   );
+  const [live, setLive] = useState<MetaResponse | null>(null);
+  const [failed, setFailed] = useState(false);
   const [brokenImages, setBrokenImages] = useState<string[]>([]);
 
   useEffect(() => {
@@ -28,17 +56,23 @@ export function CurrentMeta() {
       .then((r) => r.json())
       .then((d: MetaResponse) => {
         if (d.metas?.length) {
-          setMetas(d.metas);
-          setGeneratedAt(d.generatedAt);
-          setState("ready");
+          setLive(d);
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(d));
+          } catch {
+            // Storage full or blocked — showing live data still works.
+          }
         } else {
-          setState("hidden");
+          setFailed(true);
         }
       })
-      .catch(() => setState("hidden"));
+      .catch(() => setFailed(true));
   }, []);
 
-  if (state === "hidden") return null;
+  const data = live ?? stored;
+  if (!data && failed) return null;
+
+  const metas: Meta[] = data?.metas ?? [];
 
   return (
     <section id="meta" className="mx-auto mt-24 max-w-4xl scroll-mt-24">
@@ -53,15 +87,15 @@ export function CurrentMeta() {
         <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
           The current meta
         </h2>
-        {state === "ready" && (
+        {data && (
           <p className="shrink-0 text-xs text-zinc-600">
             AI-clustered from the last ~1,000 launches · updated{" "}
-            {timeAgo(generatedAt)} ago
+            {timeAgo(data.generatedAt)} ago
           </p>
         )}
       </div>
       <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {state === "loading"
+        {!data
           ? [0, 1, 2].map((i) => (
               <div
                 key={i}
@@ -135,7 +169,7 @@ export function CurrentMeta() {
                     </li>
                   ))}
                 </ul>
-                <a
+                <Link
                   href="/#create"
                   onClick={() =>
                     requestMetaPrefill({
@@ -146,7 +180,7 @@ export function CurrentMeta() {
                   className="btn-secondary mt-5 px-4 py-2 text-center text-xs"
                 >
                   Launch a coin in this meta →
-                </a>
+                </Link>
               </div>
             ))}
       </div>
