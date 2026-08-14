@@ -1,4 +1,3 @@
-import { SiteHeader } from "@/components/site-header";
 import { TokenCreator } from "@/components/token-creator";
 import { MyCoins } from "@/components/my-coins";
 
@@ -66,8 +65,6 @@ function Eyebrow({ children }: { children: React.ReactNode }) {
 export default function Home() {
   return (
     <>
-      <SiteHeader />
-
       <main className="relative flex-1">
         {/* Glow behind the hero */}
         <div

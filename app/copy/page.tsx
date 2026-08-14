@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { SiteHeader } from "@/components/site-header";
 import { CopyCoins } from "@/components/copy-coins";
 
 export const metadata: Metadata = {
@@ -11,7 +10,6 @@ export const metadata: Metadata = {
 export default function CopyPage() {
   return (
     <>
-      <SiteHeader />
       <main className="relative flex-1">
         <div
           aria-hidden

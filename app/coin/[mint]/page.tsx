@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PublicKey } from "@solana/web3.js";
-import { SiteHeader } from "@/components/site-header";
 import { enrichLaunch, getLaunch, type Launch } from "@/lib/launches";
 import { explorerUrl } from "@/lib/network";
 import { ShareActions } from "./share-actions";
@@ -66,7 +65,6 @@ export default async function CoinPage(props: PageProps<"/coin/[mint]">) {
 
   return (
     <>
-      <SiteHeader />
       <main className="relative flex-1">
         <div
           aria-hidden

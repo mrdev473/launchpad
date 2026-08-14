@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { SiteHeader } from "@/components/site-header";
 import { LiquidityTabs } from "@/components/liquidity-tabs";
 
 export const metadata: Metadata = {
@@ -12,7 +11,6 @@ export const metadata: Metadata = {
 export default function LiquidityPage() {
   return (
     <>
-      <SiteHeader />
       <main className="relative flex-1">
         <div
           aria-hidden

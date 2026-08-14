@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { SiteHeader } from "@/components/site-header";
 import { CurrentMeta } from "@/components/current-meta";
 import { LaunchFeed } from "@/components/launch-feed";
 
@@ -12,7 +11,6 @@ export const metadata: Metadata = {
 export default function ExplorePage() {
   return (
     <>
-      <SiteHeader />
       <main className="relative flex-1">
         <div
           aria-hidden
