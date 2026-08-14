@@ -77,6 +77,25 @@ export async function getCreditBalance(wallet: string): Promise<number> {
   return store[wallet]?.credits ?? 0;
 }
 
+export interface CreditsSummary {
+  wallets: number;
+  /** Outstanding (unspent) credits across all wallets — future AI-spend liability. */
+  totalCredits: number;
+  /** Lifetime claimed deposits; × DEPOSIT_SOL = lifetime bundle revenue in SOL. */
+  totalDeposits: number;
+}
+
+/** Aggregate view for the /admin dashboard. */
+export async function getCreditsSummary(): Promise<CreditsSummary> {
+  const store = await readStore();
+  const entries = Object.values(store);
+  return {
+    wallets: entries.length,
+    totalCredits: entries.reduce((sum, e) => sum + e.credits, 0),
+    totalDeposits: entries.reduce((sum, e) => sum + e.deposits.length, 0),
+  };
+}
+
 /** Take one credit. Returns the remaining balance, or null when the wallet
  *  has none (nothing is spent in that case). */
 export async function spendCredit(wallet: string): Promise<number | null> {

@@ -1,5 +1,6 @@
 import { TokenCreator } from "@/components/token-creator";
 import { MyCoins } from "@/components/my-coins";
+import { FeedbackWidget } from "@/components/feedback-widget";
 
 const STATS = [
   { value: "~0.02 SOL", caption: "base network cost, paid to Solana" },
@@ -204,6 +205,8 @@ export default function Home() {
           do your own research.
         </p>
       </footer>
+
+      <FeedbackWidget />
     </>
   );
 }
