@@ -18,6 +18,10 @@ import {
   MEMO_PROGRAM_ID,
 } from "@/lib/credits-config";
 import { loadDraft, saveDraft, clearDraft } from "@/lib/draft";
+import {
+  explainSimulationError,
+  explainTransactionFailure,
+} from "@/lib/simulation-error";
 
 export interface GeneratedCoin {
   name: string;
@@ -136,9 +140,7 @@ export function CoinGenerator({
       // shows its malicious-dApp warning whenever its own simulation fails.
       const sim = await connection.simulateTransaction(transaction);
       if (sim.value.err) {
-        throw new Error(
-          `Simulation failed: ${JSON.stringify(sim.value.err)} — do you have ${DEPOSIT_SOL} SOL plus fees?`
-        );
+        throw new Error(explainSimulationError(sim.value.err, sim.value.logs));
       }
 
       const signature = await sendTransaction(transaction, connection);
@@ -151,9 +153,7 @@ export function CoinGenerator({
         "confirmed"
       );
       if (result.value.err) {
-        throw new Error(
-          `Transaction failed: ${JSON.stringify(result.value.err)}`
-        );
+        throw new Error(explainTransactionFailure(result.value.err));
       }
 
       setDepositPhase("claiming");

@@ -5,6 +5,10 @@ import { useConnection, useWallet } from "@solana/wallet-adapter-react";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import { LAMPORTS_PER_SOL, PublicKey } from "@solana/web3.js";
 import { buildCreateTokenTransaction } from "@/lib/token";
+import {
+  explainSimulationError,
+  explainTransactionFailure,
+} from "@/lib/simulation-error";
 import { resizeLogo, uploadBlob, uploadMetadataJson } from "@/lib/upload";
 import {
   blobToDataUrl,
@@ -32,6 +36,8 @@ const FEE_WALLET = process.env.NEXT_PUBLIC_FEE_WALLET;
 const FEE_SOL = Number(process.env.NEXT_PUBLIC_FEE_SOL ?? 0);
 /** Fee charged per revoked authority, on top of the base service fee. */
 const REVOKE_FEE_SOL = Number(process.env.NEXT_PUBLIC_REVOKE_FEE_SOL ?? 0.1);
+/** Rough rent + transaction costs, matching the estimate shown in the UI. */
+const NETWORK_COST_SOL = 0.02;
 
 type Phase =
   | { step: "idle" }
@@ -213,6 +219,18 @@ export function TokenCreator() {
     try {
       setPhase({ step: "uploading" });
 
+      // Fail fast with a clear message before spending time on uploads.
+      const balance = await connection.getBalance(publicKey);
+      const neededSol = totalFeeSol + NETWORK_COST_SOL;
+      if (balance < neededSol * LAMPORTS_PER_SOL)
+        throw new Error(
+          `Not enough SOL: launching this coin costs ~${neededSol.toFixed(
+            2
+          )} SOL but your wallet only has ${(
+            balance / LAMPORTS_PER_SOL
+          ).toFixed(3)} SOL. Top up and try again.`
+        );
+
       const logoUrl = await uploadBlob(await resizeLogo(logoFile));
 
       const extensions: Record<string, string> = {};
@@ -261,11 +279,7 @@ export function TokenCreator() {
       // shows its malicious-dApp warning whenever its own simulation fails.
       const sim = await connection.simulateTransaction(transaction);
       if (sim.value.err)
-        throw new Error(
-          `Simulation failed: ${JSON.stringify(sim.value.err)}${
-            sim.value.logs?.length ? `\n${sim.value.logs.join("\n")}` : ""
-          }`
-        );
+        throw new Error(explainSimulationError(sim.value.err, sim.value.logs));
 
       let signature: string;
       if (signTransaction) {
@@ -288,7 +302,7 @@ export function TokenCreator() {
         "confirmed"
       );
       if (result.value.err)
-        throw new Error(`Transaction failed: ${JSON.stringify(result.value.err)}`);
+        throw new Error(explainTransactionFailure(result.value.err));
 
       // The token exists on-chain now: drop the draft immediately (don't wait
       // for the effect — a refresh mid-render would restore stale data) and
@@ -705,7 +719,7 @@ export function TokenCreator() {
               <div className="mt-1 flex justify-between border-t border-white/10 pt-2">
                 <dt className="text-zinc-400">Total</dt>
                 <dd className="font-mono font-bold">
-                  ~{(0.02 + totalFeeSol).toFixed(2)} SOL
+                  ~{(NETWORK_COST_SOL + totalFeeSol).toFixed(2)} SOL
                 </dd>
               </div>
             </dl>

@@ -7,6 +7,10 @@ import {
 } from "@solana/web3.js";
 import BN from "bn.js";
 import type { Network } from "./network";
+import {
+  explainSimulationError,
+  explainTransactionFailure,
+} from "./simulation-error";
 
 export const WSOL_MINT = "So11111111111111111111111111111111111111112";
 
@@ -97,7 +101,7 @@ async function sendAndConfirm(p: {
   });
   if (sim.value.err) {
     throw new Error(
-      `${p.errorLabel}: simulation failed — ${JSON.stringify(sim.value.err)}`
+      `${p.errorLabel} — ${explainSimulationError(sim.value.err, sim.value.logs)}`
     );
   }
 
@@ -108,7 +112,9 @@ async function sendAndConfirm(p: {
     "confirmed"
   );
   if (result.value.err) {
-    throw new Error(`${p.errorLabel}: ${JSON.stringify(result.value.err)}`);
+    throw new Error(
+      `${p.errorLabel} — ${explainTransactionFailure(result.value.err)}`
+    );
   }
   return sig;
 }
