@@ -4,6 +4,7 @@ import { MAX_STORED, readLaunches } from "@/lib/launches";
 import { readReports } from "@/lib/reports";
 import { readStats, type StatsStore } from "@/lib/stats";
 import { getCreditsSummary } from "@/lib/credits";
+import { getRevenue } from "@/lib/revenue";
 import { DEPOSIT_SOL } from "@/lib/credits-config";
 import { AdminLogin } from "@/components/admin/admin-login";
 import { LogoutButton } from "@/components/admin/logout-button";
@@ -99,11 +100,12 @@ export default async function AdminPage() {
     );
   }
 
-  const [launches, reports, stats, credits] = await Promise.all([
+  const [launches, reports, stats, credits, revenue] = await Promise.all([
     readLaunches(),
     readReports(),
     readStats(),
     getCreditsSummary(),
+    getRevenue(),
   ]);
 
   const today = sumDays(stats, 1);
@@ -175,6 +177,20 @@ export default async function AdminPage() {
           sub={`${credits.totalDeposits} deposits · ${(
             credits.totalDeposits * DEPOSIT_SOL
           ).toFixed(2)} SOL revenue`}
+        />
+        <Tile
+          label="Revenue (SOL received)"
+          value={revenue.configured ? `${revenue.totalSol.toFixed(3)} ◎` : "—"}
+          accent={revenue.configured && revenue.totalSol > 0}
+          sub={
+            !revenue.configured
+              ? "no fee wallet configured"
+              : `${revenue.txCount} payments${
+                  revenue.balanceSol !== null
+                    ? ` · wallet holds ${revenue.balanceSol.toFixed(3)} ◎`
+                    : ""
+                }`
+          }
         />
       </div>
 
