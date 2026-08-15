@@ -4,10 +4,11 @@ import { MAX_STORED, readLaunches } from "@/lib/launches";
 import { readReports } from "@/lib/reports";
 import { readStats, type StatsStore } from "@/lib/stats";
 import { getCreditsSummary } from "@/lib/credits";
-import { getRevenue } from "@/lib/revenue";
+import { getLiveCount } from "@/lib/presence";
 import { DEPOSIT_SOL } from "@/lib/credits-config";
 import { AdminLogin } from "@/components/admin/admin-login";
 import { LogoutButton } from "@/components/admin/logout-button";
+import { LiveTile } from "@/components/admin/live-tile";
 import { ReportList } from "@/components/admin/report-list";
 import { LaunchList } from "@/components/launch-list";
 
@@ -33,6 +34,35 @@ function sumDays(stats: StatsStore, days: number) {
     uniques += day.visitors.length;
   }
   return { pageviews, uniques };
+}
+
+/** Sums per-country unique visitors over the last `days` days, sorted desc. */
+function sumCountries(stats: StatsStore, days: number): [string, number][] {
+  const totals: Record<string, number> = {};
+  for (let i = 0; i < days; i++) {
+    const day = stats[dayKey(i)];
+    for (const [code, count] of Object.entries(day?.countries ?? {})) {
+      totals[code] = (totals[code] ?? 0) + count;
+    }
+  }
+  return Object.entries(totals).sort((a, b) => b[1] - a[1]);
+}
+
+/** "NL" → 🇳🇱 via regional-indicator codepoints. */
+function flagEmoji(code: string): string {
+  return String.fromCodePoint(
+    ...[...code].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65)
+  );
+}
+
+const REGION_NAMES = new Intl.DisplayNames(["en"], { type: "region" });
+
+function countryName(code: string): string {
+  try {
+    return REGION_NAMES.of(code) ?? code;
+  } catch {
+    return code;
+  }
 }
 
 function Card({
@@ -100,12 +130,12 @@ export default async function AdminPage() {
     );
   }
 
-  const [launches, reports, stats, credits, revenue] = await Promise.all([
+  const [launches, reports, stats, credits, liveNow] = await Promise.all([
     readLaunches(),
     readReports(),
     readStats(),
     getCreditsSummary(),
-    getRevenue(),
+    getLiveCount(),
   ]);
 
   const today = sumDays(stats, 1);
@@ -124,6 +154,9 @@ export default async function AdminPage() {
     };
   });
   const chartMax = Math.max(1, ...chartDays.map((d) => d.pageviews));
+
+  const countries = sumCountries(stats, 7).slice(0, 12);
+  const countryMax = Math.max(1, ...countries.map(([, n]) => n));
 
   const health = {
     blob: !!process.env.BLOB_READ_WRITE_TOKEN,
@@ -145,6 +178,7 @@ export default async function AdminPage() {
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <LiveTile initial={liveNow} />
         <Tile
           label="Visitors today"
           value={today.uniques}
@@ -178,20 +212,6 @@ export default async function AdminPage() {
             credits.totalDeposits * DEPOSIT_SOL
           ).toFixed(2)} SOL revenue`}
         />
-        <Tile
-          label="Revenue (SOL received)"
-          value={revenue.configured ? `${revenue.totalSol.toFixed(3)} ◎` : "—"}
-          accent={revenue.configured && revenue.totalSol > 0}
-          sub={
-            !revenue.configured
-              ? "no fee wallet configured"
-              : `${revenue.txCount} payments${
-                  revenue.balanceSol !== null
-                    ? ` · wallet holds ${revenue.balanceSol.toFixed(3)} ◎`
-                    : ""
-                }`
-          }
-        />
       </div>
 
       <Card title="Traffic — last 14 days">
@@ -214,6 +234,34 @@ export default async function AdminPage() {
                 </div>
                 <span className="w-28 shrink-0 text-right tabular-nums text-zinc-500">
                   {d.uniques} uniq · {d.pageviews} views
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+
+      <Card title="Countries — last 7 days">
+        {countries.length === 0 ? (
+          <p className="text-sm text-zinc-600">
+            No country data yet — counting starts with this deploy.
+          </p>
+        ) : (
+          <div className="space-y-1.5">
+            {countries.map(([code, count]) => (
+              <div key={code} className="flex items-center gap-3 text-xs">
+                <span className="w-36 shrink-0 truncate text-zinc-400">
+                  {flagEmoji(code)}{" "}
+                  <span className="text-zinc-500">{countryName(code)}</span>
+                </span>
+                <div className="h-4 flex-1 overflow-hidden rounded bg-white/[0.04]">
+                  <div
+                    className="h-full rounded bg-accent/40"
+                    style={{ width: `${(count / countryMax) * 100}%` }}
+                  />
+                </div>
+                <span className="w-16 shrink-0 text-right tabular-nums text-zinc-500">
+                  {count}
                 </span>
               </div>
             ))}

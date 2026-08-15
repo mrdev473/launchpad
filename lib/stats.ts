@@ -17,6 +17,9 @@ export interface DayStats {
   pageviews: number;
   /** Daily-rotating salted visitor hashes (12 hex chars each). */
   visitors: string[];
+  /** Unique visitors per ISO country code (from Vercel's geo header) —
+   *  absent on days recorded before this field existed. */
+  countries?: Record<string, number>;
 }
 
 /** Keyed by UTC day, "YYYY-MM-DD". */
@@ -61,13 +64,23 @@ async function writeStats(store: StatsStore): Promise<void> {
   await writeFile(LOCAL_PATH, json);
 }
 
-export async function recordPageview(ip: string, ua: string): Promise<void> {
+/** Same privacy contract as the stats store: salted, rotates daily. */
+export function visitorHash(ip: string, ua: string): string {
   const day = new Date().toISOString().slice(0, 10);
   const salt = process.env.ADMIN_PASSWORD ?? "cb-salt";
-  const visitor = createHash("sha256")
+  return createHash("sha256")
     .update(day + ip + ua + salt)
     .digest("hex")
     .slice(0, 12);
+}
+
+export async function recordPageview(
+  ip: string,
+  ua: string,
+  country?: string | null
+): Promise<void> {
+  const day = new Date().toISOString().slice(0, 10);
+  const visitor = visitorHash(ip, ua);
 
   const store = await readStats();
   const entry = (store[day] ??= { pageviews: 0, visitors: [] });
@@ -77,6 +90,10 @@ export async function recordPageview(ip: string, ua: string): Promise<void> {
     !entry.visitors.includes(visitor)
   ) {
     entry.visitors.push(visitor);
+    if (country && /^[A-Z]{2}$/.test(country)) {
+      entry.countries ??= {};
+      entry.countries[country] = (entry.countries[country] ?? 0) + 1;
+    }
   }
 
   const cutoff = Date.now() - RETENTION_DAYS * 24 * 60 * 60 * 1000;
