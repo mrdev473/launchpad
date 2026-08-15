@@ -142,6 +142,10 @@ export default async function AdminPage() {
   const week = sumDays(stats, 7);
   const weekAgo = Date.now() - 7 * DAY_MS;
   const launches7d = launches.filter((l) => l.createdAt >= weekAgo).length;
+  // Approximate: visitor hashes rotate daily, so a multi-day visitor counts
+  // more than once in the denominator.
+  const conversion7d =
+    week.uniques > 0 ? (launches7d / week.uniques) * 100 : null;
   const openReports = reports.filter((r) => r.status === "open").length;
 
   const chartDays = Array.from({ length: 14 }, (_, i) => {
@@ -199,6 +203,16 @@ export default async function AdminPage() {
           }
         />
         <Tile label="Launches, 7 days" value={launches7d} />
+        <Tile
+          label="Conversion, 7 days"
+          value={conversion7d === null ? "—" : `${conversion7d.toFixed(1)}%`}
+          accent={conversion7d !== null && conversion7d > 0}
+          sub={
+            conversion7d === null
+              ? "no visitors recorded yet"
+              : `${launches7d} launches / ${week.uniques} visitors`
+          }
+        />
         <Tile
           label="Open reports"
           value={openReports}
