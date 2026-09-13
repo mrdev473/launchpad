@@ -282,3 +282,11 @@ body::after {
   border-color: rgba(0, 229, 122, 0.4) !important;
 }
 .wallet-adapter-button-start-icon { width: 18px; height: 18px; margin-right: 6px; }
+
+/* Hero launch rail + ticker */
+@keyframes rocket-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+.rocket { animation: rocket-bob 2.6s ease-in-out infinite; }
+@keyframes ticker-scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.ticker { animation: ticker-scroll 60s linear infinite; }
+.ticker:hover { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .rocket, .ticker, .hero-line { animation: none; } }
