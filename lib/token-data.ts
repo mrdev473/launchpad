@@ -226,3 +226,7 @@ export function jupiterSwapUrl(mint: string): string {
 export function raydiumLaunchpadUrl(mint: string): string {
   return `https://raydium.io/launchpad/token/?mint=${mint}`;
 }
+/** Graduated coins trade in a regular Raydium pool. */
+export function raydiumSwapUrl(mint: string): string {
+  return `https://raydium.io/swap/?inputMint=sol&outputMint=${mint}`;
+}

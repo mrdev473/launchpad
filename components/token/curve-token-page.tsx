@@ -8,6 +8,7 @@ import {
   getTokenState,
   jupiterSwapUrl,
   raydiumLaunchpadUrl,
+  raydiumSwapUrl,
 } from "@/lib/token-data";
 import { shortAddr } from "@/lib/format";
 import { timeAgo } from "@/lib/time-ago";
@@ -69,7 +70,7 @@ export async function CurveTokenPage({ launch }: { launch: Launch }) {
             <a className="btn-primary h-10 px-5 text-sm" href={jupiterSwapUrl(launch.mint)} target="_blank" rel="noopener noreferrer">
               Swap on Jupiter ↗
             </a>
-            <a className="btn-secondary h-10 px-4 text-sm" href={raydiumLaunchpadUrl(launch.mint)} target="_blank" rel="noopener noreferrer">
+            <a className="btn-secondary h-10 px-4 text-sm" href={graduated ? raydiumSwapUrl(launch.mint) : raydiumLaunchpadUrl(launch.mint)} target="_blank" rel="noopener noreferrer">
               Raydium ↗
             </a>
             <a className="btn-secondary h-10 px-4 text-sm" href={xIntentUrl(launch.symbol, launch.mint)} target="_blank" rel="noopener noreferrer">
@@ -101,7 +102,9 @@ export async function CurveTokenPage({ launch }: { launch: Launch }) {
             <div className="card p-5">
               <h2 className="text-sm font-semibold">Trade ${launch.symbol}</h2>
               <p className="mt-1 text-xs leading-relaxed text-zinc-500">
-                Buy or sell straight from your wallet on Jupiter. Every trade pays 0.25% to Raydium, 0.50% to CoinBlast and 0.25% to the creator — on the curve and after graduation.
+                {graduated
+                  ? "Buy or sell straight from your wallet on Jupiter. This coin graduated: it trades in a locked Raydium pool and the pool's fees are shared between the creator and CoinBlast."
+                  : "Buy or sell straight from your wallet on Jupiter. Every trade pays 0.25% to Raydium, 0.50% to CoinBlast and 0.25% to the creator. After graduation the locked pool's fees keep flowing to both."}
               </p>
               <a className="btn-primary mt-4 h-11 w-full text-sm" href={jupiterSwapUrl(launch.mint)} target="_blank" rel="noopener noreferrer">
                 Open Jupiter ↗
@@ -125,6 +128,7 @@ export async function CurveTokenPage({ launch }: { launch: Launch }) {
             <dl className="card grid gap-2 p-5 text-xs">
               <Row label="Token mint" value={launch.mint} network={launch.network} path="token" />
               <Row label="Curve pool" value={poolId} network={launch.network} path="account" />
+              {launch.dexPoolId && <Row label="Raydium pool" value={launch.dexPoolId} network={launch.network} path="account" />}
               <Row label="Quote" value="SOL" />
               <Row label="Supply" value="1,000,000,000" />
               <Row label="Creator" value={launch.creator} network={launch.network} path="account" />

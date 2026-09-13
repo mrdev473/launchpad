@@ -5,7 +5,7 @@
 
 import {
   Connection,
-  Keypair,
+  type Signer,
   Transaction,
   VersionedTransaction,
 } from "@solana/web3.js";
@@ -13,7 +13,7 @@ import {
 export async function signSendConfirmServer(
   connection: Connection,
   tx: Transaction | VersionedTransaction,
-  signers: Keypair[],
+  signers: Signer[],
   timeoutMs = 90_000
 ): Promise<string> {
   let raw: Uint8Array;
