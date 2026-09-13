@@ -40,6 +40,8 @@ export interface Launch {
   status?: string;
   progressBps?: number;
   priceQuote?: number;
+  /** Raydium CPMM pool after graduation. */
+  dexPoolId?: string;
 }
 
 /** Largest page the site-wide feed will serve in one request. */
@@ -68,6 +70,7 @@ function toLaunch(row: TokenRow): Launch {
     status: row.status ?? undefined,
     progressBps: row.progressBps ?? undefined,
     priceQuote: row.priceQuote ?? undefined,
+    dexPoolId: row.dexPoolId ?? undefined,
   };
 }
 

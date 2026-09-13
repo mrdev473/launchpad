@@ -43,6 +43,10 @@ export const CLAIMER_RESERVE_LAMPORTS = BigInt(
   Math.round(Number(process.env.CLAIMER_RESERVE_SOL ?? 0.05) * LAMPORTS_PER_SOL)
 );
 export const MIN_SWEEP_LAMPORTS = 5_000_000n; // 0.005 SOL
+/** The harvest wallet (graduated-pool fees) is topped up from claims when it
+ *  runs low, so nobody has to fund it by hand. */
+export const HARVEST_TOPUP_LAMPORTS = 50_000_000n; // 0.05 SOL
+export const HARVEST_LOW_LAMPORTS = 20_000_000n; // 0.02 SOL
 
 export interface ClaimStats {
   vaultBefore: number;
@@ -50,6 +54,7 @@ export interface ClaimStats {
   claimSig: string | null;
   swept: number;
   sweepSig: string | null;
+  toppedUp: number;
   claimerBalance: number;
   solUsd: number;
   ms: number;
@@ -140,6 +145,28 @@ export async function claimAndSweep(): Promise<ClaimStats> {
       });
     }
 
+    // ── Top up the harvest wallet when it runs low ─────────────────────────
+    let toppedUp = 0n;
+    const harvestWallet = process.env.HARVEST_WALLET;
+    if (harvestWallet) {
+      const [harvestBal, claimerBal] = await Promise.all([
+        connection.getBalance(new PublicKey(harvestWallet)),
+        connection.getBalance(claimer.publicKey),
+      ]);
+      if (BigInt(harvestBal) < HARVEST_LOW_LAMPORTS && BigInt(claimerBal) - CLAIMER_RESERVE_LAMPORTS >= HARVEST_TOPUP_LAMPORTS) {
+        const { blockhash } = await connection.getLatestBlockhash("confirmed");
+        const tx = new Transaction({ feePayer: claimer.publicKey, recentBlockhash: blockhash }).add(
+          SystemProgram.transfer({ fromPubkey: claimer.publicKey, toPubkey: new PublicKey(harvestWallet), lamports: HARVEST_TOPUP_LAMPORTS })
+        );
+        const sig = await signSendConfirmServer(connection, tx, [claimer]);
+        toppedUp = HARVEST_TOPUP_LAMPORTS;
+        await db.insert(schema.treasuryTransfers).values({
+          id: randomUUID(), network: NETWORK, fromWallet: claimer.publicKey.toBase58(), toWallet: harvestWallet, mint: WSOL.toBase58(),
+          amount: toppedUp, amountUsd: (Number(toppedUp) / LAMPORTS_PER_SOL) * solUsd, signature: sig, purpose: "topup",
+        });
+      }
+    }
+
     // ── Sweep ──────────────────────────────────────────────────────────────
     let sweepSig: string | null = null;
     let swept = 0n;
@@ -171,6 +198,7 @@ export async function claimAndSweep(): Promise<ClaimStats> {
       claimSig,
       swept: Number(swept) / LAMPORTS_PER_SOL,
       sweepSig,
+      toppedUp: Number(toppedUp) / LAMPORTS_PER_SOL,
       claimerBalance: Number(await connection.getBalance(claimer.publicKey)) / LAMPORTS_PER_SOL,
       solUsd,
       ms: Date.now() - started,
