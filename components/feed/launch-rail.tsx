@@ -29,7 +29,7 @@ export function LaunchRail({ live, graduated, targetSol = 85 }: { live: FeedToke
         ))}
         {/* Finish line */}
         <div className="absolute inset-y-4 right-0 w-px border-l border-dashed border-accent/60" />
-        <div className="absolute right-0 top-0 -translate-y-1 rounded-full border border-accent/40 bg-accent/10 px-2 py-0.5 font-mono text-[9px] uppercase tracking-wider text-accent">
+        <div className="absolute right-0 top-0 -translate-y-1 rounded-lg border border-accent/40 bg-accent/10 px-2 py-0.5 font-mono text-[9px] uppercase tracking-wider text-accent">
           {targetSol} SOL · graduates to Raydium
         </div>
 
@@ -72,7 +72,7 @@ export function LaunchRail({ live, graduated, targetSol = 85 }: { live: FeedToke
         <div className="mt-3 flex items-center justify-end gap-2 text-[11px] text-zinc-500">
           <span>Graduated:</span>
           {graduated.map((g) => (
-            <Link key={g.mint} href={`/coin/${g.mint}`} className="flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] py-0.5 pl-0.5 pr-2 hover:border-accent/40">
+            <Link key={g.mint} href={`/coin/${g.mint}`} className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] py-0.5 pl-0.5 pr-2 hover:border-accent/40">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={g.image} alt="" className="size-5 rounded-full object-cover" />
               <span className="font-mono text-zinc-300">${g.symbol}</span>
