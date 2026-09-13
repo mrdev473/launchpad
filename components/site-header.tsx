@@ -17,7 +17,6 @@ const NAV: { href: string; label: string }[] = [
   { href: "/create", label: "Launch" },
   { href: "/explore", label: "Explore" },
   { href: "/copy", label: "Copy Coins" },
-  { href: "/liquidity", label: "Liquidity" },
   { href: "/about", label: "How it works" },
 ];
 

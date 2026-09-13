@@ -168,18 +168,6 @@ export function MyCoins() {
               >
                 Solscan ↗
               </a>
-              <a
-                className="btn-secondary px-3 py-1.5 text-xs"
-                href={`/liquidity?mint=${t.mint}`}
-              >
-                Create pool
-              </a>
-              <a
-                className="btn-secondary px-3 py-1.5 text-xs"
-                href={`/liquidity?tab=withdraw&mint=${t.mint}`}
-              >
-                Withdraw liquidity
-              </a>
             </div>
           </li>
         ))}

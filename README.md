@@ -48,36 +48,6 @@ mainnet deployment you want:
 
 ## Testing without a browser wallet
 
-`scripts/create-token-devnet.ts` runs the exact transaction the site builds,
-headlessly, and verifies the resulting mint on-chain (metadata, supply,
-revoked authorities):
-
-```bash
-# against devnet (needs faucet SOL; the script airdrops automatically)
-npx tsx scripts/create-token-devnet.ts
-
-# against a local validator (no faucet limits)
-solana-test-validator --reset --quiet &
-NEXT_PUBLIC_RPC_DEVNET=http://127.0.0.1:8899 npx tsx scripts/create-token-devnet.ts
-```
-
-## Liquidity pools (Raydium)
-
-The `/liquidity` page creates a Raydium **CPMM** pool (token/SOL) so a coin
-becomes tradable — one signature, non-custodial, Token-2022 compatible, no
-OpenBook market needed. Costs: 0.15 SOL Raydium protocol fee + ~0.02 SOL rent
-+ the configurable service fee (`NEXT_PUBLIC_POOL_FEE_SOL`, default 0.1).
-`scripts/create-pool-devnet.ts` verifies the full flow headlessly (works
-against a local validator with the CPMM program cloned from devnet:
-`solana-test-validator --reset --url https://api.devnet.solana.com \
-  --clone-upgradeable-program DRaycpLY18LhpbydsBWbVJtxpNv9oXPgjRSfpF2bWpYb \
-  --clone 3oE58BKVt8KuYkGxx8zBojugnymWmBiyafWgMrnb6eYy \
-  --clone 5MxLgy9oPdTC3YgkiePHqr3EoCRD9uLVYRQS2ANAs7wy`).
-
-> **Important:** the public Solana mainnet RPC (`api.mainnet-beta.solana.com`)
-> returns 403 to browser requests. The site does not work on mainnet without
-> your own `NEXT_PUBLIC_RPC_MAINNET` endpoint (free key at helius.dev).
-
 ## Database
 
 Neon project `neon-sky-canvas` (Vercel Marketplace, Neon ID `muddy-tree-90081897`),
@@ -172,5 +142,6 @@ set the env vars above.
   `lib/credits.ts` and `lib/reports.ts` are the data-access modules.
 - `components/token-creator.tsx` — form, live preview, creation flow, success
   screen.
-- Liquidity pools are deliberately out of scope; the success screen links to
-  Raydium's pool creation for that.
+- Every coin launches on a Raydium LaunchLab bonding curve; the program locks
+  the liquidity and moves it into a locked Raydium pool at graduation. The
+  simple-mint tool and the liquidity page were removed on 2026-09-13.

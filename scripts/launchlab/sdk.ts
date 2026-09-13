@@ -116,7 +116,7 @@ export async function initSdk(network: Network, owner: Keypair) {
  * The CPMM fee tier the graduated pool will use. Env override first
  * (LAUNCHLAB_CP_CONFIG_ID_<NET>), else Raydium's API, index 0 (0.25% tier).
  * On devnet the API's ids are recomputed as PDAs against the devnet program
- * (same workaround as lib/pool.ts).
+ * (same workaround the old lib/pool.ts used).
  */
 export async function resolveCpConfigId(
   raydium: Awaited<ReturnType<typeof initSdk>>["raydium"],
