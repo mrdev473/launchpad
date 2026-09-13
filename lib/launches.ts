@@ -33,6 +33,13 @@ export interface Launch {
   website?: string;
   twitter?: string;
   telegram?: string;
+  /** "mint" (simple mint tool) or "curve" (bonding-curve launch). */
+  kind?: "mint" | "curve";
+  poolId?: string;
+  /** Curve rows: "live" | "migrating" | "graduated" | "delisted". */
+  status?: string;
+  progressBps?: number;
+  priceQuote?: number;
 }
 
 /** Largest page the site-wide feed will serve in one request. */
@@ -56,6 +63,11 @@ function toLaunch(row: TokenRow): Launch {
     website: row.website ?? undefined,
     twitter: row.twitter ?? undefined,
     telegram: row.telegram ?? undefined,
+    kind: row.kind === "curve" ? "curve" : "mint",
+    poolId: row.poolId ?? undefined,
+    status: row.status ?? undefined,
+    progressBps: row.progressBps ?? undefined,
+    priceQuote: row.priceQuote ?? undefined,
   };
 }
 

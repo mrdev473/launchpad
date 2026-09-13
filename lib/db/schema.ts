@@ -8,6 +8,8 @@
 
 import {
   bigint,
+  boolean,
+  doublePrecision,
   index,
   integer,
   pgTable,
@@ -17,9 +19,9 @@ import {
 
 /**
  * Every token that went through CoinBlast. `kind` distinguishes the simple
- * mint tool ("mint") from bonding-curve launches ("curve", Phase 1). Curve
- * launches get their live state (reserves, price, market cap …) in later
- * migrations; this table only carries what the mint tool records today.
+ * mint tool ("mint") from bonding-curve launches ("curve"). Curve rows carry
+ * the pool identity plus a live-state block that the indexer/rollup jobs
+ * keep fresh (all nullable for mint rows and for curve rows not indexed yet).
  */
 export const tokens = pgTable(
   "tokens",
@@ -39,11 +41,44 @@ export const tokens = pgTable(
     twitter: text("twitter"),
     telegram: text("telegram"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+
+    // ── Curve launches only ──────────────────────────────────────────────
+    /** "launchlab" | "dbc" */
+    provider: text("provider"),
+    poolId: text("pool_id"),
+    /** Quote mint (WSOL for Phase 1). */
+    quoteMint: text("quote_mint"),
+    /** "live" | "migrating" | "graduated" | "delisted" */
+    status: text("status"),
+    createdSig: text("created_sig"),
+    graduatedAt: timestamp("graduated_at", { withTimezone: true }),
+    dexPoolId: text("dex_pool_id"),
+    feeKeyNft: text("fee_key_nft"),
+    // Live state written by the indexer / rollups (raw units as strings).
+    virtualA: text("virtual_a"),
+    virtualB: text("virtual_b"),
+    realA: text("real_a"),
+    realB: text("real_b"),
+    priceQuote: doublePrecision("price_quote"),
+    priceUsd: doublePrecision("price_usd"),
+    marketCapUsd: doublePrecision("market_cap_usd"),
+    raisedQuote: doublePrecision("raised_quote"),
+    progressBps: integer("progress_bps"),
+    volume24hUsd: doublePrecision("volume_24h_usd"),
+    trades24h: integer("trades_24h"),
+    holders: integer("holders"),
+    lastTradeAt: timestamp("last_trade_at", { withTimezone: true }),
+    creatorFeesClaimed: text("creator_fees_claimed"),
+    flagged: boolean("flagged").notNull().default(false),
+    flagReason: text("flag_reason"),
   },
   (t) => [
     index("tokens_created_at_idx").on(t.createdAt),
     index("tokens_creator_idx").on(t.creator),
     index("tokens_network_kind_idx").on(t.network, t.kind),
+    index("tokens_pool_id_idx").on(t.poolId),
+    index("tokens_market_cap_idx").on(t.marketCapUsd),
+    index("tokens_volume_24h_idx").on(t.volume24hUsd),
   ]
 );
 

@@ -29,6 +29,8 @@ import { explorerUrl } from "@/lib/network";
 import { xIntentUrl } from "@/app/coin/[mint]/share-actions";
 import { CoinGenerator, type GeneratedCoin } from "./coin-generator";
 import { useNetwork } from "./solana-providers";
+import { CurveLaunchStep } from "./create/curve-launch-step";
+import { launchpadEnabledFor } from "@/lib/launchpad-flags";
 
 const U64_MAX = 2n ** 64n - 1n;
 
@@ -44,17 +46,24 @@ type Phase =
   | { step: "uploading" }
   | { step: "signing" }
   | { step: "confirming"; signature: string }
-  | { step: "done"; mint: string; signature: string }
+  | { step: "done"; mint: string; signature: string; mode: LaunchMode }
   | { step: "error"; message: string };
 
 const STEP_LABELS = ["Identity", "Story", "Launch"];
+
+export type LaunchMode = "curve" | "mint";
 
 function formatSupply(raw: string): string {
   const digits = raw.replace(/\D/g, "");
   return digits ? BigInt(digits).toLocaleString("en-US") : "";
 }
 
-export function TokenCreator() {
+export function TokenCreator({
+  lockedMode,
+}: {
+  /** Force one launch path (the /mint page locks the simple mint tool). */
+  lockedMode?: LaunchMode;
+} = {}) {
   const { connection } = useConnection();
   const { publicKey, sendTransaction, signTransaction, connected } =
     useWallet();
@@ -63,6 +72,12 @@ export function TokenCreator() {
 
   const [wizardStep, setWizardStep] = useState(0);
   const [form, setForm] = useState<FormState>(INITIAL_FORM);
+  // Curve launches are rolled out per wallet (lib/launchpad-flags.ts).
+  const curveAllowed =
+    lockedMode !== "mint" && launchpadEnabledFor(publicKey?.toBase58());
+  const [modeChoice, setModeChoice] = useState<LaunchMode | null>(null);
+  const mode: LaunchMode =
+    lockedMode ?? (curveAllowed ? (modeChoice ?? "curve") : "mint");
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const [showSocials, setShowSocials] = useState(false);
@@ -159,11 +174,12 @@ export function TokenCreator() {
   }, [form.name, form.symbol, logoFile]);
 
   const step2Error = useMemo(() => {
+    if (mode === "curve") return null; // supply/decimals are fixed by the curve
     if (supplyBig < 1n) return "Supply must be at least 1";
     if (supplyBig * 10n ** BigInt(form.decimals) > U64_MAX)
       return "Supply too large for Solana (lower supply or decimals)";
     return null;
-  }, [supplyBig, form.decimals]);
+  }, [supplyBig, form.decimals, mode]);
 
   const busy =
     phase.step === "uploading" ||
@@ -321,7 +337,7 @@ export function TokenCreator() {
         createdAt: Date.now(),
       });
 
-      setPhase({ step: "done", mint: mint.toBase58(), signature });
+      setPhase({ step: "done", mint: mint.toBase58(), signature, mode: "mint" });
 
       // Record the launch for the social-proof wall (fire and forget).
       fetch("/api/launches", {
@@ -378,6 +394,7 @@ export function TokenCreator() {
         symbol={form.symbol}
         logoPreview={logoPreview}
         network={network}
+        mode={phase.mode}
         onReset={() => {
           setForm(INITIAL_FORM);
           onPickLogo(null);
@@ -470,9 +487,11 @@ export function TokenCreator() {
               </span>
             </p>
             <p className="text-xs text-zinc-500">
-              {supplyBig > 0n
-                ? `${supplyBig.toLocaleString("en-US")} supply`
-                : ""}
+              {mode === "curve"
+                ? "1,000,000,000 supply · bonding curve"
+                : supplyBig > 0n
+                  ? `${supplyBig.toLocaleString("en-US")} supply`
+                  : ""}
             </p>
           </div>
         </div>
@@ -548,15 +567,17 @@ export function TokenCreator() {
         {/* ——— Step 2: Story ——— */}
         {wizardStep === 1 && (
           <div className="grid gap-4">
-            <Field label="Total supply">
-              <input
-                className={inputCls}
-                inputMode="numeric"
-                autoFocus
-                value={formatSupply(form.supply)}
-                onChange={(e) => set("supply", e.target.value)}
-              />
-            </Field>
+            {mode === "mint" && (
+              <Field label="Total supply">
+                <input
+                  className={inputCls}
+                  inputMode="numeric"
+                  autoFocus
+                  value={formatSupply(form.supply)}
+                  onChange={(e) => set("supply", e.target.value)}
+                />
+              </Field>
+            )}
             <Field label="Description" hint="shown in wallets & explorers — optional">
               <textarea
                 className={`${inputCls} min-h-20 resize-y`}
@@ -600,21 +621,23 @@ export function TokenCreator() {
                     onChange={(e) => set("telegram", e.target.value)}
                   />
                 </Field>
-                <Field label="Decimals">
-                  <input
-                    className={inputCls}
-                    type="number"
-                    min={0}
-                    max={9}
-                    value={form.decimals}
-                    onChange={(e) =>
-                      set(
-                        "decimals",
-                        Math.max(0, Math.min(9, Number(e.target.value) || 0))
-                      )
-                    }
-                  />
-                </Field>
+                {mode === "mint" && (
+                  <Field label="Decimals">
+                    <input
+                      className={inputCls}
+                      type="number"
+                      min={0}
+                      max={9}
+                      value={form.decimals}
+                      onChange={(e) =>
+                        set(
+                          "decimals",
+                          Math.max(0, Math.min(9, Number(e.target.value) || 0))
+                        )
+                      }
+                    />
+                  </Field>
+                )}
               </div>
             )}
 
@@ -638,8 +661,43 @@ export function TokenCreator() {
           </div>
         )}
 
-        {/* ——— Step 3: Review & launch ——— */}
-        {wizardStep === 2 && (
+        {/* ——— Step 3: choose the launch path (curve is the default when
+            the wallet is allow-listed; the /mint page locks the simple tool) */}
+        {wizardStep === 2 && curveAllowed && !lockedMode && (
+          <div className="mb-4 grid gap-2 sm:grid-cols-2">
+            <ModeCard
+              active={mode === "curve"}
+              title="Launch on the bonding curve"
+              badge="recommended"
+              desc="Tradable on CoinBlast instantly. You earn 0.25% of every trade. Graduates to Raydium at 85 SOL."
+              onClick={() => !busy && setModeChoice("curve")}
+            />
+            <ModeCard
+              active={mode === "mint"}
+              title="Simple mint"
+              desc="Full supply to your wallet, no market. Create a pool yourself later."
+              onClick={() => !busy && setModeChoice("mint")}
+            />
+          </div>
+        )}
+
+        {wizardStep === 2 && mode === "curve" && (
+          <CurveLaunchStep
+            form={form}
+            logoFile={logoFile}
+            onBack={() => setWizardStep(1)}
+            onDone={(r) => {
+              clearDraft(CREATE_DRAFT_KEY);
+              setPhase({ step: "done", mint: r.mint, signature: r.signature, mode: "curve" });
+              import("canvas-confetti").then(({ default: confetti }) =>
+                confetti({ particleCount: 160, spread: 75, origin: { y: 0.6 } })
+              );
+            }}
+          />
+        )}
+
+        {/* ——— Step 3 (simple mint): Review & launch ——— */}
+        {wizardStep === 2 && mode === "mint" && (
           <div className="grid gap-4">
             <div>
               <p className="text-sm font-semibold">
@@ -892,6 +950,44 @@ function RevokeCard({
   );
 }
 
+function ModeCard({
+  active,
+  title,
+  desc,
+  badge,
+  onClick,
+}: {
+  active: boolean;
+  title: string;
+  desc: string;
+  badge?: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={active}
+      onClick={onClick}
+      className={`rounded-xl border p-3 text-left transition-all ${
+        active
+          ? "border-accent/50 bg-gradient-to-b from-accent/[0.12] to-accent/[0.04] shadow-[inset_0_1px_0_rgba(0,229,122,0.15)]"
+          : "border-white/10 bg-white/[0.02] opacity-70 hover:border-white/20 hover:opacity-100"
+      }`}
+    >
+      <span className="flex items-center gap-2 text-sm font-bold">
+        {title}
+        {badge && (
+          <span className="rounded bg-accent/15 px-1.5 py-px text-[9px] font-bold uppercase tracking-wider text-accent">
+            {badge}
+          </span>
+        )}
+      </span>
+      <span className="mt-1 block text-[11px] leading-relaxed text-zinc-500">{desc}</span>
+    </button>
+  );
+}
+
 function SuccessCard({
   mint,
   signature,
@@ -899,6 +995,7 @@ function SuccessCard({
   symbol,
   logoPreview,
   network,
+  mode,
   onReset,
 }: {
   mint: string;
@@ -907,6 +1004,7 @@ function SuccessCard({
   symbol: string;
   logoPreview: string | null;
   network: "devnet" | "mainnet-beta";
+  mode: LaunchMode;
   onReset: () => void;
 }) {
   const [copied, setCopied] = useState(false);
@@ -929,8 +1027,9 @@ function SuccessCard({
         is live!
       </h2>
       <p className="mt-1 text-sm text-zinc-400">
-        Your token has been created on{" "}
-        {network === "mainnet-beta" ? "Solana mainnet" : "Solana devnet"}.
+        {mode === "curve"
+          ? "Your coin is trading on the bonding curve — share it and let the buys roll in."
+          : `Your token has been created on ${network === "mainnet-beta" ? "Solana mainnet" : "Solana devnet"}.`}
       </p>
 
       <button
@@ -976,15 +1075,23 @@ function SuccessCard({
         </a>
       </div>
 
-      <a
-        className="btn-primary mt-4 h-11 w-full text-sm"
-        href={`/liquidity?mint=${mint}`}
-      >
-        Next step: create a liquidity pool
-      </a>
-      <p className="mt-2 text-xs text-zinc-600">
-        No pool, no market — this is how your coin becomes tradable.
-      </p>
+      {mode === "curve" ? (
+        <a className="btn-primary mt-4 h-11 w-full text-sm" href={`/coin/${mint}`}>
+          Open your coin page →
+        </a>
+      ) : (
+        <>
+          <a
+            className="btn-primary mt-4 h-11 w-full text-sm"
+            href={`/liquidity?mint=${mint}`}
+          >
+            Next step: create a liquidity pool
+          </a>
+          <p className="mt-2 text-xs text-zinc-600">
+            No pool, no market — this is how your coin becomes tradable.
+          </p>
+        </>
+      )}
 
       <button
         type="button"
