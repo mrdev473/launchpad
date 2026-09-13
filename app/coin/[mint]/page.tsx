@@ -183,7 +183,7 @@ export default async function CoinPage(props: PageProps<"/coin/[mint]">) {
               Want a coin of your own?
             </p>
             <div className="mt-3">
-              <Link href="/#create" className="btn-primary h-11 px-7 text-sm">
+              <Link href="/create#create" className="btn-primary h-11 px-7 text-sm">
                 Launch yours in 60 seconds
               </Link>
             </div>

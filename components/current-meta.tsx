@@ -170,7 +170,7 @@ export function CurrentMeta() {
                   ))}
                 </ul>
                 <Link
-                  href="/#create"
+                  href="/create#create"
                   onClick={() =>
                     requestMetaPrefill({
                       meta: m.name,

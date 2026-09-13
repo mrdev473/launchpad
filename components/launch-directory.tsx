@@ -61,7 +61,7 @@ export function LaunchDirectory() {
           No coins have been launched yet. Yours could be the first on this
           list.
         </p>
-        <Link href="/#create" className="btn-primary mt-6 h-11 px-7 text-sm">
+        <Link href="/create#create" className="btn-primary mt-6 h-11 px-7 text-sm">
           Blast your coin
         </Link>
       </div>
