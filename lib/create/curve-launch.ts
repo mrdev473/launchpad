@@ -1,31 +1,28 @@
 /**
- * Launch a coin on the bonding curve: upload logo + metadata, build the
- * create(+first buy) transaction(s) with the curve provider, sign them in
- * the user's wallet, then register the pool with our API (which verifies
- * it on-chain before writing anything).
+ * Launch a coin on the bonding curve — client side of the StonkFun-style
+ * flow (docs/phantom-signing.md explains why the wallet never signs the
+ * pool creation itself):
+ *   upload logo + metadata → /api/launch/prepare → the wallet signs ONE
+ *   plain SOL payment → /api/launch/submit creates the pool + first buy
+ *   and hands the tokens over.
  */
 
-import type { Connection } from "@solana/web3.js";
-import { LAMPORTS_PER_SOL } from "@solana/web3.js";
-import { curveProvider } from "@/lib/curve/launchlab";
+import { LAMPORTS_PER_SOL, Transaction, type Connection } from "@solana/web3.js";
 import { rawAmount } from "@/lib/curve/math";
-import { DEFAULT_SLIPPAGE_BPS } from "@/lib/curve/params";
 import { addMyToken } from "@/lib/my-tokens";
 import type { Network } from "@/lib/network";
 import { friendlyTxError, sendWithWallet, type WalletLike } from "@/lib/send";
 import { resizeLogo, uploadBlob, uploadMetadataJson } from "@/lib/upload";
 
-/** Rough rent for mint + pool + vaults + metadata, shown in the UI and
- *  used for the balance pre-check. */
-export const CURVE_LAUNCH_RENT_SOL = 0.03;
+/** Rent + fees charged with the payment (mirrors LAUNCH_RENT_LAMPORTS). */
+export const CURVE_LAUNCH_RENT_SOL = 0.015;
 
 export type CurveLaunchPhase =
   | "uploading"
-  | "building"
+  | "preparing"
   | "signing"
   | "confirming"
-  | "signing-buy"
-  | "confirming-buy"
+  | "creating"
   | "registering";
 
 export interface CurveLaunchInput {
@@ -43,9 +40,9 @@ export interface CurveLaunchInput {
 export interface CurveLaunchResult {
   mint: string;
   poolId: string;
-  /** Creation transaction signature. */
+  /** Pool creation signature (by our launcher). */
   signature: string;
-  buySignature?: string;
+  paymentSignature: string;
   logoUrl: string;
 }
 
@@ -54,15 +51,15 @@ export async function launchOnCurve(p: {
   wallet: WalletLike;
   network: Network;
   input: CurveLaunchInput;
-  onPhase: (phase: CurveLaunchPhase, signature?: string) => void;
+  onPhase: (phase: CurveLaunchPhase) => void;
 }): Promise<CurveLaunchResult> {
   const { connection, wallet, network, input, onPhase } = p;
   const name = input.name.trim();
   const symbol = input.symbol.trim().toUpperCase();
-  const firstBuyQuote = rawAmount(input.firstBuySol || 0, 9);
+  const firstBuyLamports = rawAmount(input.firstBuySol || 0, 9);
 
   const balance = await connection.getBalance(wallet.publicKey);
-  const needed = Number(firstBuyQuote) / LAMPORTS_PER_SOL + CURVE_LAUNCH_RENT_SOL;
+  const needed = Number(firstBuyLamports) / LAMPORTS_PER_SOL + CURVE_LAUNCH_RENT_SOL + 0.001;
   if (balance < needed * LAMPORTS_PER_SOL) {
     throw new Error(
       `Not enough SOL: this launch needs ~${needed.toFixed(3)} SOL (first buy + rent) but your wallet has ${(balance / LAMPORTS_PER_SOL).toFixed(3)} SOL.`
@@ -83,73 +80,64 @@ export async function launchOnCurve(p: {
     ...(Object.keys(extensions).length ? { extensions } : {}),
   });
 
-  onPhase("building");
-  const provider = curveProvider(network);
-  const { transactions, extraSigners, mint, poolId } = await provider.createPoolTx({
-    connection,
-    owner: wallet.publicKey,
-    name,
-    symbol,
-    uri,
-    firstBuyQuote,
-    slippageBps: DEFAULT_SLIPPAGE_BPS,
-  });
-
-  let signature = "";
-  let buySignature: string | undefined;
-  try {
-    for (let i = 0; i < transactions.length; i++) {
-      const isCreate = i === 0;
-      onPhase(isCreate ? "signing" : "signing-buy");
-      const sig = await sendWithWallet({
-        connection,
-        wallet,
-        transaction: transactions[i],
-        extraSigners: extraSigners[i],
-        onSent: () => onPhase(isCreate ? "confirming" : "confirming-buy"),
-        errorLabel: isCreate ? "Launch failed" : "First buy failed",
-      });
-      if (isCreate) signature = sig;
-      else buySignature = sig;
-    }
-  } catch (e) {
-    // The pool may already exist if the create tx landed and the buy failed;
-    // registering it below is still correct in that case.
-    if (!signature) throw new Error(friendlyTxError(e));
-    console.error("first buy failed after creation", e);
-  }
-
-  onPhase("registering");
-  addMyToken({
-    mint: mint.toBase58(),
-    name,
-    symbol,
-    image: logoUrl,
-    network,
-    createdAt: Date.now(),
-  });
-  const res = await fetch("/api/tokens", {
+  onPhase("preparing");
+  const prepRes = await fetch("/api/launch/prepare", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      mint: mint.toBase58(),
-      poolId: poolId.toBase58(),
       creator: wallet.publicKey.toBase58(),
       name,
       symbol,
+      uri,
       image: logoUrl,
       description: input.description.trim() || undefined,
       website: extensions.website,
       twitter: extensions.twitter,
       telegram: extensions.telegram,
-      network,
-      signature,
+      firstBuyLamports: firstBuyLamports.toString(),
     }),
-  }).catch(() => null);
-  if (!res || !res.ok) {
-    // The coin exists on-chain regardless; the registry can be backfilled.
-    console.error("token registration failed", res && (await res.text()));
+  });
+  const prep = await prepRes.json();
+  if (!prepRes.ok) throw new Error(prep.error ?? "Could not prepare the launch");
+  const paymentTx = Transaction.from(Buffer.from(prep.paymentTxBase64, "base64"));
+
+  onPhase("signing");
+  let paymentSignature: string;
+  try {
+    paymentSignature = await sendWithWallet({
+      connection,
+      wallet,
+      transaction: paymentTx,
+      onSent: () => onPhase("confirming"),
+      errorLabel: "Payment failed",
+    });
+  } catch (e) {
+    throw new Error(friendlyTxError(e));
   }
 
-  return { mint: mint.toBase58(), poolId: poolId.toBase58(), signature, buySignature, logoUrl };
+  onPhase("creating");
+  let result: { mint: string; poolId: string; createSig: string } | null = null;
+  let lastError = "";
+  // The pool creation takes ~20–40 s; retry the submit while the payment is
+  // still being indexed, but never after a definitive failure.
+  for (let attempt = 0; attempt < 3 && !result; attempt++) {
+    const res = await fetch("/api/launch/submit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: prep.id, signature: paymentSignature }),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (res.ok) {
+      result = body;
+      break;
+    }
+    lastError = body.error ?? `HTTP ${res.status}`;
+    if (res.status !== 422 || !/not found yet/i.test(lastError)) break;
+    await new Promise((r) => setTimeout(r, 3000));
+  }
+  if (!result) throw new Error(lastError || "Launch failed");
+
+  onPhase("registering");
+  addMyToken({ mint: result.mint, name, symbol, image: logoUrl, network, createdAt: Date.now() });
+  return { mint: result.mint, poolId: result.poolId, signature: result.createSig, paymentSignature, logoUrl };
 }
