@@ -29,6 +29,13 @@
       "when": 1789322161600,
       "tag": "0003_wakeful_power_pack",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1789322633707,
+      "tag": "0004_icy_sharon_ventura",
+      "breakpoints": true
     }
   ]
 }

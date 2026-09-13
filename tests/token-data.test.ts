@@ -26,3 +26,27 @@ describe("token data helpers", () => {
     expect(v).toBeCloseTo(0.75, 9);
   });
 });
+
+import { trailing24h } from "../lib/token-data";
+
+describe("trailing24h", () => {
+  const now = 1_000_000;
+  it("computes change vs the last close before the window and samples ≤ 48 points", () => {
+    const candles = Array.from({ length: 200 }, (_, i) => {
+      const t = now - 200 * 900 + i * 900; // 15m steps over ~50h
+      return { time: t, open: 1 + i * 0.01, high: 2, low: 0.5, close: 1 + i * 0.01 };
+    });
+    const r = trailing24h(candles, now);
+    expect(r.sparkline.length).toBeLessThanOrEqual(48);
+    expect(r.sparkline.length).toBeGreaterThan(10);
+    // Last close ≈ 2.99, reference ≈ close 24h earlier (96 candles back) ≈ 2.03
+    expect(r.changePct).toBeGreaterThan(40);
+    expect(r.changePct).toBeLessThan(50);
+  });
+  it("handles a coin younger than 24h and an empty series", () => {
+    expect(trailing24h([], now)).toEqual({ changePct: null, sparkline: [] });
+    const r = trailing24h([{ time: now - 600, open: 1, high: 1, low: 1, close: 1.5 }], now);
+    expect(r.changePct).toBeCloseTo(50, 6);
+    expect(r.sparkline).toEqual([1.5]);
+  });
+});

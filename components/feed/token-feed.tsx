@@ -11,9 +11,9 @@ const SORTS: { id: FeedSort; label: string }[] = [
 ];
 
 /** Search + sort tabs + cards; first page from the server, then polled. */
-export function TokenFeed({ initial, initialSort = "mcap" }: { initial: FeedPage; initialSort?: FeedSort }) {
+export function TokenFeed({ initial, initialSort = "mcap", initialQuery = "" }: { initial: FeedPage; initialSort?: FeedSort; initialQuery?: string }) {
   const [sort, setSort] = useState<FeedSort>(initialSort);
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(initialQuery);
   const [status, setStatus] = useState<"" | "live" | "graduated">("");
   const [page, setPage] = useState<FeedPage>(initial);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -78,48 +78,51 @@ export function TokenFeed({ initial, initialSort = "mcap" }: { initial: FeedPage
   return (
     <section>
       <div className="flex flex-wrap items-center gap-3">
-        <div className="relative flex-1 min-w-[220px]">
+        <div className="relative min-w-[240px] flex-1">
           <input
             ref={inputRef}
-            className="field-input pr-14"
+            className="field-input h-11 pr-14"
             placeholder="Search name, ticker or contract address"
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
           <kbd className="pointer-events-none absolute inset-y-0 right-3 grid place-items-center font-mono text-[10px] text-zinc-600">⌘K</kbd>
         </div>
-        <div className="flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.03] p-1">
-          {SORTS.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              onClick={() => setSort(s.id)}
-              className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${sort === s.id ? "bg-accent/15 text-accent" : "text-zinc-400 hover:text-zinc-100"}`}
-            >
-              {s.label}
-            </button>
-          ))}
-        </div>
-        <div className="flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.03] p-1">
-          {([["", "All"], ["live", "On curve"], ["graduated", "Graduated"]] as const).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setStatus(id)}
-              className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${status === id ? "bg-white/10 text-zinc-100" : "text-zinc-400 hover:text-zinc-100"}`}
-            >
-              {label}
-            </button>
-          ))}
+        <div className="flex items-center gap-2 text-xs text-zinc-500">
+          <span className="hidden sm:inline">Sort</span>
+          <div className="flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.03] p-1">
+            {SORTS.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => setSort(s.id)}
+                className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${sort === s.id ? "bg-accent/15 text-accent" : "text-zinc-400 hover:text-zinc-100"}`}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
+      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-white/[0.06] pt-4">
+        <span className="mr-1 text-xs text-zinc-500">Show</span>
+        {([["", "All"], ["live", "On the curve"], ["graduated", "Graduated"]] as const).map(([id, label]) => (
+          <button key={id} type="button" onClick={() => setStatus(id)} className={`chip ${status === id ? "chip-active" : ""}`}>
+            {label}
+          </button>
+        ))}
+        <span className="chip ml-auto opacity-70" title="More quote assets coming soon">
+          <span className="inline-block size-2 rounded-full bg-gradient-to-br from-[#9945FF] to-[#14F195]" /> Paired with SOL
+        </span>
+      </div>
+      <h2 className="mt-6 text-sm font-semibold text-zinc-300">All coins <span className="font-mono text-xs text-zinc-600">{page.total}</span></h2>
 
       {page.tokens.length === 0 ? (
-        <div className="mt-10 rounded-2xl border border-white/10 bg-white/[0.02] p-10 text-center">
+        <div className="card mt-3 p-10 text-center">
           <p className="text-sm text-zinc-400">{q ? "No coins match that search." : "No coins on the curve yet — launch the first one."}</p>
         </div>
       ) : (
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {page.tokens.map((t: FeedToken) => (
             <TokenCard key={t.mint} t={t} />
           ))}

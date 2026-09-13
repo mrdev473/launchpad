@@ -104,7 +104,7 @@ export function PriceChart({
   useEffect(applyData, [candles, mode, solUsd, supply]);
 
   return (
-    <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02]">
+    <div className="card overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] px-4 py-3">
         <div className="flex items-center gap-1">
           {TIMEFRAMES.map((t) => (

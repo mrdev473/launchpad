@@ -40,11 +40,11 @@ export async function CurveTokenPage({ launch }: { launch: Launch }) {
   return (
     <main className="relative flex-1">
       <div aria-hidden className="hero-glow pointer-events-none absolute inset-x-0 top-0 h-[420px]" />
-      <div className="relative mx-auto w-full max-w-6xl px-4 pb-24 pt-8 sm:px-6">
+      <div className="relative mx-auto w-full max-w-7xl px-4 pb-24 pt-8 sm:px-6">
         <Link href="/" className="text-xs text-zinc-500 hover:text-zinc-300">← All coins</Link>
 
         {/* Header */}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/[0.08] bg-gradient-to-b from-[#0d110e] to-[#090b0a] p-5">
+        <div className="card mt-4 flex flex-wrap items-center justify-between gap-4 p-5">
           <div className="flex items-center gap-4">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={launch.image} alt="" className="size-16 rounded-full object-cover ring-2 ring-pos/30" />
@@ -98,7 +98,7 @@ export async function CurveTokenPage({ launch }: { launch: Launch }) {
           </div>
 
           <div className="grid content-start gap-4">
-            <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5">
+            <div className="card p-5">
               <h2 className="text-sm font-semibold">Trade ${launch.symbol}</h2>
               <p className="mt-1 text-xs leading-relaxed text-zinc-500">
                 Buy or sell straight from your wallet on Jupiter. Every trade pays 0.25% to Raydium, 0.50% to CoinBlast and 0.25% to the creator — on the curve and after graduation.
@@ -109,7 +109,7 @@ export async function CurveTokenPage({ launch }: { launch: Launch }) {
             </div>
 
             {launch.description?.trim() && (
-              <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5">
+              <div className="card p-5">
                 <h2 className="text-sm font-semibold">About</h2>
                 <p className="mt-2 text-sm leading-relaxed text-zinc-400">{launch.description}</p>
                 {socials.length > 0 && (
@@ -122,7 +122,7 @@ export async function CurveTokenPage({ launch }: { launch: Launch }) {
               </div>
             )}
 
-            <dl className="grid gap-2 rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5 text-xs">
+            <dl className="card grid gap-2 p-5 text-xs">
               <Row label="Token mint" value={launch.mint} network={launch.network} path="token" />
               <Row label="Curve pool" value={poolId} network={launch.network} path="account" />
               <Row label="Quote" value="SOL" />
