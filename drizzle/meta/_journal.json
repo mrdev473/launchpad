@@ -22,6 +22,13 @@
       "when": 1789319461652,
       "tag": "0002_even_thor_girl",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1789322161600,
+      "tag": "0003_wakeful_power_pack",
+      "breakpoints": true
     }
   ]
 }
