@@ -122,6 +122,58 @@ export const launches = pgTable(
   (t) => [index("launches_creator_idx").on(t.creator), index("launches_status_idx").on(t.status)]
 );
 
+/** Every on-chain fee claim by our wallets (platform vault, LP harvest, …). */
+export const feeClaims = pgTable(
+  "fee_claims",
+  {
+    id: text("id").primaryKey(),
+    /** curve_platform | cpmm_lp | creator_curve */
+    source: text("source").notNull(),
+    network: text("network").notNull(),
+    wallet: text("wallet").notNull(),
+    quoteMint: text("quote_mint").notNull(),
+    /** Raw units (lamports for SOL). */
+    amount: bigint("amount", { mode: "bigint" }).notNull(),
+    amountUsd: doublePrecision("amount_usd"),
+    signature: text("signature").notNull().unique(),
+    claimedAt: timestamp("claimed_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("fee_claims_claimed_at_idx").on(t.claimedAt), index("fee_claims_source_idx").on(t.source)]
+);
+
+/** Sweeps from hot wallets to the treasury (and any other treasury moves). */
+export const treasuryTransfers = pgTable(
+  "treasury_transfers",
+  {
+    id: text("id").primaryKey(),
+    network: text("network").notNull(),
+    fromWallet: text("from_wallet").notNull(),
+    toWallet: text("to_wallet").notNull(),
+    mint: text("mint").notNull(),
+    amount: bigint("amount", { mode: "bigint" }).notNull(),
+    amountUsd: doublePrecision("amount_usd"),
+    signature: text("signature").notNull().unique(),
+    purpose: text("purpose").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("treasury_transfers_created_at_idx").on(t.createdAt)]
+);
+
+/** One row per background job run, for the admin "jobs" panel. */
+export const jobRuns = pgTable(
+  "job_runs",
+  {
+    id: text("id").primaryKey(),
+    job: text("job").notNull(),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+    ok: boolean("ok"),
+    error: text("error"),
+    stats: text("stats"),
+  },
+  (t) => [index("job_runs_job_started_idx").on(t.job, t.startedAt)]
+);
+
 /** AI-generation credit balance per wallet. */
 export const credits = pgTable("credits", {
   wallet: text("wallet").primaryKey(),

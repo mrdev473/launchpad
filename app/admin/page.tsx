@@ -11,6 +11,11 @@ import { LogoutButton } from "@/components/admin/logout-button";
 import { LiveTile } from "@/components/admin/live-tile";
 import { ReportList } from "@/components/admin/report-list";
 import { LaunchList } from "@/components/launch-list";
+import { getRevenueSummary } from "@/lib/revenue";
+import { readVaults } from "@/lib/jobs/claim-fees";
+import { serverConnection } from "@/lib/server-rpc";
+import { explorerUrl } from "@/lib/network";
+import { timeAgo } from "@/lib/time-ago";
 
 export const metadata: Metadata = {
   title: "Admin — CoinBlast",
@@ -137,13 +142,16 @@ export default async function AdminPage() {
     );
   }
 
-  const [launches, reports, stats, credits, liveNow] = await Promise.all([
+  const [launches, reports, stats, credits, liveNow, revenue, vaults] = await Promise.all([
     readLaunches(),
     readReports(),
     readStats(),
     getCreditsSummary(),
     getLiveCount(),
+    getRevenueSummary().catch(() => null),
+    readVaults(serverConnection("mainnet-beta")).catch(() => null),
   ]);
+  const curveCount = launches.filter((l) => l.kind === "curve").length;
 
   const today = sumDays(stats, 1);
   const week = sumDays(stats, 7);
@@ -230,6 +238,52 @@ export default async function AdminPage() {
           ).toFixed(2)} SOL revenue`}
         />
       </div>
+
+      <Card title="Launchpad revenue (platform fee, SOL)">
+        {!revenue ? (
+          <p className="text-sm text-zinc-600">Revenue tables unavailable.</p>
+        ) : (
+          <>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <Tile label="Claimed, 24h" value={revenue.claimedSol.day.toFixed(4)} accent={revenue.claimedSol.day > 0} />
+              <Tile label="Claimed, 7 days" value={revenue.claimedSol.week.toFixed(4)} />
+              <Tile label="Claimed, lifetime" value={revenue.claimedSol.lifetime.toFixed(4)} sub={`≈ $${revenue.claimedUsdLifetime.toFixed(2)} at claim time`} />
+              <Tile label="Swept to treasury" value={revenue.sweptSolLifetime.toFixed(4)} sub="lifetime" />
+              <Tile label="Unclaimed in vault" value={vaults ? vaults.platformVaultSol.toFixed(4) : "—"} sub="claimed every 15 min" />
+              <Tile label="Owed to creators" value={vaults ? vaults.launcherCreatorVaultSol.toFixed(4) : "—"} sub="creator fees in the launcher's vault" />
+              <Tile label="Curve coins" value={curveCount} sub={`${launches.length} coins total`} />
+            </div>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <div>
+                <p className="mb-1.5 font-mono text-[10px] uppercase tracking-[0.15em] text-zinc-500">Recent claims</p>
+                {revenue.claims.length === 0 ? (
+                  <p className="text-xs text-zinc-600">None yet.</p>
+                ) : (
+                  <ul className="space-y-1 text-xs">
+                    {revenue.claims.map((c) => (
+                      <li key={c.signature} className="flex justify-between gap-2">
+                        <a className="font-mono text-zinc-400 hover:text-accent" href={explorerUrl(`tx/${c.signature}`, "mainnet-beta")} target="_blank" rel="noopener noreferrer">{c.signature.slice(0, 10)}… · {c.source}</a>
+                        <span className="font-mono text-zinc-200">{c.amountSol.toFixed(4)} SOL <span className="text-zinc-600">{timeAgo(c.at)}</span></span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              <div>
+                <p className="mb-1.5 font-mono text-[10px] uppercase tracking-[0.15em] text-zinc-500">Job runs</p>
+                <ul className="space-y-1 text-xs">
+                  {revenue.lastRuns.map((r, i) => (
+                    <li key={i} className="flex justify-between gap-2">
+                      <span className="font-mono text-zinc-400">{r.job} <span className={r.ok === false ? "text-red-400" : r.ok ? "text-accent" : "text-zinc-600"}>{r.ok === null ? "…" : r.ok ? "ok" : "failed"}</span></span>
+                      <span className="text-zinc-600" title={r.error ?? r.stats ?? ""}>{timeAgo(r.at)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </>
+        )}
+      </Card>
 
       <Card title="Traffic — last 14 days">
         {week.pageviews === 0 && sumDays(stats, 14).pageviews === 0 ? (
