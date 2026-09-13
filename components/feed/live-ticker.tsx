@@ -1,5 +1,7 @@
 "use client";
 
+import { CoinLogo } from "@/components/coin-logo";
+
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { TickerEvent } from "@/lib/ticker";
@@ -31,8 +33,7 @@ export function LiveTicker({ initial }: { initial: TickerEvent[] }) {
         {row.map((e, i) => (
           <Link key={`${e.mint}-${e.at}-${i}`} href={`/coin/${e.mint}`} className="flex shrink-0 items-center gap-1.5 hover:text-zinc-100">
             <span className={`size-1.5 rounded-full ${e.kind === "buy" || e.kind === "launch" || e.kind === "graduated" ? "bg-pos" : "bg-danger"}`} />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={e.image} alt="" className="size-4 rounded-full object-cover" />
+            <CoinLogo src={e.image} symbol={e.symbol} mint={e.mint} className="size-4" />
             <span className="font-mono text-zinc-200">${e.symbol}</span>
             <span>{LABEL[e.kind]}</span>
             {e.amountSol !== undefined && <span className="font-mono text-zinc-300">{e.amountSol.toFixed(3)} SOL</span>}

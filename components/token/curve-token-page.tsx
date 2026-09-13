@@ -14,6 +14,7 @@ import { shortAddr } from "@/lib/format";
 import { timeAgo } from "@/lib/time-ago";
 import { xIntentUrl } from "@/lib/share";
 import { CopyButton } from "./copy-button";
+import { CoinLogo } from "@/components/coin-logo";
 import { HoldersTable } from "./holders-table";
 import { LiveStats } from "./live-stats";
 import { PriceChart } from "./price-chart";
@@ -47,8 +48,7 @@ export async function CurveTokenPage({ launch }: { launch: Launch }) {
         {/* Header */}
         <div className="card mt-4 flex flex-wrap items-center justify-between gap-4 p-5">
           <div className="flex items-center gap-4">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={launch.image} alt="" className="size-16 rounded-full object-cover ring-2 ring-pos/30" />
+            <CoinLogo src={launch.image} symbol={launch.symbol} mint={launch.mint} className="size-16" ring="ring-2 ring-pos/30" />
             <div>
               <h1 className="flex flex-wrap items-center gap-2 text-2xl font-extrabold tracking-tight">
                 {launch.name}
