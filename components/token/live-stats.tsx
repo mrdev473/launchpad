@@ -40,7 +40,7 @@ export function LiveStats({ mint, initial }: { mint: string; initial: LiveState 
         <Tile label={graduated ? "Status" : "Graduates at"} value={graduated ? "Graduated" : fmtUsd(s.graduationMarketCapUsd, { compact: true })} sub={graduated ? "trading on Raydium" : `${s.targetSol} SOL raised`} />
       </dl>
       {!graduated && (
-        <div className="rounded-xl border border-white/10 bg-white/[0.02] px-4 py-3">
+        <div className="card px-4 py-3">
           <div className="flex items-center justify-between text-xs">
             <span className="text-zinc-400">Bonding curve progress</span>
             <span className="font-mono text-accent">{pct.toFixed(2)}%</span>
@@ -59,7 +59,7 @@ export function LiveStats({ mint, initial }: { mint: string; initial: LiveState 
 
 function Tile({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div className="rounded-xl border border-white/10 bg-white/[0.02] px-4 py-3">
+    <div className="card px-4 py-3">
       <dt className="font-mono text-[10px] uppercase tracking-[0.15em] text-zinc-500">{label}</dt>
       <dd className="mt-1 truncate font-mono text-lg font-bold text-zinc-100">{value}</dd>
       {sub && <dd className="text-[11px] text-zinc-500">{sub}</dd>}

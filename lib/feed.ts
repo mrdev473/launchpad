@@ -25,12 +25,50 @@ export interface FeedToken {
   holders: number | null;
   progressBps: number | null;
   description: string | null;
+  priceChange24hPct: number | null;
+  sparkline: number[];
 }
 
 export interface FeedPage {
   tokens: FeedToken[];
   nextCursor: string | null;
   total: number;
+}
+
+function parseSparkline(s: string | null): number[] {
+  if (!s) return [];
+  try {
+    const arr = JSON.parse(s);
+    return Array.isArray(arr) ? arr.filter((n) => typeof n === "number" && Number.isFinite(n)) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Totals for the home hero strip. */
+export async function platformTotals(): Promise<{ coins: number; graduated: number; volume24hUsd: number; creatorEarningsSol: number }> {
+  const db = getDb();
+  const [[t], [f]] = await Promise.all([
+    db
+      .select({
+        coins: sql<number>`count(*)::int`,
+        graduated: sql<number>`count(*) filter (where ${schema.tokens.status} = 'graduated')::int`,
+        vol: sql<number>`coalesce(sum(${schema.tokens.volume24hUsd}), 0)`,
+      })
+      .from(schema.tokens)
+      .where(eq(schema.tokens.kind, "curve")),
+    db.select({ lamports: sql<string>`coalesce(sum(${schema.feeClaims.amount}), 0)::text` }).from(schema.feeClaims),
+  ]);
+  // Creators earn half of what the platform earns (0.25% vs 0.50%).
+  return { coins: t.coins, graduated: t.graduated, volume24hUsd: Number(t.vol), creatorEarningsSol: (Number(f.lamports) / 1e9) * 0.5 };
+}
+
+/** Featured coin for the hero: highest 24h volume, else newest. */
+export async function featuredToken(): Promise<FeedToken | null> {
+  const byVol = await listFeed({ sort: "volume", limit: 1 });
+  if (byVol.tokens[0] && (byVol.tokens[0].volume24hUsd ?? 0) > 0) return byVol.tokens[0];
+  const byNew = await listFeed({ sort: "new", limit: 1 });
+  return byNew.tokens[0] ?? null;
 }
 
 function sortColumn(sort: FeedSort) {
@@ -117,6 +155,8 @@ export async function listFeed(p: {
       holders: r.holders,
       progressBps: r.progressBps,
       description: r.description,
+      priceChange24hPct: r.priceChange24hPct,
+      sparkline: parseSparkline(r.sparkline),
     })),
     nextCursor: last && lastValue !== null ? encodeCursor(lastValue, last.mint) : null,
     total,

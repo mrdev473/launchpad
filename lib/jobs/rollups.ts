@@ -12,7 +12,7 @@ import { LAUNCHLAB_PLATFORM_ID } from "@/lib/curve/params";
 import { getDb, schema } from "@/lib/db/client";
 import type { Network } from "@/lib/network";
 import { serverConnection } from "@/lib/server-rpc";
-import { fetch24hVolumeSol, fetchSolPriceUsd } from "@/lib/token-data";
+import { fetch24hVolumeSol, fetchCandles, fetchSolPriceUsd, trailing24h } from "@/lib/token-data";
 
 const NETWORK: Network = process.env.NEXT_PUBLIC_NETWORK === "devnet" ? "devnet" : "mainnet-beta";
 
@@ -66,7 +66,11 @@ export async function rollupCurveTokens(opts: { withHolders?: boolean } = {}): P
       const price = spotPrice(s);
       const mcapSol = marketCapQuote(s);
       const status = s.status === 0 ? "live" : s.status === 1 ? "migrating" : "graduated";
-      const vol = await fetch24hVolumeSol(r.poolId!).catch(() => ({ volumeSol: 0, trades: 0 }));
+      const [vol, candles] = await Promise.all([
+        fetch24hVolumeSol(r.poolId!).catch(() => ({ volumeSol: 0, trades: 0 })),
+        fetchCandles(r.poolId!, "15m", 120).catch(() => []),
+      ]);
+      const t24 = trailing24h(candles);
       let holders: number | undefined;
       if (opts.withHolders) {
         const largest = await connection.getTokenLargestAccounts(new PublicKey(r.mint)).catch(() => null);
@@ -88,6 +92,8 @@ export async function rollupCurveTokens(opts: { withHolders?: boolean } = {}): P
           progressBps: progressBps(s),
           volume24hUsd: vol.volumeSol * solUsd,
           trades24h: vol.trades,
+          priceChange24hPct: t24.changePct,
+          sparkline: JSON.stringify(t24.sparkline),
           ...(holders !== undefined ? { holders } : {}),
           ...(status === "graduated" && r.status !== "graduated" ? { graduatedAt: new Date() } : {}),
         })

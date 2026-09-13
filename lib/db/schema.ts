@@ -74,6 +74,10 @@ export const tokens = pgTable(
     /** The wallet that signed the on-chain pool creation. For server-side
      *  launches this is our launcher wallet, while `creator` stays the user. */
     onchainCreator: text("onchain_creator"),
+    /** Price change over the trailing 24 h, percent (rollup job). */
+    priceChange24hPct: doublePrecision("price_change_24h_pct"),
+    /** Up to 48 sampled closes over the trailing 24 h, JSON array (rollup job). */
+    sparkline: text("sparkline"),
   },
   (t) => [
     index("tokens_created_at_idx").on(t.createdAt),

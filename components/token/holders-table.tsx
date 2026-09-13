@@ -16,7 +16,7 @@ export function HoldersTable({
   network: Network;
 }) {
   return (
-    <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02]">
+    <div className="card overflow-hidden">
       <div className="flex items-center justify-between border-b border-white/[0.06] px-4 py-3">
         <h2 className="text-sm font-semibold">Top holders</h2>
         <span className="font-mono text-xs text-zinc-500">{holders.length} shown</span>

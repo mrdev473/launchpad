@@ -23,6 +23,21 @@ const WSOL = "So11111111111111111111111111111111111111112";
 const RAYDIUM_HISTORY = "https://launch-history-v1.raydium.io";
 
 export type Timeframe = "1m" | "5m" | "15m";
+
+/** From ascending candles: % change vs ~24 h ago and ≤ 48 sampled closes. */
+export function trailing24h(candles: Candle[], nowSec = Math.floor(Date.now() / 1000)): { changePct: number | null; sparkline: number[] } {
+  const cutoff = nowSec - 86_400;
+  const recent = candles.filter((c) => c.time >= cutoff);
+  if (recent.length === 0) return { changePct: null, sparkline: [] };
+  // Reference = last close before the window, else the first close inside it.
+  const before = candles.filter((c) => c.time < cutoff);
+  const ref = before.length ? before[before.length - 1].close : recent[0].open;
+  const last = recent[recent.length - 1].close;
+  const changePct = ref > 0 ? ((last - ref) / ref) * 100 : null;
+  const step = Math.max(1, Math.ceil(recent.length / 47)); // + the last close ≤ 48
+  const sparkline = recent.filter((_, i) => i % step === 0 || i === recent.length - 1).map((c) => c.close);
+  return { changePct, sparkline };
+}
 export const TIMEFRAMES: Timeframe[] = ["1m", "5m", "15m"];
 
 export interface Candle {
@@ -133,16 +148,14 @@ export function toCandles(rows: RaydiumKline[]): Candle[] {
   return [...byTime.values()].sort((a, b) => a.time - b.time);
 }
 
-export const getCandles = unstable_cache(
-  async (poolId: string, tf: Timeframe): Promise<Candle[]> => {
-    const res = await fetch(`${RAYDIUM_HISTORY}/kline?poolId=${poolId}&interval=${tf}&limit=500`, { cache: "no-store" });
-    if (!res.ok) return [];
-    const data = (await res.json()) as { data?: { rows?: RaydiumKline[] } };
-    return toCandles(data.data?.rows ?? []);
-  },
-  ["curve-candles"],
-  { revalidate: 15 }
-);
+export async function fetchCandles(poolId: string, tf: Timeframe, limit = 500): Promise<Candle[]> {
+  const res = await fetch(`${RAYDIUM_HISTORY}/kline?poolId=${poolId}&interval=${tf}&limit=${limit}`, { cache: "no-store" });
+  if (!res.ok) return [];
+  const data = (await res.json()) as { data?: { rows?: RaydiumKline[] } };
+  return toCandles(data.data?.rows ?? []);
+}
+
+export const getCandles = unstable_cache((poolId: string, tf: Timeframe) => fetchCandles(poolId, tf), ["curve-candles"], { revalidate: 15 });
 
 export const getTrades = unstable_cache(
   async (poolId: string, limit = 50): Promise<TradeRow[]> => {
