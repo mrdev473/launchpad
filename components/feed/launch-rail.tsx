@@ -24,14 +24,14 @@ export function LaunchRail({ live, graduated, targetSol = 85 }: { live: FeedToke
       <div className="relative" style={{ height: trackH }}>
         <div className="absolute inset-x-0 top-1/2 h-px bg-gradient-to-r from-white/5 via-accent/40 to-accent" />
         {[0, 25, 50, 75].map((p) => (
-          <div key={p} className="absolute bottom-0 -translate-x-1/2" style={{ left: `${p}%` }}>
+          <div key={p} className={`absolute bottom-0 -translate-x-1/2 ${p === 75 ? "hidden sm:block" : ""}`} style={{ left: `${p}%` }}>
             <p className="whitespace-nowrap font-mono text-[9px] text-zinc-600">{Math.round((p / 100) * targetSol)} SOL</p>
           </div>
         ))}
         {/* Finish line */}
         <div className="absolute inset-y-1 right-0 w-px border-l border-dashed border-accent/60" />
         <div className="absolute bottom-0 right-0 font-mono text-[9px] uppercase tracking-wider text-accent">
-          {targetSol} SOL · Raydium
+          {targetSol} SOL<span className="hidden sm:inline"> · Raydium</span>
         </div>
 
         {items.length === 0 && (

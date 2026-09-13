@@ -16,7 +16,7 @@ export default function CreatePage() {
       <div className="relative mx-auto w-full max-w-6xl px-4 pb-24 sm:px-6">
         <section className="mx-auto max-w-2xl pt-10 text-center sm:pt-14">
           <h1 className="text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">
-            Cook your coin. <span className="whitespace-nowrap text-accent">Blast it off.</span>
+            Launch your coin. <span className="whitespace-nowrap text-accent">Free.</span>
           </h1>
           <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-zinc-400 sm:text-base">
             Name it, add a logo, approve once. Trading starts the second it launches.
