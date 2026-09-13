@@ -30,7 +30,7 @@ import { xIntentUrl } from "@/app/coin/[mint]/share-actions";
 import { CoinGenerator, type GeneratedCoin } from "./coin-generator";
 import { useNetwork } from "./solana-providers";
 import { CurveLaunchStep } from "./create/curve-launch-step";
-import { launchpadEnabledFor } from "@/lib/launchpad-flags";
+import { launchpadEnabledFor, syncLaunchpadPreviewFromUrl } from "@/lib/launchpad-flags";
 
 const U64_MAX = 2n ** 64n - 1n;
 
@@ -72,9 +72,17 @@ export function TokenCreator({
 
   const [wizardStep, setWizardStep] = useState(0);
   const [form, setForm] = useState<FormState>(INITIAL_FORM);
-  // Curve launches are rolled out per wallet (lib/launchpad-flags.ts).
+  // Curve launches are rolled out per wallet, or per browser after visiting
+  // with ?launchpad=1 (lib/launchpad-flags.ts). localStorage is client-only,
+  // so the preview flag is read after mount to avoid a hydration mismatch.
+  const [previewOn, setPreviewOn] = useState(false);
+  useEffect(() => {
+    syncLaunchpadPreviewFromUrl();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is unavailable during SSR
+    setPreviewOn(launchpadEnabledFor(null));
+  }, []);
   const curveAllowed =
-    lockedMode !== "mint" && launchpadEnabledFor(publicKey?.toBase58());
+    lockedMode !== "mint" && (previewOn || launchpadEnabledFor(publicKey?.toBase58()));
   const [modeChoice, setModeChoice] = useState<LaunchMode | null>(null);
   const mode: LaunchMode =
     lockedMode ?? (curveAllowed ? (modeChoice ?? "curve") : "mint");
