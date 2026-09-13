@@ -26,7 +26,7 @@ import {
   type FormState,
 } from "@/lib/create-draft";
 import { explorerUrl } from "@/lib/network";
-import { xIntentUrl } from "@/app/coin/[mint]/share-actions";
+import { xIntentUrl } from "@/lib/share";
 import { CoinGenerator, type GeneratedCoin } from "./coin-generator";
 import { useNetwork } from "./solana-providers";
 import { CurveLaunchStep } from "./create/curve-launch-step";

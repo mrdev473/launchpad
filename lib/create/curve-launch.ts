@@ -15,7 +15,7 @@ import { friendlyTxError, sendWithWallet, type WalletLike } from "@/lib/send";
 import { resizeLogo, uploadBlob, uploadMetadataJson } from "@/lib/upload";
 
 /** Rent + fees charged with the payment (mirrors LAUNCH_RENT_LAMPORTS). */
-export const CURVE_LAUNCH_RENT_SOL = 0.015;
+export const CURVE_LAUNCH_RENT_SOL = 0.03;
 
 export type CurveLaunchPhase =
   | "uploading"
