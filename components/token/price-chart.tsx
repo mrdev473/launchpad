@@ -1,0 +1,144 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import type { Candle, Timeframe } from "@/lib/token-data";
+import { TIMEFRAMES } from "@/lib/token-data";
+import { fmtUsd } from "@/lib/format";
+
+type Mode = "price" | "mcap";
+
+/**
+ * Candlestick chart (TradingView Lightweight Charts, Apache-2.0). Candles
+ * come in SOL per token; the chart shows USD price or USD market cap.
+ */
+export function PriceChart({
+  mint,
+  solUsd,
+  supply,
+  initial,
+  initialTf = "1m",
+}: {
+  mint: string;
+  solUsd: number;
+  supply: number;
+  initial: Candle[];
+  initialTf?: Timeframe;
+}) {
+  const [tf, setTf] = useState<Timeframe>(initialTf);
+  const [mode, setMode] = useState<Mode>("mcap");
+  const [candles, setCandles] = useState<Candle[]>(initial);
+  const [empty, setEmpty] = useState(initial.length === 0);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const chartRef = useRef<{ chart: { remove(): void; timeScale(): { fitContent(): void }; applyOptions(o: object): void }; series: { setData(d: object[]): void; applyOptions(o: object): void } } | null>(null);
+
+  // Poll candles for the active timeframe.
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const res = await fetch(`/api/tokens/${mint}/candles?tf=${tf}`, { cache: "no-store" });
+        const data = await res.json();
+        if (!cancelled && Array.isArray(data.candles)) {
+          setCandles(data.candles);
+          setEmpty(data.candles.length === 0);
+        }
+      } catch {
+        /* keep the last data */
+      }
+    };
+    load();
+    const id = setInterval(load, 15_000);
+    return () => {
+      cancelled = true;
+      clearInterval(id);
+    };
+  }, [mint, tf]);
+
+  // Push the current candles into the series in the selected mode.
+  function applyData() {
+    const ref = chartRef.current;
+    if (!ref) return;
+    const k = mode === "mcap" ? solUsd * supply : solUsd;
+    ref.series.setData(
+      candles.map((c) => ({ time: c.time as never, open: c.open * k, high: c.high * k, low: c.low * k, close: c.close * k }))
+    );
+    ref.chart.timeScale().fitContent();
+  }
+
+  // Create the chart once, on the client.
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    let disposed = false;
+    import("lightweight-charts").then(({ createChart, CandlestickSeries, ColorType, CrosshairMode }) => {
+      if (disposed || !el) return;
+      const chart = createChart(el, {
+        layout: { background: { type: ColorType.Solid, color: "transparent" }, textColor: "#9ca3af", fontFamily: "var(--font-geist-mono), monospace", fontSize: 11 },
+        grid: { vertLines: { color: "rgba(255,255,255,0.05)" }, horzLines: { color: "rgba(255,255,255,0.05)" } },
+        crosshair: { mode: CrosshairMode.Normal },
+        rightPriceScale: { borderColor: "rgba(255,255,255,0.1)" },
+        timeScale: { borderColor: "rgba(255,255,255,0.1)", timeVisible: true, secondsVisible: false },
+        autoSize: true,
+        localization: { priceFormatter: (p: number) => fmtUsd(p, { compact: true }) },
+      });
+      const series = chart.addSeries(CandlestickSeries, {
+        upColor: "#00d18c",
+        downColor: "#ff5f56",
+        borderUpColor: "#00d18c",
+        borderDownColor: "#ff5f56",
+        wickUpColor: "#00d18c",
+        wickDownColor: "#ff5f56",
+        priceFormat: { type: "custom", formatter: (p: number) => fmtUsd(p, { compact: true }), minMove: 1e-12 },
+      });
+      chartRef.current = { chart, series };
+      applyData();
+    });
+    return () => {
+      disposed = true;
+      chartRef.current?.chart.remove();
+      chartRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(applyData, [candles, mode, solUsd, supply]);
+
+  return (
+    <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] px-4 py-3">
+        <div className="flex items-center gap-1">
+          {TIMEFRAMES.map((t) => (
+            <button
+              key={t}
+              type="button"
+              onClick={() => setTf(t)}
+              className={`rounded-md px-2.5 py-1 font-mono text-xs transition-colors ${tf === t ? "bg-accent/15 text-accent" : "text-zinc-500 hover:text-zinc-200"}`}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+        <div className="flex items-center gap-1">
+          {(["price", "mcap"] as Mode[]).map((m) => (
+            <button
+              key={m}
+              type="button"
+              onClick={() => setMode(m)}
+              className={`rounded-md px-2.5 py-1 text-xs transition-colors ${mode === m ? "bg-white/10 text-zinc-100" : "text-zinc-500 hover:text-zinc-200"}`}
+            >
+              {m === "price" ? "Price" : "Market cap"}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="relative h-[360px] w-full">
+        <div ref={containerRef} className="absolute inset-0" />
+        {empty && (
+          <p className="absolute inset-0 grid place-items-center text-sm text-zinc-600">
+            No trades yet — the chart starts with the first buy.
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}

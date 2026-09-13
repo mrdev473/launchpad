@@ -25,6 +25,7 @@ import {
 } from "@solana/web3.js";
 import {
   createAssociatedTokenAccountIdempotentInstruction,
+  createCloseAccountInstruction,
   createTransferCheckedInstruction,
   getAccount,
   getAssociatedTokenAddressSync,
@@ -41,8 +42,9 @@ import { loadServerKeypair } from "@/lib/server/keys";
 import { signSendConfirmServer } from "@/lib/server/send";
 import { MEMO_PROGRAM_ID } from "@/lib/credits-config";
 
-/** Rent + fees the launcher spends per launch (measured ≈0.011 SOL) + margin. */
-export const LAUNCH_RENT_LAMPORTS = 15_000_000n; // 0.015 SOL
+/** Rent + fees the launcher spends per launch: measured 0.0266 SOL on a
+ *  real launch (mint, metadata, pool, vaults, token accounts) + margin. */
+export const LAUNCH_RENT_LAMPORTS = 30_000_000n; // 0.03 SOL
 /** Memo marker on the payment so unrelated transfers can never be claimed. */
 export const LAUNCH_MEMO_PREFIX = "coinblast:launch:";
 /** Max first buy per launch (keeps the launcher's exposure bounded). */
@@ -250,7 +252,9 @@ export async function submitLaunch(id: string, signature: string): Promise<Submi
         const { blockhash } = await connection.getLatestBlockhash("confirmed");
         const t = new Transaction({ feePayer: launcherKp.publicKey, recentBlockhash: blockhash }).add(
           createAssociatedTokenAccountIdempotentInstruction(launcherKp.publicKey, creatorAta, creator, mint, TOKEN_PROGRAM_ID),
-          createTransferCheckedInstruction(launcherAta, mint, creatorAta, launcherKp.publicKey, acc.amount, CURVE_TOKEN_DECIMALS, [], TOKEN_PROGRAM_ID)
+          createTransferCheckedInstruction(launcherAta, mint, creatorAta, launcherKp.publicKey, acc.amount, CURVE_TOKEN_DECIMALS, [], TOKEN_PROGRAM_ID),
+          // Reclaim the launcher's now-empty token account rent (~0.002 SOL).
+          createCloseAccountInstruction(launcherAta, launcherKp.publicKey, launcherKp.publicKey, [], TOKEN_PROGRAM_ID)
         );
         transferSig = await signSendConfirmServer(connection, t, [launcherKp]);
       }

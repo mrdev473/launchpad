@@ -6,6 +6,7 @@ import { PublicKey } from "@solana/web3.js";
 import { enrichLaunch, getLaunch, type Launch } from "@/lib/launches";
 import { explorerUrl } from "@/lib/network";
 import { ShareActions } from "./share-actions";
+import { CurveTokenPage } from "@/components/token/curve-token-page";
 
 /** Deduped across generateMetadata and the page render. Only coins launched
  *  through CoinBlast (i.e. present in the registry) get a page. */
@@ -55,6 +56,10 @@ export default async function CoinPage(props: PageProps<"/coin/[mint]">) {
   const { mint } = await props.params;
   const launch = await loadCoin(mint);
   if (!launch) notFound();
+
+  if (launch.kind === "curve" && launch.poolId) {
+    return <CurveTokenPage launch={launch} />;
+  }
 
   const mainnet = launch.network === "mainnet-beta";
   const socials: [string, string][] = [
