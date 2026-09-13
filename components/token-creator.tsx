@@ -27,7 +27,6 @@ import {
 } from "@/lib/create-draft";
 import { explorerUrl } from "@/lib/network";
 import { xIntentUrl } from "@/lib/share";
-import { CoinGenerator, type GeneratedCoin } from "./coin-generator";
 import { useNetwork } from "./solana-providers";
 import { CurveLaunchStep } from "./create/curve-launch-step";
 import { launchpadEnabledFor, syncLaunchpadPreviewFromUrl } from "@/lib/launchpad-flags";
@@ -193,20 +192,6 @@ export function TokenCreator({
     phase.step === "uploading" ||
     phase.step === "signing" ||
     phase.step === "confirming";
-
-  // AI generator results overwrite the identity fields — generation is an
-  // explicit button press, and the draft system keeps everything recoverable.
-  const applyGenerated = (coin: GeneratedCoin) => {
-    setForm((f) => ({
-      ...f,
-      name: coin.name,
-      symbol: coin.symbol,
-      description: coin.description,
-    }));
-    if (coin.image) {
-      onPickLogo(dataUrlToFile(coin.image, "ai-logo.png"));
-    }
-  };
 
   const onPickLogo = (file: File | null) => {
     setLogoFile(file);
@@ -509,7 +494,6 @@ export function TokenCreator({
         {/* ——— Step 1: Identity ——— */}
         {wizardStep === 0 && (
           <div className="grid gap-4">
-            <CoinGenerator onGenerated={applyGenerated} />
             <input
               ref={fileInputRef}
               type="file"

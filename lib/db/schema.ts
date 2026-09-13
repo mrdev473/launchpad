@@ -6,6 +6,7 @@
  * applied with `npm run db:migrate` — never edit the database by hand.
  */
 
+import { sql } from "drizzle-orm";
 import {
   bigint,
   boolean,
@@ -162,6 +163,38 @@ export const treasuryTransfers = pgTable(
   },
   (t) => [index("treasury_transfers_created_at_idx").on(t.createdAt)]
 );
+
+/** Creator fee payouts (server-launched coins accrue in the launcher's vault). */
+export const creatorPayouts = pgTable(
+  "creator_payouts",
+  {
+    id: text("id").primaryKey(),
+    network: text("network").notNull(),
+    creator: text("creator").notNull(),
+    mint: text("mint").notNull(),
+    amount: bigint("amount", { mode: "bigint" }).notNull(),
+    amountUsd: doublePrecision("amount_usd"),
+    signature: text("signature").notNull(),
+    periodStart: timestamp("period_start", { withTimezone: true }).notNull(),
+    periodEnd: timestamp("period_end", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("creator_payouts_creator_idx").on(t.creator), index("creator_payouts_mint_idx").on(t.mint)]
+);
+
+/** Unpaid dust carried between payout runs, per creator. */
+export const creatorBalances = pgTable("creator_balances", {
+  creator: text("creator").primaryKey(),
+  accrued: bigint("accrued", { mode: "bigint" }).notNull().default(sql`0`),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Small key/value state for jobs (e.g. the last payout window end). */
+export const jobState = pgTable("job_state", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
 
 /** One row per background job run, for the admin "jobs" panel. */
 export const jobRuns = pgTable(
