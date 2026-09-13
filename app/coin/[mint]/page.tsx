@@ -140,11 +140,15 @@ export default async function CoinPage(props: PageProps<"/coin/[mint]">) {
                   <>
                     <a
                       className="btn-secondary px-4 py-2 text-sm"
-                      href={`https://raydium.io/swap/?inputMint=sol&outputMint=${launch.mint}`}
+                      href={
+                        launch.kind === "curve"
+                          ? `https://raydium.io/launchpad/token/?mint=${launch.mint}`
+                          : `https://raydium.io/swap/?inputMint=sol&outputMint=${launch.mint}`
+                      }
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      Buy on Raydium ↗
+                      {launch.kind === "curve" ? "Trade on Raydium ↗" : "Buy on Raydium ↗"}
                     </a>
                     <a
                       className="btn-secondary px-4 py-2 text-sm"
