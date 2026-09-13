@@ -109,6 +109,41 @@ npm run db:migrate    # applies pending migrations (uses the unpooled URL)
 pre-September-2026 Blob JSON documents into Postgres; it is idempotent and only
 needed once.
 
+## LaunchLab platform config (bonding-curve launchpad)
+
+CoinBlast's fee share on every curve trade lives in one on-chain
+`PlatformConfig` per network, owned by the admin keypair. Fee, LP-split and
+branding values come from env (`LAUNCHLAB_*`, see `.env.example`;
+`lib/launchlab/config.ts` validates them):
+
+```bash
+npm run launchlab:show-platform                 # decode + print (devnet)
+npm run launchlab:create-platform -- --dry      # build + simulate only
+npm run launchlab:create-platform               # create once (~0.01 SOL rent)
+npm run launchlab:update-platform -- --dry      # diff env vs on-chain
+npm run launchlab:update-platform               # apply with updateAll
+```
+
+Rules baked into the program: one config per admin wallet; at most **one
+update per Solana epoch** (~2–3 days on mainnet); `creatorScale` must be 0;
+the vesting wallet must be a real key (a default key makes `updateAll` fail);
+changing the fee rates affects every existing pool of the platform. Phase 1
+is devnet-only — `--network mainnet-beta` is refused (TODO(mainnet)).
+
+When the public devnet faucet is dry, run the scripts against a local
+validator with the LaunchLab program and its WSOL global config cloned from
+devnet (plus the CPMM program/config for graduation):
+
+```bash
+solana-test-validator --reset --quiet --slots-per-epoch 64 --url https://api.devnet.solana.com \
+  --clone-upgradeable-program DRay6fNdQ5J82H7xV6uq2aV3mNrUZ1J4PgSKsWgptcm6 \
+  --clone 7ZR4zD7PYfY2XxoG1Gxcy2EgEeGYrpxrwzPuwdUBssEt \
+  --clone-upgradeable-program DRaycpLY18LhpbydsBWbVJtxpNv9oXPgjRSfpF2bWpYb \
+  --clone 5MxLgy9oPdTC3YgkiePHqr3EoCRD9uLVYRQS2ANAs7wy --clone 3oE58BKVt8KuYkGxx8zBojugnymWmBiyafWgMrnb6eYy
+solana airdrop 5 <admin pubkey> -u http://127.0.0.1:8899
+NEXT_PUBLIC_RPC_DEVNET=http://127.0.0.1:8899 npm run launchlab:create-platform
+```
+
 ## Tests
 
 ```bash
