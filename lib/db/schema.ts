@@ -67,6 +67,9 @@ export const tokens = pgTable(
     progressBps: integer("progress_bps"),
     volume24hUsd: doublePrecision("volume_24h_usd"),
     trades24h: integer("trades_24h"),
+    /** Trailing hour, for the "hot right now" row. */
+    volume1hUsd: doublePrecision("volume_1h_usd"),
+    trades1h: integer("trades_1h"),
     holders: integer("holders"),
     lastTradeAt: timestamp("last_trade_at", { withTimezone: true }),
     creatorFeesClaimed: text("creator_fees_claimed"),

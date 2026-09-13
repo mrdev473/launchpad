@@ -67,7 +67,7 @@ export async function rollupCurveTokens(opts: { withHolders?: boolean } = {}): P
       const mcapSol = marketCapQuote(s);
       const status = s.status === 0 ? "live" : s.status === 1 ? "migrating" : "graduated";
       const [vol, candles] = await Promise.all([
-        fetch24hVolumeSol(r.poolId!).catch(() => ({ volumeSol: 0, trades: 0 })),
+        fetch24hVolumeSol(r.poolId!).catch(() => ({ volumeSol: 0, trades: 0, volume1hSol: 0, trades1h: 0 })),
         fetchCandles(r.poolId!, "15m", 120).catch(() => []),
       ]);
       const t24 = trailing24h(candles);
@@ -92,6 +92,8 @@ export async function rollupCurveTokens(opts: { withHolders?: boolean } = {}): P
           progressBps: progressBps(s),
           volume24hUsd: vol.volumeSol * solUsd,
           trades24h: vol.trades,
+          volume1hUsd: vol.volume1hSol * solUsd,
+          trades1h: vol.trades1h,
           priceChange24hPct: t24.changePct,
           sparkline: JSON.stringify(t24.sparkline),
           ...(holders !== undefined ? { holders } : {}),

@@ -2,18 +2,18 @@ import Link from "next/link";
 import type { FeedToken } from "@/lib/feed";
 import type { TickerEvent } from "@/lib/ticker";
 import { fmtUsd, fmtNum, fmtSol } from "@/lib/format";
-import { LaunchRail } from "./launch-rail";
+import { HotRow } from "./hot-row";
 import { LiveTicker } from "./live-ticker";
 
 /** Show the numbers strip only once the numbers say something. */
 const MIN_COINS_FOR_STATS = 10;
 
 export function Hero({
-  rail,
+  hot,
   ticker,
   totals,
 }: {
-  rail: { live: FeedToken[]; graduated: FeedToken[] };
+  hot: FeedToken[];
   ticker: TickerEvent[];
   totals: { coins: number; graduated: number; volume24hUsd: number; creatorEarningsSol: number };
 }) {
@@ -36,11 +36,11 @@ export function Hero({
       </div>
 
       <div className="mt-5 border-t border-white/[0.07] pt-4">
-        <div className="mb-1.5 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.15em] text-zinc-500">
-          <span>On the curve · {rail.live.length} {rail.live.length === 1 ? "coin" : "coins"} racing to 85 SOL</span>
-          <span className="hidden sm:inline">hover a coin</span>
+        <div className="mb-3 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.15em] text-zinc-500">
+          <span>Hot right now · most traded in the last hour</span>
+          <Link href="/?sort=volume" className="hidden hover:text-zinc-300 sm:inline">all coins →</Link>
         </div>
-        <LaunchRail live={rail.live} graduated={rail.graduated} />
+        <HotRow coins={hot} />
       </div>
 
       {ticker.length > 0 && (

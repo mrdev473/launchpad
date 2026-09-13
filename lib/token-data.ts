@@ -175,7 +175,7 @@ export function volume24h(trades: TradeRow[], nowSec = Math.floor(Date.now() / 1
 }
 
 /** Pages Raydium's trade history back 24 h (up to 5 pages of 100). Uncached. */
-export async function fetch24hVolumeSol(poolId: string): Promise<{ volumeSol: number; trades: number }> {
+export async function fetch24hVolumeSol(poolId: string): Promise<{ volumeSol: number; trades: number; volume1hSol: number; trades1h: number }> {
     const cutoff = Math.floor(Date.now() / 1000) - 86_400;
     let next: string | undefined;
     let all: TradeRow[] = [];
@@ -190,7 +190,14 @@ export async function fetch24hVolumeSol(poolId: string): Promise<{ volumeSol: nu
       if (!rows.length || !next || rows[rows.length - 1].blockTime < cutoff) break;
     }
     const recent = all.filter((t) => t.blockTime >= cutoff);
-    return { volumeSol: volume24h(recent), trades: recent.length };
+    const hourCutoff = Math.floor(Date.now() / 1000) - 3_600;
+    const lastHour = recent.filter((t) => t.blockTime >= hourCutoff);
+    return {
+      volumeSol: volume24h(recent),
+      trades: recent.length,
+      volume1hSol: lastHour.reduce((s, t) => s + (Number(t.amountB) || 0), 0),
+      trades1h: lastHour.length,
+    };
 }
 
 export const get24hVolumeSol = unstable_cache(fetch24hVolumeSol, ["curve-volume-24h"], { revalidate: 60 });

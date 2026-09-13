@@ -4,7 +4,7 @@
  * job keeps fresh, so the feed never touches RPC.
  */
 
-import { and, desc, eq, ilike, lt, or, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, ilike, lt, ne, or, sql, type SQL } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db/client";
 
 export type FeedSort = "mcap" | "new" | "volume";
@@ -27,6 +27,9 @@ export interface FeedToken {
   description: string | null;
   priceChange24hPct: number | null;
   sparkline: number[];
+  /** Trailing hour (hot row only). */
+  volume1hUsd?: number | null;
+  trades1h?: number | null;
 }
 
 export interface FeedPage {
@@ -63,21 +66,26 @@ export async function platformTotals(): Promise<{ coins: number; graduated: numb
   return { coins: t.coins, graduated: t.graduated, volume24hUsd: Number(t.vol), creatorEarningsSol: (Number(f.lamports) / 1e9) * 0.5 };
 }
 
-/** Coins for the hero launch rail: live coins by progress, plus recent graduates. */
-export async function railCoins(): Promise<{ live: FeedToken[]; graduated: FeedToken[] }> {
+/** "Hot right now": most traded in the last hour, then by the day (for the hero row). */
+export async function hotCoins(limit = 6): Promise<FeedToken[]> {
   const db = getDb();
-  const base = and(eq(schema.tokens.kind, "curve"), eq(schema.tokens.flagged, false));
-  const [live, graduated] = await Promise.all([
-    db.select().from(schema.tokens).where(and(base, eq(schema.tokens.status, "live"))).orderBy(sql`${schema.tokens.progressBps} DESC NULLS LAST`, desc(schema.tokens.volume24hUsd)).limit(14),
-    db.select().from(schema.tokens).where(and(base, eq(schema.tokens.status, "graduated"))).orderBy(sql`${schema.tokens.graduatedAt} DESC NULLS LAST`).limit(4),
-  ]);
-  const map = (rows: typeof live): FeedToken[] =>
-    rows.map((r) => ({
-      mint: r.mint, name: r.name, symbol: r.symbol, image: r.image, creator: r.creator, createdAt: r.createdAt.getTime(),
-      status: r.status ?? "live", marketCapUsd: r.marketCapUsd, priceUsd: r.priceUsd, volume24hUsd: r.volume24hUsd, trades24h: r.trades24h,
-      holders: r.holders, progressBps: r.progressBps, description: r.description, priceChange24hPct: r.priceChange24hPct, sparkline: parseSparkline(r.sparkline),
-    }));
-  return { live: map(live), graduated: map(graduated) };
+  const rows = await db
+    .select()
+    .from(schema.tokens)
+    .where(and(eq(schema.tokens.kind, "curve"), eq(schema.tokens.flagged, false), ne(schema.tokens.status, "delisted")))
+    .orderBy(
+      sql`coalesce(${schema.tokens.volume1hUsd}, 0) DESC`,
+      sql`coalesce(${schema.tokens.trades1h}, 0) DESC`,
+      sql`coalesce(${schema.tokens.volume24hUsd}, 0) DESC`,
+      desc(schema.tokens.createdAt)
+    )
+    .limit(limit);
+  return rows.map((r) => ({
+    mint: r.mint, name: r.name, symbol: r.symbol, image: r.image, creator: r.creator, createdAt: r.createdAt.getTime(),
+    status: r.status ?? "live", marketCapUsd: r.marketCapUsd, priceUsd: r.priceUsd, volume24hUsd: r.volume24hUsd, trades24h: r.trades24h,
+    holders: r.holders, progressBps: r.progressBps, description: r.description, priceChange24hPct: r.priceChange24hPct, sparkline: parseSparkline(r.sparkline),
+    volume1hUsd: r.volume1hUsd, trades1h: r.trades1h,
+  }));
 }
 
 /** Featured coin for the hero: highest 24h volume, else newest. */
