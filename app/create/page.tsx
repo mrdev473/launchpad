@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { TokenCreator } from "@/components/token-creator";
 import { MyCoins } from "@/components/my-coins";
+import { LaunchInfo, LaunchStats } from "@/components/create/launch-info";
 
 export const metadata: Metadata = {
   title: "Create a coin — CoinBlast",
@@ -23,8 +24,10 @@ export default function CreatePage() {
           <div id="create" className="mt-10 scroll-mt-24 text-left">
             <TokenCreator />
           </div>
+          <LaunchStats />
         </section>
         <MyCoins />
+        <LaunchInfo />
       </div>
     </main>
   );

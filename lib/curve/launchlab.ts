@@ -125,6 +125,47 @@ export class LaunchLabProvider implements CurveProvider {
     };
   }
 
+  /**
+   * Batch read (rollup job): pools that share our platform + the SOL config
+   * are decoded from one getMultipleAccountsInfo call per 100 pools.
+   */
+  async readPools(connection: Connection, poolIds: PublicKey[]): Promise<Map<string, CurvePoolSnapshot>> {
+    const { LaunchpadPool, LaunchpadConfig, PlatformConfig } = await sdk();
+    const out = new Map<string, CurvePoolSnapshot>();
+    const configCache = new Map<string, { config: unknown; platform: unknown }>();
+    for (let i = 0; i < poolIds.length; i += 100) {
+      const chunk = poolIds.slice(i, i + 100);
+      const accs = await connection.getMultipleAccountsInfo(chunk);
+      for (let j = 0; j < chunk.length; j++) {
+        const acc = accs[j];
+        if (!acc || !acc.owner.equals(this.programId)) continue;
+        const pool = LaunchpadPool.decode(acc.data);
+        const key = `${pool.configId.toBase58()}:${pool.platformId.toBase58()}`;
+        let cp = configCache.get(key);
+        if (!cp) {
+          const [c, p] = await connection.getMultipleAccountsInfo([pool.configId, pool.platformId]);
+          if (!c || !p) continue;
+          cp = { config: LaunchpadConfig.decode(c.data), platform: PlatformConfig.decode(p.data) };
+          configCache.set(key, cp);
+        }
+        out.set(chunk[j].toBase58(), {
+          provider: "launchlab",
+          poolId: chunk[j].toBase58(),
+          mint: pool.mintA.toBase58(),
+          quoteMint: pool.mintB.toBase58(),
+          creator: pool.creator.toBase58(),
+          state: poolStateFromDecoded(pool),
+          fees: feeRatesFromDecoded(cp.config as Parameters<typeof feeRatesFromDecoded>[0], cp.platform as Parameters<typeof feeRatesFromDecoded>[1]),
+          configId: pool.configId.toBase58(),
+          platformId: pool.platformId.toBase58(),
+          vaultA: pool.vaultA.toBase58(),
+          vaultB: pool.vaultB.toBase58(),
+        });
+      }
+    }
+    return out;
+  }
+
   async createPoolTx(p: CreatePoolParams): Promise<CreatePoolResult> {
     const { TxVersion } = await sdk();
     const raydium = await loadRaydium(p.connection, p.owner, this.network);

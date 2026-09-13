@@ -1,0 +1,103 @@
+/**
+ * Per-minute rollup for curve tokens: on-chain state (price, market cap,
+ * progress, graduation), 24h volume from Raydium's history API, and holder
+ * count every few runs. Keeps the home feed sortable without an indexer.
+ */
+
+import { PublicKey } from "@solana/web3.js";
+import { and, eq, ne } from "drizzle-orm";
+import { LaunchLabProvider } from "@/lib/curve/launchlab";
+import { marketCapQuote, progressBps, spotPrice, uiAmount } from "@/lib/curve/math";
+import { LAUNCHLAB_PLATFORM_ID } from "@/lib/curve/params";
+import { getDb, schema } from "@/lib/db/client";
+import type { Network } from "@/lib/network";
+import { serverConnection } from "@/lib/server-rpc";
+import { fetch24hVolumeSol, fetchSolPriceUsd } from "@/lib/token-data";
+
+const NETWORK: Network = process.env.NEXT_PUBLIC_NETWORK === "devnet" ? "devnet" : "mainnet-beta";
+
+export interface RollupStats {
+  scanned: number;
+  updated: number;
+  graduated: number;
+  errors: number;
+  solUsd: number;
+  ms: number;
+}
+
+/** Run with limited concurrency. */
+async function mapLimit<T, R>(items: T[], limit: number, fn: (t: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = new Array(items.length);
+  let i = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(limit, items.length) }, async () => {
+      while (i < items.length) {
+        const idx = i++;
+        out[idx] = await fn(items[idx]);
+      }
+    })
+  );
+  return out;
+}
+
+export async function rollupCurveTokens(opts: { withHolders?: boolean } = {}): Promise<RollupStats> {
+  const started = Date.now();
+  const db = getDb();
+  const solUsd = await fetchSolPriceUsd();
+  const rows = await db
+    .select({ mint: schema.tokens.mint, poolId: schema.tokens.poolId, status: schema.tokens.status, decimals: schema.tokens.decimals })
+    .from(schema.tokens)
+    .where(and(eq(schema.tokens.kind, "curve"), ne(schema.tokens.status, "delisted")));
+  const live = rows.filter((r) => r.poolId);
+  if (!live.length) return { scanned: 0, updated: 0, graduated: 0, errors: 0, solUsd, ms: Date.now() - started };
+
+  const connection = serverConnection(NETWORK);
+  const provider = new LaunchLabProvider(NETWORK, LAUNCHLAB_PLATFORM_ID || "11111111111111111111111111111111");
+  const snaps = await provider.readPools(connection, live.map((r) => new PublicKey(r.poolId!)));
+
+  let updated = 0;
+  let graduated = 0;
+  let errors = 0;
+  await mapLimit(live, 4, async (r) => {
+    const snap = snaps.get(r.poolId!);
+    if (!snap) return;
+    try {
+      const s = snap.state;
+      const price = spotPrice(s);
+      const mcapSol = marketCapQuote(s);
+      const status = s.status === 0 ? "live" : s.status === 1 ? "migrating" : "graduated";
+      const vol = await fetch24hVolumeSol(r.poolId!).catch(() => ({ volumeSol: 0, trades: 0 }));
+      let holders: number | undefined;
+      if (opts.withHolders) {
+        const largest = await connection.getTokenLargestAccounts(new PublicKey(r.mint)).catch(() => null);
+        if (largest) holders = largest.value.filter((a) => a.address.toBase58() !== snap.vaultA && Number(a.amount) > 0).length;
+      }
+      if (status === "graduated" && r.status !== "graduated") graduated++;
+      await db
+        .update(schema.tokens)
+        .set({
+          status,
+          virtualA: s.virtualA.toString(),
+          virtualB: s.virtualB.toString(),
+          realA: s.realA.toString(),
+          realB: s.realB.toString(),
+          priceQuote: price,
+          priceUsd: price * solUsd,
+          marketCapUsd: mcapSol * solUsd,
+          raisedQuote: uiAmount(s.realB, s.decimalsB),
+          progressBps: progressBps(s),
+          volume24hUsd: vol.volumeSol * solUsd,
+          trades24h: vol.trades,
+          ...(holders !== undefined ? { holders } : {}),
+          ...(status === "graduated" && r.status !== "graduated" ? { graduatedAt: new Date() } : {}),
+        })
+        .where(eq(schema.tokens.mint, r.mint));
+      updated++;
+    } catch (e) {
+      errors++;
+      console.error("rollup failed for", r.mint, e);
+    }
+  });
+
+  return { scanned: live.length, updated, graduated, errors, solUsd, ms: Date.now() - started };
+}
