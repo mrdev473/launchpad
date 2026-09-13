@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { isAdmin } from "@/lib/admin-auth";
-import { MAX_STORED, readLaunches } from "@/lib/launches";
+import { readLaunches } from "@/lib/launches";
 import { readReports } from "@/lib/reports";
 import { readStats, type StatsStore } from "@/lib/stats";
 import { getCreditsSummary } from "@/lib/credits";
@@ -196,11 +196,7 @@ export default async function AdminPage() {
         <Tile
           label="Tokens launched"
           value={launches.length}
-          sub={
-            launches.length >= MAX_STORED
-              ? `registry caps at ${MAX_STORED}`
-              : "all time"
-          }
+          sub="all time"
         />
         <Tile label="Launches, 7 days" value={launches7d} />
         <Tile
