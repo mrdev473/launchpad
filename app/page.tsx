@@ -1,6 +1,7 @@
 import { Hero } from "@/components/feed/hero";
 import { TokenFeed } from "@/components/feed/token-feed";
 import { FeedbackWidget } from "@/components/feedback-widget";
+import { SiteFooter } from "@/components/site-footer";
 import { listFeed, platformTotals, railCoins } from "@/lib/feed";
 import { getTickerEvents } from "@/lib/ticker";
 
@@ -27,12 +28,7 @@ export default async function Home(props: PageProps<"/">) {
         </div>
       </main>
 
-      <footer className="border-t border-white/[0.07] py-8 text-center text-xs leading-relaxed text-zinc-600">
-        <p className="mx-auto max-w-2xl px-4">
-          CoinBlast is a token-creation tool, not financial advice. A listing here
-          is not an endorsement. Trading crypto is risky — do your own research.
-        </p>
-      </footer>
+      <SiteFooter />
 
       <FeedbackWidget />
     </>

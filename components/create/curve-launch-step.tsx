@@ -59,6 +59,25 @@ export function CurveLaunchStep({
   const [phase, setPhase] = useState<CurveLaunchPhase | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [initState, setInitState] = useState<CurvePoolState | null>(null);
+  // Terms acceptance, remembered per browser.
+  const [agreed, setAgreed] = useState(false);
+  useEffect(() => {
+    try {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is client-only
+      setAgreed(localStorage.getItem("coinblast:terms-accepted") === "1");
+    } catch {
+      /* ignore */
+    }
+  }, []);
+  const toggleAgree = (v: boolean) => {
+    setAgreed(v);
+    try {
+      if (v) localStorage.setItem("coinblast:terms-accepted", "1");
+      else localStorage.removeItem("coinblast:terms-accepted");
+    } catch {
+      /* ignore */
+    }
+  };
 
   // Starting reserves of a fresh pool (Raydium's published defaults) for the
   // first-buy preview; loaded lazily because it comes from the SDK bundle.
@@ -241,6 +260,15 @@ export function CurveLaunchStep({
         </p>
       )}
 
+      <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-white/10 bg-white/[0.02] px-4 py-3 text-xs leading-relaxed text-zinc-400">
+        <input type="checkbox" className="mt-0.5 size-4 accent-[#00e57a]" checked={agreed} onChange={(e) => toggleAgree(e.target.checked)} disabled={busy} />
+        <span>
+          I agree to the{" "}
+          <a href="/terms" target="_blank" rel="noopener noreferrer" className="text-zinc-200 underline-offset-4 hover:underline">terms &amp; risk notice</a>
+          . I understand meme coins are extremely risky, most go to zero, transactions can&apos;t be reversed, and that I&apos;m responsible for the laws that apply to me.
+        </span>
+      </label>
+
       <div className="flex gap-3">
         <button type="button" onClick={() => !busy && onBack()} className="btn-secondary h-11 px-5 text-sm">
           ← Back
@@ -248,7 +276,7 @@ export function CurveLaunchStep({
         {wallet.connected ? (
           <button
             type="button"
-            disabled={busy || !logoFile}
+            disabled={busy || !logoFile || !agreed}
             onClick={launch}
             className="btn-primary h-11 flex-1 text-sm"
           >
