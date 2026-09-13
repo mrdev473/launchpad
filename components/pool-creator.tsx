@@ -47,7 +47,10 @@ export function PoolCreator() {
   const [mintInput, setMintInput] = useState(searchParams.get("mint") ?? "");
   const [decimals, setDecimals] = useState<number | null>(null);
   const [tokenBalance, setTokenBalance] = useState<string | null>(null);
-  const [solBalance, setSolBalance] = useState<number | null>(null);
+  const [solBalanceFetch, setSolBalance] = useState<{
+    owner: string;
+    sol: number;
+  } | null>(null);
   const [tokenAmount, setTokenAmount] = useState("");
   const [solAmount, setSolAmount] = useState("");
   const [phase, setPhase] = useState<Phase>({ step: "idle" });
@@ -59,6 +62,10 @@ export function PoolCreator() {
   useEffect(() => {
     const draft = loadDraft<PoolDraft>(DRAFT_KEY);
     if (draft) {
+      // localStorage does not exist during SSR, so the draft cannot be a
+      // useState initializer without a hydration mismatch; restoring it once
+      // after mount is the documented exception to this rule.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       if (draft.mint && !searchParams.get("mint")) setMintInput(draft.mint);
       if (draft.tokenAmount) setTokenAmount(draft.tokenAmount);
       if (draft.solAmount) setSolAmount(draft.solAmount);
@@ -99,11 +106,19 @@ export function PoolCreator() {
 
   const [rpcBlocked, setRpcBlocked] = useState(false);
 
-  // Mint decimals + balances.
-  useEffect(() => {
+  // Reset the mint-derived state during render when the mint changes
+  // (React's "adjusting state when a prop changes" pattern), so the effect
+  // below only does the async lookups.
+  const [seenMint, setSeenMint] = useState(mintInput);
+  if (seenMint !== mintInput) {
+    setSeenMint(mintInput);
     setDecimals(null);
     setTokenBalance(null);
     setRpcBlocked(false);
+  }
+
+  // Mint decimals + balances.
+  useEffect(() => {
     if (!mintValid || !publicKey) return;
     let cancelled = false;
     (async () => {
@@ -143,16 +158,18 @@ export function PoolCreator() {
     };
   }, [mintInput, mintValid, publicKey, connection]);
 
+  // Keyed by owner so a disconnect/switch derives null without a reset in
+  // the effect.
+  const owner = publicKey?.toBase58() ?? null;
   useEffect(() => {
-    if (!publicKey) {
-      setSolBalance(null);
-      return;
-    }
+    if (!publicKey || !owner) return;
     connection
       .getBalance(publicKey)
-      .then((b) => setSolBalance(b / LAMPORTS_PER_SOL))
+      .then((b) => setSolBalance({ owner, sol: b / LAMPORTS_PER_SOL }))
       .catch(() => {});
-  }, [publicKey, connection]);
+  }, [publicKey, owner, connection]);
+  const solBalance =
+    owner && solBalanceFetch?.owner === owner ? solBalanceFetch.sol : null;
 
   const tokenRaw =
     decimals !== null ? parseAmount(tokenAmount, decimals) : null;

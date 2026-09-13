@@ -34,7 +34,17 @@ export function MyCoins() {
   const { network } = useNetwork();
   const { publicKey } = useWallet();
   const [local, setLocal] = useState<MyToken[]>([]);
-  const [walletLaunches, setWalletLaunches] = useState<Launch[]>([]);
+  // Keyed by owner so a disconnect/switch derives an empty list without a
+  // reset in the effect (stale results for another wallet are ignored).
+  const [walletFetch, setWalletFetch] = useState<{
+    owner: string;
+    launches: Launch[];
+  } | null>(null);
+  const owner = publicKey?.toBase58() ?? null;
+  const walletLaunches = useMemo(
+    () => (owner && walletFetch?.owner === owner ? walletFetch.launches : []),
+    [owner, walletFetch]
+  );
   const [copied, setCopied] = useState<string | null>(null);
   const [brokenImages, setBrokenImages] = useState<string[]>([]);
 
@@ -48,15 +58,12 @@ export function MyCoins() {
   }, [network]);
 
   useEffect(() => {
-    if (!publicKey) {
-      setWalletLaunches([]);
-      return;
-    }
-    fetch(`/api/launches?creator=${publicKey.toBase58()}&network=${network}`)
+    if (!owner) return;
+    fetch(`/api/launches?creator=${owner}&network=${network}`)
       .then((r) => r.json())
-      .then((d) => setWalletLaunches(d.launches ?? []))
+      .then((d) => setWalletFetch({ owner, launches: d.launches ?? [] }))
       .catch(() => {});
-  }, [publicKey, network]);
+  }, [owner, network]);
 
   const coins = useMemo<OwnedCoin[]>(() => {
     const byMint = new Map<string, OwnedCoin>();

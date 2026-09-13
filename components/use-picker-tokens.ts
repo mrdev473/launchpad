@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useConnection, useWallet } from "@solana/wallet-adapter-react";
 import { PublicKey } from "@solana/web3.js";
 import { useNetwork } from "./solana-providers";
@@ -19,13 +19,21 @@ export function usePickerTokens(): PickerToken[] {
   const { connection } = useConnection();
   const { publicKey } = useWallet();
   const { network } = useNetwork();
-  const [tokens, setTokens] = useState<PickerToken[]>([]);
+  // Keyed by owner so a disconnect derives an empty list instead of the
+  // effect resetting state synchronously.
+  const [scan, setScan] = useState<{ owner: string; tokens: PickerToken[] } | null>(
+    null
+  );
+  const owner = publicKey?.toBase58() ?? null;
+  const setTokens = useCallback(
+    (tokens: PickerToken[]) => {
+      if (owner) setScan({ owner, tokens });
+    },
+    [owner]
+  );
 
   useEffect(() => {
-    if (!publicKey) {
-      setTokens([]);
-      return;
-    }
+    if (!publicKey) return;
     let cancelled = false;
     (async () => {
       let registry: PickerToken[] = [];
@@ -94,7 +102,9 @@ export function usePickerTokens(): PickerToken[] {
     return () => {
       cancelled = true;
     };
-  }, [publicKey, connection, network]);
+  }, [publicKey, connection, network, setTokens]);
 
-  return tokens;
+  return owner && scan?.owner === owner ? scan.tokens : EMPTY;
 }
+
+const EMPTY: PickerToken[] = [];
