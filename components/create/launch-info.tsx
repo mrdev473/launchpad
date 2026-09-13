@@ -47,7 +47,7 @@ const FAQS: [string, string][] = [
   ],
   [
     "How do people actually trade my coin?",
-    "A curve launch is tradable the second it goes live: buys and sells run against the bonding curve on Raydium and Jupiter, and your coin page on CoinBlast shows the chart, holders and a Swap button. At 85 SOL raised the liquidity moves into a locked Raydium pool automatically. Coins made with the classic mint tool need a pool first (Liquidity page).",
+    "A curve launch is tradable the second it goes live: buys and sells run against the bonding curve on Raydium and Jupiter, and your coin page on CoinBlast shows the chart, holders and a Swap button. At 85 SOL raised the liquidity moves into a locked Raydium pool automatically.",
   ],
 ];
 
