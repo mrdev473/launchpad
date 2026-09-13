@@ -14,7 +14,8 @@
     "db:migrate-blob": "dotenv -e .env.local -- tsx scripts/migrate-blob-to-postgres.ts",
     "launchlab:create-platform": "dotenv -e .env.local -- tsx scripts/launchlab/create-platform.ts",
     "launchlab:update-platform": "dotenv -e .env.local -- tsx scripts/launchlab/update-platform.ts",
-    "launchlab:show-platform": "dotenv -e .env.local -- tsx scripts/launchlab/show-platform.ts"
+    "launchlab:show-platform": "dotenv -e .env.local -- tsx scripts/launchlab/show-platform.ts",
+    "launchlab:capture-fixture": "dotenv -e .env.local -- tsx scripts/launchlab/capture-fixture.ts"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.1.0",

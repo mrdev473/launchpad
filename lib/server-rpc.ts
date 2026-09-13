@@ -11,7 +11,7 @@ import { rpcEndpoint, type Network } from "@/lib/network";
  * makes server calls pass the same allowlist. (Set RPC_MAINNET_SERVER /
  * RPC_DEVNET_SERVER to dedicated unrestricted keys to bypass this instead.)
  */
-const SITE_ORIGIN = "https://www.coinblast.fun";
+export const SITE_ORIGIN = "https://www.coinblast.fun";
 
 export function serverConnection(network: Network): Connection {
   const serverUrl =

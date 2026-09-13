@@ -1,0 +1,1384 @@
+{
+  "capturedAt": "2026-09-13T12:59:17.935Z",
+  "slot": 446708803,
+  "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+  "listRow": null,
+  "pool": {
+    "epoch": "1034",
+    "bump": 250,
+    "status": 0,
+    "mintDecimalsA": 6,
+    "mintDecimalsB": 9,
+    "migrateType": 1,
+    "supply": "100000000000000",
+    "totalSellA": "70000000000000",
+    "virtualA": "98000000000000",
+    "virtualB": "34000000000",
+    "realA": "18259390843028",
+    "realB": "7785484700",
+    "totalFundRaisingB": "85000000000",
+    "protocolFee": "335725117",
+    "platformFee": "0",
+    "migrateFee": "0",
+    "vestingSchedule": {
+      "totalLockedAmount": "10000000000000",
+      "cliffPeriod": "0",
+      "unlockPeriod": "31536000",
+      "startTime": "0",
+      "totalAllocatedShare": "0"
+    },
+    "configId": "6s1xP3hpbAfFoNtUNF8mfHsjr2Bd97JxFJRWLbL6aHuX",
+    "platformId": "4Bu96XjU84XjPDSpveTVf6LYGCkfW5FK7SNkREWcEfV4",
+    "mintA": "EQ9mKupWSS4AHUSRVvKPghezPGKhgDTj2VF5hXdhPray",
+    "mintB": "So11111111111111111111111111111111111111112",
+    "vaultA": "Ge6aHjgtuViFxy2wgJWzKWUGsy1rRAU2w7fvxjUGsC7J",
+    "vaultB": "8BJHdaKJH8QiXrA9RvSCaMfkZ9D7an6pi98G9SQkJ4Y5",
+    "creator": "FKJQ1nZntCHbvViDuJVvKVRpbJiAY4f4FScEZiGyTq5A",
+    "mintProgramFlag": 0,
+    "cpmmCreatorFeeOn": 0,
+    "platformVestingShare": "0"
+  },
+  "config": {
+    "epoch": "961",
+    "curveType": 0,
+    "index": 0,
+    "migrateFee": "0",
+    "tradeFeeRate": "2500",
+    "maxShareFeeRate": "10000",
+    "minSupplyA": "10000000",
+    "maxLockRate": "800000",
+    "minSellRateA": "200000",
+    "minMigrateRateA": "150000",
+    "minFundRaisingB": "24000000000",
+    "mintB": "So11111111111111111111111111111111111111112",
+    "protocolFeeOwner": "rayvTLcCMDs7P5tgpuoNA6ZYeLERegeCphdqLSgdKms",
+    "migrateFeeOwner": "rayHQtJKrtvqUs3HnhDW9RKubHRbu87eESKEYD5xosa",
+    "migrateToAmmWallet": "RAYzrepoBdjSFg7MZj2vy4XBSv2azKRXC72ztUMZMJB",
+    "migrateToCpmmWallet": "RAYpQbFNq9i3mu6cKpTKKRwwHFDeK5AuZz8xvxUrCgw"
+  },
+  "platform": {
+    "epoch": "835",
+    "platformClaimFeeWallet": "rayfqP1sEWfE1SJTSa5Z1szTW1hYpLWoBNwwPGRoJgV",
+    "platformLockNftWallet": "RaysvGD275FiXmL6AhWo3ZPhR9GnpMRsRLUvHYKaY4P",
+    "platformScale": "0",
+    "creatorScale": "100000",
+    "burnScale": "900000",
+    "feeRate": "7500",
+    "name": "Raydium",
+    "web": "https://raydium.io/",
+    "img": "https://img-v1.raydium.io/share/launch_icon.png",
+    "cpConfigId": "D4FPEruKEHrG5TenZ2mpDGEfu1iUvTiqBxvpU8HLBvC2",
+    "creatorFeeRate": "500",
+    "transferFeeExtensionAuth": "11111111111111111111111111111111",
+    "platformVestingWallet": "11111111111111111111111111111111",
+    "platformVestingScale": "0",
+    "platformCpCreator": "11111111111111111111111111111111",
+    "restrictGlobalConfig": 0,
+    "restrictCurveParam": 0,
+    "curveRuleManager": "11111111111111111111111111111111"
+  },
+  "trades": [
+    {
+      "txid": "3yLCv9W29YMEK4Bj6P7iD3MWKt9JcwB4wSgdULUKRCA2a7h9TRX7esRCsPSAbo1E8zk9Yaw6tLcyfYc7kSUJ95j1",
+      "owner": "BLiLW67iD8SqvvBpLMHFKNiJmsxMFh9zUTDSTU9NNm8P",
+      "blockTime": 1789301368,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "sell",
+      "amountA": 632804.356151,
+      "amountB": 0.330743538
+    },
+    {
+      "txid": "btaCx9boUSbDmsf5uwYVsUdg2ge2X72SzQXmdhZA7mEgMytWvqR49DnBpJxCCYNzQUrBxY1zEC8HEdEDoQFdJFR",
+      "owner": "BLiLW67iD8SqvvBpLMHFKNiJmsxMFh9zUTDSTU9NNm8P",
+      "blockTime": 1789300796,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 632804.356151,
+      "amountB": 0.3378001
+    },
+    {
+      "txid": "2UHVxeeipn4Jza6jMUG3BdpsmB28tcUpvf1US7ixYAkm8711vPkbgAuFV1mg5SQJkpMZGJrDACST3mCM3nJQ1mGZ",
+      "owner": "G9Xni3yCQeZEYMQMrAZG8WHRjL9b1xYREtEQdrLsi8KB",
+      "blockTime": 1789290393,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 15094.112356,
+      "amountB": 0.007992
+    },
+    {
+      "txid": "63HUpV1tEapPGmiJTLo43WFSpQ2CugomoFTCiTBagsUMexUDcEuW6XvmwBxdLp4zZqkiYvHyU3Tm8774ZhhiXrJ3",
+      "owner": "BEecvXTgk7asmEoNtqjc1q2PopV1Dw5ZreGkFHei5tm1",
+      "blockTime": 1789289194,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 762831.128486,
+      "amountB": 0.4
+    },
+    {
+      "txid": "56fcr7cMyRwCUkLn9HNvVYkwpb9r1qietqBqDrSTBv1fkzA5L4kTqoYYBRmD1aj1jFXHrjWgYs6bNyat4RYUQJiq",
+      "owner": "6KoEiCSCycmb6i21xqDtM5BxRyqjt9fZFJeocKfjCcag",
+      "blockTime": 1789289194,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 72447.023034,
+      "amountB": 0.037594771
+    },
+    {
+      "txid": "5s6Z9QzdjSgW9nrg1XZwbvZ9BY91jYL6GBrUu9WdwDc65GjwmSzdxi62bgwCqi97zmnmFzUXBk7ehZbqfUHZyXnT",
+      "owner": "2hLbjo1TPN198hpgB8qsmB142saci9DwR2J8HM5Wn6F5",
+      "blockTime": 1789288949,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 40147.28882,
+      "amountB": 0.02080445
+    },
+    {
+      "txid": "4GzArbpCXvWWM69UEAJpfo7Fk2rHcUzRUinJgVp7wYCwUU3i1E895K8DgDN8HaHewETM6m5KAuLTtaJhC1xoQ1pB",
+      "owner": "CagaCu66h9v4cva23yGTd5XSfEjaFqebM3SFyms57GpF",
+      "blockTime": 1789288761,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 94597.542985,
+      "amountB": 0.048938917
+    },
+    {
+      "txid": "4smRWsb4Li1X7WxC4cGXFs6M98yCsDHJafYXmeqB9w3uiKwLLr4r88dFsZbuLMnSnKQ9tUyPuEPt6ux5XX1yN7T6",
+      "owner": "5BRrGgC4JFAu6Akvhe84WW9dEiVoYQMfUSKZ4hQRQDNE",
+      "blockTime": 1789287418,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "sell",
+      "amountA": 146343.090976,
+      "amountB": 0.074174924
+    },
+    {
+      "txid": "29WsQJTyzDyZZWufwWYXf9jiZBBtDGQfGLDPR8gsHcgh1cZkg9twS13vBGnbh3Z4bQkMMBqQE45VPb22a1fL9bjG",
+      "owner": "ARu4n5mFdZogZAravu7CcizaojWnS6oqka37gdLT5SZn",
+      "blockTime": 1789279307,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "sell",
+      "amountA": 506121.380725,
+      "amountB": 0.258621136
+    },
+    {
+      "txid": "3URUsFLeZFjynYvCumV3mirBiZqVDFwTfRWPa5rQeFmCefxsJ9vdYkQ8pX9ygiUELdAGDg7NN8tmDnu9C8NMAh2Z",
+      "owner": "Ah417jfMiR5eQwUdRQMrEdMceitXfcdgLZSCffpB7GHQ",
+      "blockTime": 1789270766,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 381867.412669,
+      "amountB": 0.1996
+    },
+    {
+      "txid": "4kfSKyvTjMekTbyxVmFmECHvKjCV5z5sF2gQhUz51UwKvouA6M2x9mpur3E8py8eZFTyNvoFo6HWrqJzawgW1PMw",
+      "owner": "ARu4n5mFdZogZAravu7CcizaojWnS6oqka37gdLT5SZn",
+      "blockTime": 1789185564,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 3016260.556452,
+      "amountB": 1.5124
+    },
+    {
+      "txid": "fUA1GFk4e2pkSxPnrBUF6ShVXPPbJZFwGZKgEvXHitWyRGJJuTmR3WsQwyJvEvQMMspEkaR6v9BZCWYRDBKUWZZ",
+      "owner": "8Umkzj2dnpdhUZvp4W2aPnSbqWYfaZZEBYsfQgQZ4f4U",
+      "blockTime": 1789168862,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 547079.221931,
+      "amountB": 0.26268
+    },
+    {
+      "txid": "2bCAB191jWoHAPmoo2wN2uFb1LhHjucsj4PXLxFzk3Ak7VLH89Wn9R62MCN5gcPenV9ZvvnLJ1ZqCCugSmjjh6jr",
+      "owner": "6SzZukiSq6vXtzbiDdoZBCfq8PCxvpuBVu3w7nhbbk9b",
+      "blockTime": 1789166814,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 420945.884281,
+      "amountB": 0.1998
+    },
+    {
+      "txid": "38ha7Zrtg6NW5BoL5fkXL7d9Ew5vySJUKsXVNHtDFBv9cWvw61YdypG2LYGg9buTKiDcKLzTA4Ke2oDKAAiT2Nz7",
+      "owner": "ARu4n5mFdZogZAravu7CcizaojWnS6oqka37gdLT5SZn",
+      "blockTime": 1789164951,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 207083.815908,
+      "amountB": 0.097562101
+    },
+    {
+      "txid": "2N5RXPwjKBe2yz9PuMemxYUHrq1qJJSmC8wmh7CjUmoai9S1YFz7QUeXYWJkDneyVooujkf6ffQ4AGj82c5n13vi",
+      "owner": "HHyPFUvtbjTieD9MhwJmbLZNXBbFsjs2TBCkbGJC3osG",
+      "blockTime": 1789162616,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "sell",
+      "amountA": 2434747.714475,
+      "amountB": 1.153537883
+    },
+    {
+      "txid": "8kP9jpNzcvo88qAHpVvaPAsFXDFW6Vt2VAEkKgHXN4T13ZDgSJ5JsVRBTiDg3pkJZniEi8XuLAhFttRtfvRVE1w",
+      "owner": "GEHiEzXvZXS2mZGLGiSF8MgNdYZgm8CDLY7X1E5c3rYs",
+      "blockTime": 1789157946,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 99423.55792,
+      "amountB": 0.049475
+    },
+    {
+      "txid": "w4W6EpUCDcgDRLeHMZRCntB4wk5G3Mdoi9URfesASwDcDjmPwmMC6s1ZwCUCGVT6seQoaeijDzmKVmPBjQZoq6M",
+      "owner": "HSKFejVG8XZPofYDLdQCSj1B9qciuwJDJzoDuZRm1kjd",
+      "blockTime": 1789157131,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 2060301.307632,
+      "amountB": 0.999
+    },
+    {
+      "txid": "2vGwPMrH3H5GXwLYK3bCULbpCwfSTRv1HqV1SjmcUJEr5tXnpfL18EouJkNWfJqjde8jrPvk1BQRZPXrso34Jafp",
+      "owner": "6SzZukiSq6vXtzbiDdoZBCfq8PCxvpuBVu3w7nhbbk9b",
+      "blockTime": 1789063277,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "sell",
+      "amountA": 277849.718824,
+      "amountB": 0.12911361
+    },
+    {
+      "txid": "3kVNvYaSmufHiB3PH48Mb5q9Bd3cq6XGPhwa7U4g3xMu15uxPAmxeDDGBErSqfsNa6koKVhRdNABCWFvAfzZBFuV",
+      "owner": "3HAXdAeYUpCCBZnVQ3HD8xjzvTyxdX5vepWRue7uj53a",
+      "blockTime": 1788980067,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 2039522.088838,
+      "amountB": 0.948165628
+    },
+    {
+      "txid": "3rGpmrsETTcNf9HEh8ot9QmvrugzeeVPzdCZBEnhZ9r6UbUmojwkwvPgrfiXuXZ6NsgDjeU7jzBkPkAfq7Ao6d1m",
+      "owner": "ARu4n5mFdZogZAravu7CcizaojWnS6oqka37gdLT5SZn",
+      "blockTime": 1788964062,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "sell",
+      "amountA": 3012346.423288,
+      "amountB": 1.387221022
+    },
+    {
+      "txid": "4J86uBmnhDoisrwmGK6NmDqveED8gqpqcsGfFSL5pEk6tFtMLfcLmXw5pKNVq9FVs2ooKXPXxitPp8F1ALgxkHqe",
+      "owner": "JCiiaefyhjdsDZqKzFWsiGzuLosWrsxQ5XNWDxWp53Gg",
+      "blockTime": 1788960994,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "sell",
+      "amountA": 1226431.754633,
+      "amountB": 0.594019097
+    },
+    {
+      "txid": "3D89UoDhLQFPbQSyvfoob6nDHpQzh6EAUfjFE2HFgNEoRAGqQaqFq9E8ky84FERWeeDdKJGpDmNTVGSJ3ioDzqtS",
+      "owner": "6BdU9BqQ3Bpy8ddtrQbS3Y2oxQXvn1TMhxvvMM6xpafR",
+      "blockTime": 1788951117,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 601894.521604,
+      "amountB": 0.3
+    },
+    {
+      "txid": "5G7syUyjMzYTdRnDbpQAwQz57xGkdZkQ3H6oUUsY2zFFtqNFKcC2W2fqZG1KeF4QpNbwZXo72wTAqXXoanMawFwE",
+      "owner": "3LEM5L1hNjKtBUdpoCvgz7yGKCVbjVpQHAMkuDkk8yzS",
+      "blockTime": 1788951116,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "sell",
+      "amountA": 1806509.475303,
+      "amountB": 0.894763694
+    },
+    {
+      "txid": "3vwPUBcZaoqv1bMWogsr6iN4Q1jNW5zJD25SHx9hEfe9bJNbkDN3WapAAwK3sc1TeVuswHMoTw2iucJh8pFjeybK",
+      "owner": "AQnMrmL7JtyPAMpqhbaL2SJzaYRMQoB58oYHStCYLmVx",
+      "blockTime": 1788945126,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "sell",
+      "amountA": 2479042.826767,
+      "amountB": 1.28257132
+    },
+    {
+      "txid": "2f9cxeQLBSX5sw6weT7ExUVbJAG9Y9dTfVtdyZdd7gXFDPMDeyW2mhPwKuGMXZhKqyexECFaSNyQuEUf9da29sJo",
+      "owner": "6BdU9BqQ3Bpy8ddtrQbS3Y2oxQXvn1TMhxvvMM6xpafR",
+      "blockTime": 1788945126,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 388565.234445,
+      "amountB": 0.2
+    },
+    {
+      "txid": "5RCBWi9P3jyJLf8CnJozQCxii6zqPcFvNbG4z8DWDqMH2Y4m3qK8ZXUohwdZEZhxZZPkjLEgQrT4g86h5AEBn9bk",
+      "owner": "AfHt7LFgiXefU2CsmDu8rUgJ5xnEFQynezR1VYnU1EVB",
+      "blockTime": 1788941414,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "sell",
+      "amountA": 2405399.670014,
+      "amountB": 1.32424825
+    },
+    {
+      "txid": "3gUjkwxx3QfQwtWDLuMpTYA35VyiBD7S52EZceMbCPFEzGVZXtJbpLYDyugp49wVoL1qC4pFnpHx9uBfsDV9dE3R",
+      "owner": "B1sy4xUaG6cTBixGWhaA3yRjwwyL2SB1ZbdNgHtFuK8J",
+      "blockTime": 1788935102,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "sell",
+      "amountA": 2573084.87988,
+      "amountB": 1.512357055
+    },
+    {
+      "txid": "3B7upkALaVQZS8iH3DRWBANMeTWwdKbrWpdXyzaKpMZyBtppaEsDeN7YrHtHCrDqudxT8FFumzwhmC4rB7BnX6Y7",
+      "owner": "6BdU9BqQ3Bpy8ddtrQbS3Y2oxQXvn1TMhxvvMM6xpafR",
+      "blockTime": 1788867619,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 323329.215874,
+      "amountB": 0.2
+    },
+    {
+      "txid": "4KhuuEJaratVTJv1zbqbKd4gwQnxkHGmD3k2Sqe5pxstPpdMfoSkhUUfcrKyweF5BHc7Wcnfe3kxybf6uL9QtBeJ",
+      "owner": "E3TDfBgNNT4Yvoi9ek2xzNKoPXZhDLFCMuXgBRsBzKc1",
+      "blockTime": 1788867618,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "sell",
+      "amountA": 79510.650504,
+      "amountB": 0.047996107
+    },
+    {
+      "txid": "3cMq3v9zinTvYrg3BHRFsQWFLXbaZfokwdpSzfuDZxN59LNTamtWWdUbuLaDrKMKqNEsaG75D9S26SgjaLhGqs2R",
+      "owner": "ARu4n5mFdZogZAravu7CcizaojWnS6oqka37gdLT5SZn",
+      "blockTime": 1788831498,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "sell",
+      "amountA": 15714.938662,
+      "amountB": 0.009498455
+    },
+    {
+      "txid": "cz9cjvFdzYLJ6SEbrjorUNgiSt5f5Zt7zQYeCvtdYgDTingUo5BFcwfmCmuAUFd2HGzEgmb2ojLXjA8KMudQ7fw",
+      "owner": "ARu4n5mFdZogZAravu7CcizaojWnS6oqka37gdLT5SZn",
+      "blockTime": 1788830708,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "sell",
+      "amountA": 15699.464398,
+      "amountB": 0.00949314
+    },
+    {
+      "txid": "4jD8mQ5wn3KrSbEYEsmx2fHkLCYrvzoxQuXDjBpcrL41k4CJtZHtu5DHWk86YA26GF1EiRuqSNgxRW9tL983wXBT",
+      "owner": "E3TDfBgNNT4Yvoi9ek2xzNKoPXZhDLFCMuXgBRsBzKc1",
+      "blockTime": 1788811221,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 107904.142972,
+      "amountB": 0.066556386
+    },
+    {
+      "txid": "2HMuCWkQy1B2Dt69LxxYqrauqE4YMC4Dap2BJZuGEvX7j9bF32CgQEVYLb1gcHSxLcJdmqpgC55yGZkn2oqEkbjn",
+      "owner": "ARu4n5mFdZogZAravu7CcizaojWnS6oqka37gdLT5SZn",
+      "blockTime": 1788799832,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "sell",
+      "amountA": 102549.401604,
+      "amountB": 0.061927683
+    },
+    {
+      "txid": "3SQGNSuiq5sqfQ6o6spZAroo58RimZJSxFnrecuQFTrS1hEVCGdcYe7xga5yVNr4izb7KZywMb3pr4n68U96GHNc",
+      "owner": "F8CuWhFU6ozJWPT4q3Wy97YoXMzTxNpH4rh6ENUyKQb7",
+      "blockTime": 1788781012,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 222722.205605,
+      "amountB": 0.137144491
+    },
+    {
+      "txid": "5AwjY72Y9oW76uTqYrpxk6T892CQfQLuT2v8bS9nrjomkoogPLgkahdEnW79jDCob5aJtkoHQRFt1wPRrR3KRHUE",
+      "owner": "E3TDfBgNNT4Yvoi9ek2xzNKoPXZhDLFCMuXgBRsBzKc1",
+      "blockTime": 1788779474,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 107934.988622,
+      "amountB": 0.066166265
+    },
+    {
+      "txid": "53BFnkTJRo7551wzWWZgurYrb3WPBEkwnwKgnXXw8XPRggWXzhXbNdgw4LkcnEVTaRhPVGJN8KDp2yVGiNN3Xgps",
+      "owner": "DrzoWt4SVAyD3EcHZ4hDUcRJP11Yoqk6qZ4Lrp8HduGc",
+      "blockTime": 1788752506,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "sell",
+      "amountA": 1946149.205873,
+      "amountB": 1.197836089
+    },
+    {
+      "txid": "bKdrsS1rKf3kyN64EbNhmfQfymzt6du8pwV1f2B99qEi8cNbbtm9edLBNHjK9c9Eg4VEbAo56q1qwsG5f8Di29H",
+      "owner": "8VJpsfbJpxvcPbKFLyFMQkp7PxoYmtHTjr6jkuvNmHQ5",
+      "blockTime": 1788743830,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "sell",
+      "amountA": 142864.476828,
+      "amountB": 0.090480127
+    },
+    {
+      "txid": "2YXsptDrc7AZk5JjjDprxTpCiejKx1gxWAhSixyNbyggzFnts3wQ8j4mnQ55iQUBzZymx7VP2W8mMYS4GHrtXhFz",
+      "owner": "8VJpsfbJpxvcPbKFLyFMQkp7PxoYmtHTjr6jkuvNmHQ5",
+      "blockTime": 1788741566,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 142864.476828,
+      "amountB": 0.092410562
+    },
+    {
+      "txid": "2BRKU3STAwvkxcKH7CKuPojjvx2n3cEg4iddyr3U4UKHCN19WYWZ75yo6ivkyu2LiLoS2ZJ8xgcKYR5YoYpgnijf",
+      "owner": "ARu4n5mFdZogZAravu7CcizaojWnS6oqka37gdLT5SZn",
+      "blockTime": 1788737778,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "sell",
+      "amountA": 1428275.984579,
+      "amountB": 0.920991837
+    },
+    {
+      "txid": "2yT1Hgn3vDK6PVxJzMJT3DCXfv1K28vfDos3DMqyFVCqwvNssWtFVzx3SBjBhkbecKPEPh5AHe5Sk5asz95tcQcv",
+      "owner": "6SzZukiSq6vXtzbiDdoZBCfq8PCxvpuBVu3w7nhbbk9b",
+      "blockTime": 1788737650,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "sell",
+      "amountA": 598647.816896,
+      "amountB": 0.397171179
+    },
+    {
+      "txid": "5MecyW1mCSVL4ZMorvK6tBEDggDqJgAhJ4SZyDt41tDihZ4ZcsWmrxWeow8wKBPUaq4E57r33Lm1mHkjyuM3fAAc",
+      "owner": "5BRrGgC4JFAu6Akvhe84WW9dEiVoYQMfUSKZ4hQRQDNE",
+      "blockTime": 1788707246,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 146343.090976,
+      "amountB": 0.0998
+    },
+    {
+      "txid": "XWtaC5jLqZ931QkjHGSoaYihsPrXt89JYM5TzsDdXAEiVt9uedZhx7RYjLEiYsSFxYwbSooB7JH7Zdejbzo3pck",
+      "owner": "6rmsR3Jy8kiJt3HEDxBTNvJz3JLgfYks5Uk8yJVWMD2Q",
+      "blockTime": 1788705946,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 522894.398246,
+      "amountB": 0.353225
+    },
+    {
+      "txid": "5hadjCo3uecse2BA8fjrFMMQT3zc1r65JyyBeRZZp1sK3w66sRKSdPq5hSsXJhq5pEk2PhRHHfZPVxpomrJoRP2q",
+      "owner": "59EEUjTEpQ3UWkKbQ3GpnSRLZaRAVfReuAAhNMTSK3UJ",
+      "blockTime": 1788700104,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 447981.510831,
+      "amountB": 0.2985
+    },
+    {
+      "txid": "5dEk45PDz5uejixHXWUXsoXSKkirz6rBneS1j71yJ5m2shYuSgeArD7UutMXV3wZsmKFUDBDn9vRFm1F9WgSkVAc",
+      "owner": "DGDbBX5zHgVatS1jBTyDHxfcsHs3Z4rqVpK23N1VsUgN",
+      "blockTime": 1788700021,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 301814.272608,
+      "amountB": 0.199
+    },
+    {
+      "txid": "5J9b3mq3fe75Yusn3cgQtc8cgr2XFTnEbmcTtuddCHe3K4vGw7njLdWivurPBzgB7XMz67AYH46KAZn2ZX6uhte",
+      "owner": "DGDbBX5zHgVatS1jBTyDHxfcsHs3Z4rqVpK23N1VsUgN",
+      "blockTime": 1788699978,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 365566.535238,
+      "amountB": 0.2388
+    },
+    {
+      "txid": "5Lw7ZRxEJWeqhQU7LpSUf7my46ywbpGdhPcwCQE5xEq1m18AvBVUCPd65KdtraL7nh3gVfuwADGsuP2gEYM2XQZ9",
+      "owner": "F8CuWhFU6ozJWPT4q3Wy97YoXMzTxNpH4rh6ENUyKQb7",
+      "blockTime": 1788699756,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 299275.896885,
+      "amountB": 0.193698582
+    },
+    {
+      "txid": "3RnqjThtpuhzVrQa6sXbWZkCE8uSRs3GuB8KHqWFrMcUMsmQwNRQBBYYK8EeeELHCLRCGfkB38DTJisYgjjN63LW",
+      "owner": "ARu4n5mFdZogZAravu7CcizaojWnS6oqka37gdLT5SZn",
+      "blockTime": 1788698967,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "sell",
+      "amountA": 506121.380725,
+      "amountB": 0.321655346
+    },
+    {
+      "txid": "3AhmceALmjgo4BfPqgpVDmU2HasM6Anf9gUfYEM8pQUBHDHhbb9SAMKxXtmTYF8wSxeUgkhbZD8w3NaHqzzx317A",
+      "owner": "ARu4n5mFdZogZAravu7CcizaojWnS6oqka37gdLT5SZn",
+      "blockTime": 1788679837,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 1428275.984579,
+      "amountB": 0.9154
+    },
+    {
+      "txid": "4KJxrQUQChrdAuQKS7eYLFnWwXEk9vjB21UVvNC4zf1uH9DtQajeqpjs5LtxYuPjUEouePjiLfr5PLyh9aK3Tu9q",
+      "owner": "E8ghNVfkNSLCzgLggXrfcBwfNiWMaMCZ9nVprCTG5zoN",
+      "blockTime": 1788624991,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "sell",
+      "amountA": 4360031.049492,
+      "amountB": 2.852542394
+    },
+    {
+      "txid": "rmypoRbgCHQPc6dXAfwMLuLQ9fMXWAeBgDXBQJjjwGnsfMAUqfC2ucCiG6fiLSHsqFL4ddZiyrXaPPgpjro8QKU",
+      "owner": "9vSU7n3XH3JnoFpXzvjkxAq4r7b6FzvV6jNNjCSMx99V",
+      "blockTime": 1788624936,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "sell",
+      "amountA": 2751404.569366,
+      "amountB": 1.993794344
+    },
+    {
+      "txid": "2nr3wFMpCmCNejnJpXjMULCY8KfDR1tkzPT3F25j692pt4k88cLPnEwXuEDihu8JC9nBRpo4dxnYLs3MnWBv2WVZ",
+      "owner": "7gE2ECXzGRTM6JpsoNiXLKA6ZpikcCQRSPUkwTpwzYPX",
+      "blockTime": 1788624914,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "sell",
+      "amountA": 613177.75058,
+      "amountB": 0.467169181
+    },
+    {
+      "txid": "PTmv1XJT3qbafc4vndPbArTeEuZDuyPV3MkitSuaz1WZkLn9B3gKKYutRyfqtgCf7Q5iMKpUKbJ1jb4mMyfFZNu",
+      "owner": "6BdU9BqQ3Bpy8ddtrQbS3Y2oxQXvn1TMhxvvMM6xpafR",
+      "blockTime": 1788624374,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "sell",
+      "amountA": 1521624.838685,
+      "amountB": 1.197995355
+    },
+    {
+      "txid": "Xab6gP8u8vBuM3WRVMYj6xuKRsTCuvrJ9scA9yNnAdLvF3G9MzmfYEo3PiEfofDjLqSiCucjZNimz6amu6kSfTS",
+      "owner": "7gE2ECXzGRTM6JpsoNiXLKA6ZpikcCQRSPUkwTpwzYPX",
+      "blockTime": 1788618633,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 613177.75058,
+      "amountB": 0.5
+    },
+    {
+      "txid": "4kz4tGMSkVk4Bi4tC5WNHjqSZ62dP6dvzuSY1Rohi585kjris3cLdUkrArTQ6Cg42qmiAFqCYSiUoA1mS13JDYXn",
+      "owner": "5BRrGgC4JFAu6Akvhe84WW9dEiVoYQMfUSKZ4hQRQDNE",
+      "blockTime": 1788614202,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "sell",
+      "amountA": 79371.890329,
+      "amountB": 0.062845206
+    },
+    {
+      "txid": "5QwBuuSyKhC8yfhraT9DNDFm2kJKyG6WzZhrxqUA3pV7jNdRbuFE7Q93SdaHdvT5wXsfxFz7nseAGFoXX5QP9pVF",
+      "owner": "2UpvtcftceRJ9M1H2Lx5GhQ6GwLuJV3PnwZe6sxBkMY2",
+      "blockTime": 1788605922,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "sell",
+      "amountA": 2582505.228158,
+      "amountB": 2.13270139
+    },
+    {
+      "txid": "5Ls4EX7YwC9mHvk3qQ4pibZupkH5BLDjQU32jdDWgmLyoEoBXqFq4SkMLXv4NmBmXFuagP2WkPBgNwsM5pZx8NDP",
+      "owner": "2UpvtcftceRJ9M1H2Lx5GhQ6GwLuJV3PnwZe6sxBkMY2",
+      "blockTime": 1788605342,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 2582505.228158,
+      "amountB": 2.178203518
+    },
+    {
+      "txid": "eP3Xt244CuCMuhTUUqw1LKpVt3LnksfTCUPFQyJdyy8r3KoEurAZhjo19ERbodsaaeXQH3nudL8B3GYZ8fWDA3W",
+      "owner": "ADSu2nTwfD6QZzvfk3r78YZFaKDGsZMNDjHpBGMdn9Y2",
+      "blockTime": 1788604137,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 1226431.754633,
+      "amountB": 0.974472931
+    },
+    {
+      "txid": "124odDWPW4Aa6Spw5EUT1J983Xg8DtqjhqfLwZtLoeChGZFvtRETfrdrb5ea96Fix5tvAotee3wyWgqP8ZgDAVqn",
+      "owner": "8L5eL4kHZxJUGJDcMJ6JtJR8cZVme7vmKmRoQEAnPmUQ",
+      "blockTime": 1788602056,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 1001158.40653,
+      "amountB": 0.76892
+    },
+    {
+      "txid": "3sTtdRJVeCLsXuVG5UBbchAAXc7h57xoKS9sbhtKKZk9dp8hiAGnFAj1CVNmq5Zmh4G8VhSF3xh5RPM92sEi9hLd",
+      "owner": "SUgxyZw1vthPEw69HySYzp2hHVb2nZ7yndXk4BsxxqU",
+      "blockTime": 1788590419,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 411.882942,
+      "amountB": 0.00031159
+    },
+    {
+      "txid": "4NS9DWdePK5J8RuQUU7UCnR8ch7uunvePiUetJb8EzQFwH1F8NWvrU2WapSHZjfm4QWHzsbLtFFgev2dKStAEcFw",
+      "owner": "GzsARoVa1Uf5pzragDob7hUdG31XYkPdMCbJCpSDgCVj",
+      "blockTime": 1788586711,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "sell",
+      "amountA": 132082.299429,
+      "amountB": 0.098026487
+    },
+    {
+      "txid": "5guDEjoFXaunw333MvYn51FmozYJcGZ4STZvjirBfNpiJXULL8X6yE15XiccuEQ87dAGe6wNsBPtWfmVbSz2fK3h",
+      "owner": "GzsARoVa1Uf5pzragDob7hUdG31XYkPdMCbJCpSDgCVj",
+      "blockTime": 1788585704,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 130604.562653,
+      "amountB": 0.099
+    },
+    {
+      "txid": "46yuQRTGCKzB9pkmKeZawtyUMHb1dURbq3VhTZU4N8i6ZZzbU47WDS9i94WoGUhRHjDiiNC1qK52DzECviGFJPrk",
+      "owner": "GEHiEzXvZXS2mZGLGiSF8MgNdYZgm8CDLY7X1E5c3rYs",
+      "blockTime": 1788585163,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "sell",
+      "amountA": 15726.647938,
+      "amountB": 0.011651879
+    },
+    {
+      "txid": "7Xn6D9uH7xFD6NPh7oguSVeWho6j4VYH8zaYL8TRtCtJt49paPeocJtySP2pWH6hdbnayJpDUkfaXQrJ7P7nHxj",
+      "owner": "9vSU7n3XH3JnoFpXzvjkxAq4r7b6FzvV6jNNjCSMx99V",
+      "blockTime": 1788582720,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 2751404.569366,
+      "amountB": 2
+    },
+    {
+      "txid": "UGB59zbuhJgQzkvNa4h4rArFmz7YibktDZMhtzCXTyPJj5r8FD9xdG9Pqew6kWrpJA2VcuFcjK1WgzVsJFUBxTk",
+      "owner": "ARu4n5mFdZogZAravu7CcizaojWnS6oqka37gdLT5SZn",
+      "blockTime": 1788575724,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 1012242.76145,
+      "amountB": 0.6965
+    },
+    {
+      "txid": "4ZyY2NTc7ZRxgLPzVzcw3Xi7KrPEbWYSVmWYQ3UmsifdpDRavmHeXGyBuHVoDwmp99S6n5kuAXELVSpKzE8HGQUy",
+      "owner": "AuqA9ioG5VkSscM1K7hvJDTYJvjKnMGgES431rLXFwcc",
+      "blockTime": 1788575683,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "sell",
+      "amountA": 1307999.53164,
+      "amountB": 0.884970902
+    },
+    {
+      "txid": "2WD51HVBP1Y71Doc4LnVvnxBayHJNAvrw46Ygsd7vWoWqe54Jr265D5MwvYYghWUUNKJq6xh3aPFukqRwyEdwubt",
+      "owner": "E8ghNVfkNSLCzgLggXrfcBwfNiWMaMCZ9nVprCTG5zoN",
+      "blockTime": 1788575202,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 3358872.642962,
+      "amountB": 2.2554
+    },
+    {
+      "txid": "58uAFjD7eDAUgfjBTrCV8i93SwjdGhWab8M6nvPbuwZMq6MUXyxG6XnPK2JyFxbM6tdjux91926V9cTFvPZXq23F",
+      "owner": "6SzZukiSq6vXtzbiDdoZBCfq8PCxvpuBVu3w7nhbbk9b",
+      "blockTime": 1788559643,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 494761.903667,
+      "amountB": 0.314685
+    },
+    {
+      "txid": "2XhZHyLtNXPk78uD9e1K7NnMWrYUKMRUkbkvvDyvPAnWbRJttDHKsE3xzGU2s9jH6EvsMvwVfzmwsSnJVhGQDM3J",
+      "owner": "2dEMV9PsJGgWNDvqzc4oLzjUV57LNiqdcYzFGphnjDfu",
+      "blockTime": 1788542619,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 136456.059685,
+      "amountB": 0.086041624
+    },
+    {
+      "txid": "5L8tq9E2w5H8GrH7UYpsbca28emYytYRY7X3KZ21mHwpraQkcym6V4c4M6CKfTNsuj7JLRut9eiyKrFq4DdEJ2sV",
+      "owner": "5BRrGgC4JFAu6Akvhe84WW9dEiVoYQMfUSKZ4hQRQDNE",
+      "blockTime": 1788532783,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 79371.890329,
+      "amountB": 0.0499
+    },
+    {
+      "txid": "35vex6ZnbMzad6hsYyEp9Kpod7upDhf7HPJ5dVcohNQPa6kwUXhZH2mjBK2m7ov3xjZfDvjM4KakP1gh5nEyrMCr",
+      "owner": "5BRrGgC4JFAu6Akvhe84WW9dEiVoYQMfUSKZ4hQRQDNE",
+      "blockTime": 1788529757,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "sell",
+      "amountA": 79371.89033,
+      "amountB": 0.0488576
+    },
+    {
+      "txid": "A7hLsfWYia4e1bVc1qoAbVdGUNpKqJ6N43SpjWz4Cxqd4dV7sWNpAe3A7bRoYCLnXxMTZ5MhPxTJP4DdQJqkYt9",
+      "owner": "5BRrGgC4JFAu6Akvhe84WW9dEiVoYQMfUSKZ4hQRQDNE",
+      "blockTime": 1788529302,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 79371.89033,
+      "amountB": 0.0499
+    },
+    {
+      "txid": "QMzMbzFZ249oDDdEtcFNFCg4xotRdqBtF3jAgdvVYgpdwZctFSzm5G54duqw432hoCgBA82eWAxzBqS2hy3WcXa",
+      "owner": "HnSbnc91D5b6V2yQnnaeDka4yEsUtM8mZQBd5urgt8By",
+      "blockTime": 1788528791,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "sell",
+      "amountA": 154965.56403,
+      "amountB": 0.095488192
+    },
+    {
+      "txid": "2UB41oXpn6Ggf58EfR42yXzuSKa9E5BAwVRv9N47Se3JY2yrsULiMGNfJDKSLhvG79fve6C94JnRuUh49UVBnzmd",
+      "owner": "HnSbnc91D5b6V2yQnnaeDka4yEsUtM8mZQBd5urgt8By",
+      "blockTime": 1788526629,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 154965.56403,
+      "amountB": 0.097525477
+    },
+    {
+      "txid": "3Zomg6yxFRtQJqnJtUPC6GHuX9E7pNJz1vzkhoiyMNyrkJoVLxxNLc3THD4dMR4qoag1FYtsAGWVnZ3yondL6qeq",
+      "owner": "C4au6eCywn6UUqhgjSh3aqyXVfcG3m15HJupcmFMWYYr",
+      "blockTime": 1788526128,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "sell",
+      "amountA": 76689.51027,
+      "amountB": 0.047204722
+    },
+    {
+      "txid": "3ova1PPkNJqwwyUguYYYGtnK77KsYXSog79TdNsb9zPG5ndoL7br9D6WEyejq2dZvPi1jFHLW6J6goV3hABWEjSU",
+      "owner": "GEHiEzXvZXS2mZGLGiSF8MgNdYZgm8CDLY7X1E5c3rYs",
+      "blockTime": 1788525481,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 15726.647938,
+      "amountB": 0.009895
+    },
+    {
+      "txid": "ZBgvXCXCENBNC7DyoGFKZtNrBz7G1fnA2okgcMnGubFdfAreAvfgRssYJTEhA7FM7T8ydMTneHyyhqS37GU6MJC",
+      "owner": "C4au6eCywn6UUqhgjSh3aqyXVfcG3m15HJupcmFMWYYr",
+      "blockTime": 1788525387,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 76689.51027,
+      "amountB": 0.048191145
+    },
+    {
+      "txid": "2Qctvg2Gx9WNPgTyZtx5xBLyDCzeQfb9bbKkHC5vnmNPtXZPGovg7wMNxbLWe6BJx3krSGbQFcRsYugbQT3aVBz2",
+      "owner": "6SzZukiSq6vXtzbiDdoZBCfq8PCxvpuBVu3w7nhbbk9b",
+      "blockTime": 1788524782,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 71684.714604,
+      "amountB": 0.044955
+    },
+    {
+      "txid": "2K9gr9pfTjuAAhnvgre3QouYGCw96gvpGxdWgovErvfnCc1D4BKKXESRTfDkXkVupUNXF37vaM3eBg3k2LQ3WvZ8",
+      "owner": "HwAdYHNS8i1FBB9mTjBUdn3mi7pB7dq4XpEtTWDtC2tM",
+      "blockTime": 1788524639,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "sell",
+      "amountA": 571221.908558,
+      "amountB": 0.359117037
+    },
+    {
+      "txid": "25qYrRk7f2Gh14TW1wuAMUcz8QFL2S5eM2wqyu3N3aRFoMALRDqwrBD9PYjSgjeVpMnZMEXZwAcr6UskkrctMFmi",
+      "owner": "B2NZFRAtBHtmxHPLWQqhFHgZg79tN1RVHqyjkvdr1ZYt",
+      "blockTime": 1788524639,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "sell",
+      "amountA": 609163.914375,
+      "amountB": 0.376804436
+    },
+    {
+      "txid": "5zh2UDAB6CMZt1p4F3egPmnBLacypRMmwu1aT1xf2CYSB4wm2HAyjWiiT6uBaDKbkomJ7WS3dPZWzH7iJSpiPt4H",
+      "owner": "6SzZukiSq6vXtzbiDdoZBCfq8PCxvpuBVu3w7nhbbk9b",
+      "blockTime": 1788524579,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 310050.917449,
+      "amountB": 0.1998
+    },
+    {
+      "txid": "3FbRi93s8jpjrkj6333g29WcY3t8aZ6wwCKaAV1ZBX76Nvn4rzfjN9QpU6PhZy5PQUPvTGdvmBeKpWYbYys1j6m9",
+      "owner": "HwAdYHNS8i1FBB9mTjBUdn3mi7pB7dq4XpEtTWDtC2tM",
+      "blockTime": 1788524092,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 571221.908558,
+      "amountB": 0.357642
+    },
+    {
+      "txid": "2PpBicYWAamuijhSZatcdpvDHKiDup8atHxrNSwxkm7dkHKZDuRapninTxUN9KnUJGxFPTnSk4dVG1W8yCf9bk3v",
+      "owner": "B2NZFRAtBHtmxHPLWQqhFHgZg79tN1RVHqyjkvdr1ZYt",
+      "blockTime": 1788524092,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 609163.914375,
+      "amountB": 0.387612
+    },
+    {
+      "txid": "2EArG7DjYBHUw6gfuYUYxxc7EpFdWKqcpdDFtxi9jm5xTUjch54VMNbqNa99DAibDqXJFW88Ajq6C2Lzt6d9Jw9s",
+      "owner": "AuqA9ioG5VkSscM1K7hvJDTYJvjKnMGgES431rLXFwcc",
+      "blockTime": 1788524091,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 1307999.53164,
+      "amountB": 0.7984
+    },
+    {
+      "txid": "4oi6gWtYiLfU4T3tNcRm2tW4NnbGqeiZe3RH6wZpcbVmWDE9psRV1hXVbdXACJbsz975iWTC6F7cZrqruYrBQpbR",
+      "owner": "6TYDxGmVxkBPBmEfnmLXx6jVff9LknsjRHqdTjVyZmG8",
+      "blockTime": 1788502761,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "sell",
+      "amountA": 744969.750707,
+      "amountB": 0.441849696
+    },
+    {
+      "txid": "49sg6wR3sbkMyMMX19ovuN9TqMek2DgeommQ1zkPXCfGJwjv5nM65x8DxJ8Zr9uEuLNDfGHiTqd86pULYZhuVgid",
+      "owner": "6TYDxGmVxkBPBmEfnmLXx6jVff9LknsjRHqdTjVyZmG8",
+      "blockTime": 1788502748,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "sell",
+      "amountA": 744969.750706,
+      "amountB": 0.450813733
+    },
+    {
+      "txid": "4Q9SAnHxrJqZ2nyjxhNBeSkydMBLKGVffvx1dsnATR1cBmhcKRGeHyoyZ7WwmRWYoCZXiphvTTYNvcgvWyPjCYPW",
+      "owner": "6qwBus7zcU5quYEDGV9AUf2msQEKESEemxaRZwt36wRj",
+      "blockTime": 1788482703,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "sell",
+      "amountA": 159505.693513,
+      "amountB": 0.097715201
+    },
+    {
+      "txid": "2rMBY2PhDFjyJkEAZgL4M8cy5fqjc26j1dVLKewRj9F6gnd2hcYE7vVeA3VKgYTfUhejdZdRkka4EbXgY5oi8aLm",
+      "owner": "6qwBus7zcU5quYEDGV9AUf2msQEKESEemxaRZwt36wRj",
+      "blockTime": 1788481761,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 159505.693513,
+      "amountB": 0.0998
+    },
+    {
+      "txid": "3ST3TD4YHjE2og4bFqDVxuCfgY6GFFGTfphWHsTsAufs31LK1W56s19pChxLmmPiEhjh9KG6u471AY39sAFyEuPz",
+      "owner": "9kDJAMX7gQxuK3sxpvYr9YKRByizKqcJ6cXUeTGCK35e",
+      "blockTime": 1788481736,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "sell",
+      "amountA": 113899.543699,
+      "amountB": 0.0697329
+    },
+    {
+      "txid": "3g5cVaN71UpCAubRsJ6n3WCL2VJhJ6ALSoRzsTBRQQqoisG7Ji1aYd9LKMECmmyJimL4ZfH5wK4skq5Pv9cyzynq",
+      "owner": "AuqA9ioG5VkSscM1K7hvJDTYJvjKnMGgES431rLXFwcc",
+      "blockTime": 1788481721,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "sell",
+      "amountA": 633892.550698,
+      "amountB": 0.392081308
+    },
+    {
+      "txid": "24SLUQ5TVQNhoWNjG2sip7QLKY77V5nskNL87BZU1tB82C5kESWYHV6APBNGTmXLuhhzNiAETJSkQVJj8tTgmJDX",
+      "owner": "9kDJAMX7gQxuK3sxpvYr9YKRByizKqcJ6cXUeTGCK35e",
+      "blockTime": 1788481711,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 113899.543699,
+      "amountB": 0.072467221
+    },
+    {
+      "txid": "YvUgy4eZaQZ1w7EmApwgSgsdF9FhvPtz8jhd2BTwbBUMaRCPo9XM6Nw24U227VXqvLzXkg7HoM6u8VybPQD43xw",
+      "owner": "AuqA9ioG5VkSscM1K7hvJDTYJvjKnMGgES431rLXFwcc",
+      "blockTime": 1788481670,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 633892.550698,
+      "amountB": 0.3992
+    },
+    {
+      "txid": "3iraP3521xYFXyHDuLusruLFMuZgRbgLZWEySRw4h71HuDxh6yQsMYCqZHXgHVfY787j7XCpdFGpLmkQtvtrLjsY",
+      "owner": "3PuJUSPEsVvDcxSS9nbs66SUzYBrNmezZnrqGdcCPyZw",
+      "blockTime": 1788477682,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "sell",
+      "amountA": 2994558.464815,
+      "amountB": 1.908332128
+    },
+    {
+      "txid": "4sAky7d8oMfN42Ct3U9eGZLDqmYW7ASEsiWUdb4HUua6QTj83LHpE79D1w18253yp9QJ2LZQWAELhvyjCNY5vmQ2",
+      "owner": "ARu4n5mFdZogZAravu7CcizaojWnS6oqka37gdLT5SZn",
+      "blockTime": 1788455282,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 1192990.753133,
+      "amountB": 0.796
+    },
+    {
+      "txid": "2AH5wbWhCin7Ek74TKn8jSb49H1YNiR7oY3pR41hrUYn17gvWDsY6jzafwbsfQR7vxFcCHZGzVDfLR2NN2wS9hmf",
+      "owner": "ARu4n5mFdZogZAravu7CcizaojWnS6oqka37gdLT5SZn",
+      "blockTime": 1788455247,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 1819355.670155,
+      "amountB": 1.16415
+    },
+    {
+      "txid": "5UFCxLXbxSxA5BzcdY2pAMR4HgGbqe8xvseVwv3S2XBaDzBJRJBjDuoAgL5ESKmChf4My99U2sXTCMFvuHTadgMP",
+      "owner": "5UCRSFhVa2PhvdpxyRtoRcQTXuzjgYjB8Khr6YJEtoJH",
+      "blockTime": 1788454125,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 80212.902985,
+      "amountB": 0.05
+    },
+    {
+      "txid": "2LxSNhrwTicVbhsRcNQhvsxSi7nkB87jBpHSnWXqxG7CseDJ9wsmMDJizmyakCySZpSMA6tk1RPwH83jSGiqZht2",
+      "owner": "6BdU9BqQ3Bpy8ddtrQbS3Y2oxQXvn1TMhxvvMM6xpafR",
+      "blockTime": 1788452045,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 1521624.838685,
+      "amountB": 0.92825
+    },
+    {
+      "txid": "5ySb6MhzTTiWh2GZV7hYYSQqLRbpweEiJFfyt1svp84Frw6drNn4EAHpz6pNYdnEX8Q78h7xBzBhpdPM14zUsPgt",
+      "owner": "AfHt7LFgiXefU2CsmDu8rUgJ5xnEFQynezR1VYnU1EVB",
+      "blockTime": 1788451970,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 2405399.670014,
+      "amountB": 1.393
+    },
+    {
+      "txid": "3HiRVc9fCzBhUoyAW5tv4AWkqGVckqvGvxKvSUcoErDs7GQJsNGLdGzPRHnNLvsahTdP1qrVZHwBEw3FtbkKKkvn",
+      "owner": "6BdU9BqQ3Bpy8ddtrQbS3Y2oxQXvn1TMhxvvMM6xpafR",
+      "blockTime": 1788451914,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "sell",
+      "amountA": 1089455.766237,
+      "amountB": 0.607095643
+    },
+    {
+      "txid": "3k5Lx9aPSkqs8y1M9Xa8acsG4oUi7H5SJDryNe3stzSJsu5PDBK8913V5La8unsqD8MWEJWb3JSyYiqyMKoUi7g4",
+      "owner": "B1sy4xUaG6cTBixGWhaA3yRjwwyL2SB1ZbdNgHtFuK8J",
+      "blockTime": 1788451399,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 2573084.87988,
+      "amountB": 1.436915031
+    },
+    {
+      "txid": "4CXTokoDAXXaTDTw4MWirsWa1ViczCe7ahYDJvVUmzPs2D3yVETiqN9jRhAYPMP6VEHqZpTqdEysSRDNUznTpBpb",
+      "owner": "ARu4n5mFdZogZAravu7CcizaojWnS6oqka37gdLT5SZn",
+      "blockTime": 1788451331,
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "side": "buy",
+      "amountA": 1806509.475303,
+      "amountB": 0.954117226
+    }
+  ],
+  "klines": [
+    {
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "t": 1789301340,
+      "o": 5.324346694115683e-7,
+      "c": 5.240176259218675e-7,
+      "h": 5.240176259218675e-7,
+      "l": 5.240176259218675e-7
+    },
+    {
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "t": 1789300740,
+      "o": 5.240176259093269e-7,
+      "c": 5.324346694115683e-7,
+      "h": 5.324346694115683e-7,
+      "l": 5.324346694115683e-7
+    },
+    {
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "t": 1789290360,
+      "o": 5.238192994665322e-7,
+      "c": 5.240176259093269e-7,
+      "h": 5.240176259093269e-7,
+      "l": 5.240176259093269e-7
+    },
+    {
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "t": 1789289160,
+      "o": 5.130174103985364e-7,
+      "c": 5.238192994665322e-7,
+      "h": 5.238192994665322e-7,
+      "l": 5.139410065581556e-7
+    },
+    {
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "t": 1789288920,
+      "o": 5.125066614879854e-7,
+      "c": 5.130174103985364e-7,
+      "h": 5.130174103985364e-7,
+      "l": 5.130174103985364e-7
+    },
+    {
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "t": 1789288740,
+      "o": 5.113062148219881e-7,
+      "c": 5.125066614879854e-7,
+      "h": 5.125066614879854e-7,
+      "l": 5.125066614879854e-7
+    },
+    {
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "t": 1789287360,
+      "o": 5.131651041809665e-7,
+      "c": 5.113062148219881e-7,
+      "h": 5.113062148219881e-7,
+      "l": 5.113062148219881e-7
+    },
+    {
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "t": 1789279260,
+      "o": 5.196727609627453e-7,
+      "c": 5.131651041809665e-7,
+      "h": 5.131651041809665e-7,
+      "l": 5.131651041809665e-7
+    },
+    {
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "t": 1789270740,
+      "o": 5.147513806028865e-7,
+      "c": 5.196727609627453e-7,
+      "h": 5.196727609627453e-7,
+      "l": 5.196727609627453e-7
+    },
+    {
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "t": 1789185540,
+      "o": 4.782221686798391e-7,
+      "c": 5.147513806028865e-7,
+      "h": 5.147513806028865e-7,
+      "l": 5.147513806028865e-7
+    },
+    {
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "t": 1789168860,
+      "o": 4.720146374270938e-7,
+      "c": 4.782221686798391e-7,
+      "h": 4.782221686798391e-7,
+      "l": 4.782221686798391e-7
+    },
+    {
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "t": 1789166760,
+      "o": 4.6732020983519275e-7,
+      "c": 4.720146374270938e-7,
+      "h": 4.720146374270938e-7,
+      "l": 4.720146374270938e-7
+    },
+    {
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "t": 1789164900,
+      "o": 4.6503645145964283e-7,
+      "c": 4.6732020983519275e-7,
+      "h": 4.6732020983519275e-7,
+      "l": 4.6732020983519275e-7
+    },
+    {
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "t": 1789162560,
+      "o": 4.929889639480438e-7,
+      "c": 4.6503645145964283e-7,
+      "h": 4.6503645145964283e-7,
+      "l": 4.6503645145964283e-7
+    },
+    {
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "t": 1789157940,
+      "o": 4.917987218042825e-7,
+      "c": 4.929889639480438e-7,
+      "h": 4.929889639480438e-7,
+      "l": 4.929889639480438e-7
+    },
+    {
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "t": 1789157100,
+      "o": 4.680731198743348e-7,
+      "c": 4.917987218042825e-7,
+      "h": 4.917987218042825e-7,
+      "l": 4.917987218042825e-7
+    },
+    {
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "t": 1789063260,
+      "o": 4.7117130562057157e-7,
+      "c": 4.680731198743348e-7,
+      "h": 4.680731198743348e-7,
+      "l": 4.680731198743348e-7
+    },
+    {
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "t": 1788980040,
+      "o": 4.491220224667964e-7,
+      "c": 4.7117130562057157e-7,
+      "h": 4.7117130562057157e-7,
+      "l": 4.7117130562057157e-7
+    },
+    {
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "t": 1788964020,
+      "o": 4.822647793499734e-7,
+      "c": 4.491220224667964e-7,
+      "h": 4.491220224667964e-7,
+      "l": 4.491220224667964e-7
+    },
+    {
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "t": 1788960960,
+      "o": 4.968175175090473e-7,
+      "c": 4.822647793499734e-7,
+      "h": 4.822647793499734e-7,
+      "l": 4.822647793499734e-7
+    },
+    {
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "t": 1788951060,
+      "o": 5.117621931736278e-7,
+      "c": 4.968175175090473e-7,
+      "h": 4.968175175090473e-7,
+      "l": 4.895943814631894e-7
+    },
+    {
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "t": 1788945120,
+      "o": 5.393465258829546e-7,
+      "c": 5.117621931736278e-7,
+      "h": 5.117621931736278e-7,
+      "l": 5.117621931736278e-7
+    },
+    {
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "t": 1788941400,
+      "o": 5.739378137463123e-7,
+      "c": 5.393465258829546e-7,
+      "h": 5.393465258829546e-7,
+      "l": 5.393465258829546e-7
+    },
+    {
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "t": 1788935100,
+      "o": 6.147577492885735e-7,
+      "c": 5.739378137463123e-7,
+      "h": 5.739378137463123e-7,
+      "l": 5.739378137463123e-7
+    },
+    {
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "t": 1788867600,
+      "o": 6.10705958688644e-7,
+      "c": 6.147577492885735e-7,
+      "h": 6.147577492885735e-7,
+      "l": 6.093933047651262e-7
+    },
+    {
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "t": 1788831480,
+      "o": 6.109659010246722e-7,
+      "c": 6.10705958688644e-7,
+      "h": 6.10705958688644e-7,
+      "l": 6.10705958688644e-7
+    },
+    {
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "t": 1788830700,
+      "o": 6.112257531531162e-7,
+      "c": 6.109659010246722e-7,
+      "h": 6.109659010246722e-7,
+      "l": 6.109659010246722e-7
+    },
+    {
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "t": 1788811200,
+      "o": 6.094431000430985e-7,
+      "c": 6.112257531531162e-7,
+      "h": 6.112257531531162e-7,
+      "l": 6.112257531531162e-7
+    },
+    {
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "t": 1788799800,
+      "o": 6.111371046806858e-7,
+      "c": 6.094431000430985e-7,
+      "h": 6.094431000430985e-7,
+      "l": 6.094431000430985e-7
+    },
+    {
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "t": 1788780960,
+      "o": 6.074669237332708e-7,
+      "c": 6.111371046806858e-7,
+      "h": 6.111371046806858e-7,
+      "l": 6.111371046806858e-7
+    },
+    {
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "t": 1788779460,
+      "o": 6.057001736730033e-7,
+      "c": 6.074669237332708e-7,
+      "h": 6.074669237332708e-7,
+      "l": 6.074669237332708e-7
+    },
+    {
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "t": 1788752460,
+      "o": 6.387828172113357e-7,
+      "c": 6.057001736730033e-7,
+      "h": 6.057001736730033e-7,
+      "l": 6.057001736730033e-7
+    },
+    {
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "t": 1788743820,
+      "o": 6.413174887967745e-7,
+      "c": 6.387828172113357e-7,
+      "h": 6.387828172113357e-7,
+      "l": 6.387828172113357e-7
+    },
+    {
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "t": 1788741540,
+      "o": 6.387828171974898e-7,
+      "c": 6.413174887967745e-7,
+      "h": 6.413174887967745e-7,
+      "l": 6.413174887967745e-7
+    },
+    {
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "t": 1788737760,
+      "o": 6.648175464039731e-7,
+      "c": 6.387828171974898e-7,
+      "h": 6.387828171974898e-7,
+      "l": 6.387828171974898e-7
+    },
+    {
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "t": 1788737640,
+      "o": 6.76205314281609e-7,
+      "c": 6.648175464039731e-7,
+      "h": 6.648175464039731e-7,
+      "l": 6.648175464039731e-7
+    },
+    {
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "t": 1788707220,
+      "o": 6.733946360349332e-7,
+      "c": 6.76205314281609e-7,
+      "h": 6.76205314281609e-7,
+      "l": 6.76205314281609e-7
+    },
+    {
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "t": 1788705900,
+      "o": 6.634937438876673e-7,
+      "c": 6.733946360349332e-7,
+      "h": 6.733946360349332e-7,
+      "l": 6.733946360349332e-7
+    },
+    {
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "t": 1788700080,
+      "o": 6.551839584382218e-7,
+      "c": 6.634937438876673e-7,
+      "h": 6.634937438876673e-7,
+      "l": 6.634937438876673e-7
+    },
+    {
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "t": 1788700020,
+      "o": 6.496731934174376e-7,
+      "c": 6.551839584382218e-7,
+      "h": 6.551839584382218e-7,
+      "l": 6.551839584382218e-7
+    },
+    {
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "t": 1788699960,
+      "o": 6.430909964869531e-7,
+      "c": 6.496731934174376e-7,
+      "h": 6.496731934174376e-7,
+      "l": 6.496731934174376e-7
+    },
+    {
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "t": 1788699720,
+      "o": 6.377765759211675e-7,
+      "c": 6.430909964869531e-7,
+      "h": 6.430909964869531e-7,
+      "l": 6.430909964869531e-7
+    },
+    {
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "t": 1788698940,
+      "o": 6.468029910170176e-7,
+      "c": 6.377765759211675e-7,
+      "h": 6.377765759211675e-7,
+      "l": 6.377765759211675e-7
+    },
+    {
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "t": 1788679800,
+      "o": 6.218091749752987e-7,
+      "c": 6.468029910170176e-7,
+      "h": 6.468029910170176e-7,
+      "l": 6.468029910170176e-7
+    },
+    {
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "t": 1788624960,
+      "o": 7.030663760757708e-7,
+      "c": 6.218091749752987e-7,
+      "h": 6.218091749752987e-7,
+      "l": 6.218091749752987e-7
+    },
+    {
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "t": 1788624900,
+      "o": 7.771773091226656e-7,
+      "c": 7.030663760757708e-7,
+      "h": 7.62823188141329e-7,
+      "l": 7.030663760757708e-7
+    },
+    {
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "t": 1788624360,
+      "o": 8.145980792581201e-7,
+      "c": 7.771773091226656e-7,
+      "h": 7.771773091226656e-7,
+      "l": 7.771773091226656e-7
+    },
+    {
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "t": 1788618600,
+      "o": 7.99199950313837e-7,
+      "c": 8.145980792581201e-7,
+      "h": 8.145980792581201e-7,
+      "l": 8.145980792581201e-7
+    },
+    {
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "t": 1788614160,
+      "o": 8.011684201150117e-7,
+      "c": 7.99199950313837e-7,
+      "h": 7.99199950313837e-7,
+      "l": 7.99199950313837e-7
+    },
+    {
+      "poolId": "BSLhSdyXRfpkyKZQfprvoe8Wrq2Hd6qJGThnytYRjva4",
+      "t": 1788605880,
+      "o": 8.011684201150117e-7,
+      "c": 8.011684201150117e-7,
+      "h": 8.011684201150117e-7,
+      "l": 8.011684201150117e-7
+    }
+  ]
+}
