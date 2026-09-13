@@ -37,8 +37,12 @@ mainnet deployment you want:
   pins logos & metadata permanently to IPFS, which is the production-grade
   choice for token metadata. Optional `PINATA_GATEWAY` for a dedicated
   gateway domain. Falls back to Vercel Blob, then local disk.
-- `BLOB_READ_WRITE_TOKEN` — fallback storage, created automatically when you
-  add a **Blob store** to the Vercel project (Storage tab).
+- `DATABASE_URL` / `DATABASE_URL_UNPOOLED` — Postgres (Neon via the Vercel
+  Marketplace, `vercel integration add neon`). Holds the launch registry, AI
+  credits and bug reports. Required. Locally: `vercel env pull .env.local`.
+- `BLOB_READ_WRITE_TOKEN` — fallback upload storage, created automatically
+  when you add a **Blob store** to the Vercel project (Storage tab). Also
+  still holds the best-effort visitor stats.
 - `NEXT_PUBLIC_FEE_WALLET` + `NEXT_PUBLIC_FEE_SOL` — set these to charge a
   service fee (e.g. `0.05`) inside the creation transaction. Empty = free.
 
@@ -74,6 +78,25 @@ against a local validator with the CPMM program cloned from devnet:
 > returns 403 to browser requests. The site does not work on mainnet without
 > your own `NEXT_PUBLIC_RPC_MAINNET` endpoint (free key at helius.dev).
 
+## Database
+
+Schema lives in `lib/db/schema.ts` (Drizzle). Change it, then:
+
+```bash
+npm run db:generate   # writes a new SQL migration into drizzle/
+npm run db:migrate    # applies pending migrations (uses the unpooled URL)
+```
+
+`scripts/migrate-blob-to-postgres.ts` (`npm run db:migrate-blob`) copied the
+pre-September-2026 Blob JSON documents into Postgres; it is idempotent and only
+needed once.
+
+## Tests
+
+```bash
+npm test   # Vitest, tests/**
+```
+
 ## Deploy
 
 ```bash
@@ -89,9 +112,11 @@ set the env vars above.
 - `lib/token.ts` — builds the single creation transaction (Token-2022 +
   metadata extension). Includes handling for the 355-byte Multisig-length
   padding edge case in rent calculation.
-- `app/api/upload/route.ts` — logo/metadata uploads: Vercel Blob when
-  configured, local-disk fallback otherwise (served by
-  `app/uploads/[name]/route.ts`).
+- `app/api/upload/route.ts` — logo/metadata uploads: Pinata, then Vercel
+  Blob, then local disk (served by `app/uploads/[name]/route.ts`).
+- `lib/db/` — Postgres client (node-postgres pool, lazily created so builds
+  never need a database) and Drizzle schema. `lib/launches.ts`,
+  `lib/credits.ts` and `lib/reports.ts` are the data-access modules.
 - `components/token-creator.tsx` — form, live preview, creation flow, success
   screen.
 - Liquidity pools are deliberately out of scope; the success screen links to
