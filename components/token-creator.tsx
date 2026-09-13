@@ -82,6 +82,10 @@ export function TokenCreator() {
   useEffect(() => {
     const draft = loadDraft<CreateDraft>(CREATE_DRAFT_KEY);
     if (draft) {
+      // localStorage does not exist during SSR, so the draft cannot be a
+      // useState initializer without a hydration mismatch; restoring it once
+      // after mount is the documented exception to this rule.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setForm({ ...INITIAL_FORM, ...draft.form });
       setShowSocials(Boolean(draft.showSocials));
       if (draft.logo?.dataUrl) {

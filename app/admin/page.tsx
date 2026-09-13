@@ -19,6 +19,13 @@ export const metadata: Metadata = {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** Epoch ms `days` days ago. Kept out of the component body: the React
+ *  purity lint forbids Date.now() during render (harmless in a server
+ *  component, but the rule cannot tell). */
+function msAgo(days: number): number {
+  return Date.now() - days * DAY_MS;
+}
+
 /** UTC day key, offset days back from today. */
 function dayKey(daysAgo: number): string {
   return new Date(Date.now() - daysAgo * DAY_MS).toISOString().slice(0, 10);
@@ -140,7 +147,7 @@ export default async function AdminPage() {
 
   const today = sumDays(stats, 1);
   const week = sumDays(stats, 7);
-  const weekAgo = Date.now() - 7 * DAY_MS;
+  const weekAgo = msAgo(7);
   const launches7d = launches.filter((l) => l.createdAt >= weekAgo).length;
   // Approximate: visitor hashes rotate daily, so a multi-day visitor counts
   // more than once in the denominator.

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import type { Launch } from "@/lib/launches";
 import { LaunchList } from "./launch-list";
 
@@ -16,8 +17,9 @@ export function LaunchDirectory() {
   const [total, setTotal] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const loadPage = useCallback((offset: number) => {
-    setLoading(true);
+  // State is only set from the fetch callbacks, so this is safe to call
+  // from the mount effect; the "Loading…" placeholder covers the first page.
+  const fetchPage = useCallback((offset: number) => {
     return fetch(`/api/launches?scope=all&limit=${PAGE_SIZE}&offset=${offset}`)
       .then((r) => r.json())
       .then((d) => {
@@ -28,13 +30,21 @@ export function LaunchDirectory() {
           return [...prev, ...page.filter((l) => !seen.has(l.mint))];
         });
       })
-      .catch(() => {})
-      .finally(() => setLoading(false));
+      .catch(() => {});
   }, []);
 
+  /** "Load more" (event handler): shows the spinner while fetching. */
+  const loadPage = useCallback(
+    (offset: number) => {
+      setLoading(true);
+      return fetchPage(offset).finally(() => setLoading(false));
+    },
+    [fetchPage]
+  );
+
   useEffect(() => {
-    loadPage(0);
-  }, [loadPage]);
+    fetchPage(0);
+  }, [fetchPage]);
 
   if (total === null) {
     return (
@@ -51,9 +61,9 @@ export function LaunchDirectory() {
           No coins have been launched yet. Yours could be the first on this
           list.
         </p>
-        <a href="/#create" className="btn-primary mt-6 h-11 px-7 text-sm">
+        <Link href="/#create" className="btn-primary mt-6 h-11 px-7 text-sm">
           Blast your coin
-        </a>
+        </Link>
       </div>
     );
   }

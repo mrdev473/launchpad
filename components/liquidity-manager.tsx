@@ -56,16 +56,23 @@ export function LiquidityManager() {
 
   const selectedLaunch = launches.find((l) => l.mint === mintInput.trim());
 
-  // Find the pool + the wallet's LP position whenever the mint changes.
-  useEffect(() => {
+  // One key per (mint, wallet) pair to look up. When it changes, reset the
+  // dependent state during render (React's "adjusting state when a prop
+  // changes" pattern) so the effect below only does the async work.
+  const lookupKey =
+    mintValid && publicKey ? `${mintInput.trim()}:${publicKey.toBase58()}` : null;
+  const [seenKey, setSeenKey] = useState(lookupKey);
+  if (seenKey !== lookupKey) {
+    setSeenKey(lookupKey);
     setPosition(null);
     setPhase({ step: "idle" });
-    if (!mintValid || !publicKey) {
-      setLookup("idle");
-      return;
-    }
+    setLookup(lookupKey ? "loading" : "idle");
+  }
+
+  // Find the pool + the wallet's LP position whenever the key changes.
+  useEffect(() => {
+    if (!lookupKey || !publicKey) return;
     let cancelled = false;
-    setLookup("loading");
     (async () => {
       try {
         const pos = await findPoolPosition({
@@ -84,7 +91,7 @@ export function LiquidityManager() {
     return () => {
       cancelled = true;
     };
-  }, [mintInput, mintValid, publicKey, connection, network]);
+  }, [lookupKey, mintInput, publicKey, connection, network]);
 
   const hasStake = position !== null && position.lpBalance > 0n;
 
