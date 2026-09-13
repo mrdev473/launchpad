@@ -49,4 +49,4 @@ scripts/.devnet-test-keypair.json
 skills-lock.json
 
 # Server-side keypairs (never commit)
-.keys/
+keys/

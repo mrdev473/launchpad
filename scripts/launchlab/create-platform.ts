@@ -25,6 +25,7 @@ import {
   programId,
   resolveCpConfigId,
   short,
+  signSendConfirm,
   simulateOrThrow,
 } from "./sdk";
 import { formatPlatform, readPlatform } from "./show-platform";
@@ -83,7 +84,7 @@ async function main() {
     );
   }
 
-  const { transaction, extInfo, execute } = await raydium.launchpad.createPlatformConfig({
+  const { transaction, extInfo } = await raydium.launchpad.createPlatformConfig({
     programId: program,
     platformAdmin: admin.publicKey,
     platformClaimFeeWallet: claimFeeWallet,
@@ -113,7 +114,7 @@ async function main() {
     return;
   }
 
-  const { txId } = await execute({ sendAndConfirm: true });
+  const txId = await signSendConfirm(connection, transaction, admin);
   console.log(`\n✅ created in ${txId}`);
   const created = await readPlatform(connection, platformId);
   if (!created) throw new Error("account not found after confirmation");
