@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.1.0",
-    "@raydium-io/raydium-sdk-v2": "^0.2.60-alpha",
+    "@raydium-io/raydium-sdk-v2": "^0.2.69-alpha",
     "@solana/spl-token": "^0.4.15",
     "@solana/spl-token-metadata": "^0.1.6",
     "@solana/wallet-adapter-base": "^0.9.27",
