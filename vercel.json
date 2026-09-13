@@ -1,6 +1,7 @@
 {
   "crons": [
     { "path": "/api/jobs/rollups", "schedule": "* * * * *" },
-    { "path": "/api/jobs/claim-fees", "schedule": "*/15 * * * *" }
+    { "path": "/api/jobs/claim-fees", "schedule": "*/15 * * * *" },
+    { "path": "/api/jobs/creator-payouts", "schedule": "0 */6 * * *" }
   ]
 }

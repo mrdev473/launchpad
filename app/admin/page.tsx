@@ -250,7 +250,8 @@ export default async function AdminPage() {
               <Tile label="Claimed, lifetime" value={revenue.claimedSol.lifetime.toFixed(4)} sub={`≈ $${revenue.claimedUsdLifetime.toFixed(2)} at claim time`} />
               <Tile label="Swept to treasury" value={revenue.sweptSolLifetime.toFixed(4)} sub="lifetime" />
               <Tile label="Unclaimed in vault" value={vaults ? vaults.platformVaultSol.toFixed(4) : "—"} sub="claimed every 15 min" />
-              <Tile label="Owed to creators" value={vaults ? vaults.launcherCreatorVaultSol.toFixed(4) : "—"} sub="creator fees in the launcher's vault" />
+              <Tile label="Owed to creators" value={vaults ? vaults.launcherCreatorVaultSol.toFixed(4) : "—"} sub="in the creator vault, paid every 6h" />
+              <Tile label="Paid to creators" value={revenue.creatorPaidSol.toFixed(4)} sub="lifetime" accent={revenue.creatorPaidSol > 0} />
               <Tile label="Curve coins" value={curveCount} sub={`${launches.length} coins total`} />
             </div>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -264,6 +265,21 @@ export default async function AdminPage() {
                       <li key={c.signature} className="flex justify-between gap-2">
                         <a className="font-mono text-zinc-400 hover:text-accent" href={explorerUrl(`tx/${c.signature}`, "mainnet-beta")} target="_blank" rel="noopener noreferrer">{c.signature.slice(0, 10)}… · {c.source}</a>
                         <span className="font-mono text-zinc-200">{c.amountSol.toFixed(4)} SOL <span className="text-zinc-600">{timeAgo(c.at)}</span></span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              <div>
+                <p className="mb-1.5 font-mono text-[10px] uppercase tracking-[0.15em] text-zinc-500">Creator payouts</p>
+                {revenue.creatorPayouts.length === 0 ? (
+                  <p className="text-xs text-zinc-600">None yet.</p>
+                ) : (
+                  <ul className="space-y-1 text-xs">
+                    {revenue.creatorPayouts.map((p, i) => (
+                      <li key={`${p.signature}-${i}`} className="flex justify-between gap-2">
+                        <a className="font-mono text-zinc-400 hover:text-accent" href={explorerUrl(`tx/${p.signature}`, "mainnet-beta")} target="_blank" rel="noopener noreferrer">{p.creator.slice(0, 6)}… · {p.mint.slice(0, 6)}…</a>
+                        <span className="font-mono text-zinc-200">{p.amountSol.toFixed(4)} SOL <span className="text-zinc-600">{timeAgo(p.at)}</span></span>
                       </li>
                     ))}
                   </ul>
