@@ -14,7 +14,7 @@ export function HotRow({ coins }: { coins: FeedToken[] }) {
     );
   }
   return (
-    <div className="-mx-5 flex gap-2.5 overflow-x-auto px-5 pb-1 sm:-mx-7 sm:px-7 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <div className="-mx-5 -mt-2 flex gap-2.5 overflow-x-auto px-5 pb-1 pt-2 sm:-mx-7 sm:px-7 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {coins.map((t, i) => {
         const change = t.priceChange24hPct;
         const graduated = t.status === "graduated";
