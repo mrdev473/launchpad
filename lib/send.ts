@@ -1,9 +1,12 @@
 /**
  * Sign a transaction in the user's wallet and get it on-chain, the way
- * Phantom wants it: simulate first (a failing tx must never reach the wallet
- * or Phantom shows its malicious-dApp warning), the wallet signs BEFORE any
- * extra keypair (e.g. a new mint), then broadcast and confirm by polling.
- * Shared by the curve launch/trade flows and the existing pool flow.
+ * Phantom wants it (docs/phantom-signing.md):
+ *   1. simulate first with sigVerify off — a failing tx must never reach the
+ *      wallet or Phantom shows its malicious-dApp warning;
+ *   2. ONE signer → the wallet signs AND broadcasts (signAndSendTransaction);
+ *   3. extra signers (e.g. a new mint keypair) → the wallet signs FIRST via
+ *      signTransaction, the keypairs sign after, then we broadcast;
+ *   4. confirm by polling.
  */
 
 import {
@@ -79,18 +82,16 @@ export async function sendWithWallet(p: SendParams): Promise<string> {
 
   let signature: string;
   const extra = p.extraSigners ?? [];
-  if (p.wallet.signTransaction) {
-    // Wallet first, extra keypairs after (Phantom's multi-signer guidance).
+  if (extra.length && p.wallet.signTransaction) {
+    // Multi-signer: wallet first, extra keypairs after, then we broadcast.
     const signed = await p.wallet.signTransaction(p.transaction);
-    if (extra.length) {
-      if (signed instanceof VersionedTransaction) signed.sign(extra);
-      else signed.partialSign(...extra);
-    }
-    signature = await p.connection.sendRawTransaction(signed.serialize(), {
-      skipPreflight: true, // already simulated
-      maxRetries: 3,
-    });
+    if (signed instanceof VersionedTransaction) signed.sign(extra);
+    else signed.partialSign(...extra);
+    signature = await p.connection.sendRawTransaction(signed.serialize());
   } else {
+    // Single signer (or a wallet without signTransaction): the wallet signs
+    // and broadcasts itself — dApp-side broadcasting of wallet-signed txs is
+    // one of Phantom's malicious-dApp signals.
     signature = await p.wallet.sendTransaction(p.transaction, p.connection, {
       signers: extra,
     });

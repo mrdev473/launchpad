@@ -48,8 +48,11 @@ async function main() {
 
   let createSig = "";
   for (let i = 0; i < transactions.length; i++) {
-    const tx = transactions[i] as VersionedTransaction;
-    if (extraSigners[i].length) tx.sign(extraSigners[i]);
+    const tx = transactions[i];
+    if (extraSigners[i].length) {
+      if (tx instanceof VersionedTransaction) tx.sign(extraSigners[i]);
+      else tx.partialSign(...extraSigners[i]);
+    }
     const sig = await signSendConfirm(connection, tx, admin);
     console.log(`tx ${i + 1}/${transactions.length} confirmed: ${sig}`);
     if (i === 0) createSig = sig;

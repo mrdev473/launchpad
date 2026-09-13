@@ -8,6 +8,7 @@ import {
   Connection,
   Keypair,
   PublicKey,
+  Transaction,
   VersionedTransaction,
 } from "@solana/web3.js";
 import BN from "bn.js";
@@ -131,6 +132,9 @@ export class LaunchLabProvider implements CurveProvider {
     const configId = await this.configId();
     const firstBuy = p.firstBuyQuote > 0n;
 
+    // Two signers (wallet + mint keypair): Phantom only simulates this
+    // reliably as a LEGACY transaction signed by the wallet first, with the
+    // fee payer and a fresh blockhash already set (docs/phantom-signing.md).
     const { transactions, extInfo } = await raydium.launchpad.createLaunchpad({
       programId: this.programId,
       platformId: this.platformId,
@@ -148,10 +152,16 @@ export class LaunchLabProvider implements CurveProvider {
       buyAmount: new BN(firstBuy ? p.firstBuyQuote.toString() : "0"),
       createOnly: !firstBuy,
       slippage: new BN(p.slippageBps),
-      txVersion: TxVersion.V0,
+      txVersion: TxVersion.LEGACY,
       extraSigners: [mintKeypair],
     });
-    const txs = transactions.map(asVersioned);
+    const { blockhash } = await p.connection.getLatestBlockhash("confirmed");
+    const txs = transactions.map((tx) => {
+      if (!(tx instanceof Transaction)) throw new Error("expected a legacy transaction");
+      tx.feePayer = p.owner;
+      tx.recentBlockhash = blockhash;
+      return tx;
+    });
     return {
       transactions: txs,
       // The mint keypair must co-sign the creation (first) transaction only.
