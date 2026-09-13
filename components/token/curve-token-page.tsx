@@ -6,6 +6,7 @@ import {
   getCandles,
   getHolders,
   getTokenState,
+  getTrades,
   jupiterSwapUrl,
   raydiumLaunchpadUrl,
   raydiumSwapUrl,
@@ -18,14 +19,16 @@ import { CoinLogo } from "@/components/coin-logo";
 import { HoldersTable } from "./holders-table";
 import { LiveStats } from "./live-stats";
 import { PriceChart } from "./price-chart";
+import { RecentTrades } from "./recent-trades";
 
 /** StonkFun-style token page: stats, chart, holders, swap on Jupiter. */
 export async function CurveTokenPage({ launch }: { launch: Launch }) {
   const poolId = launch.poolId!;
-  const [state, candles, vol] = await Promise.all([
+  const [state, candles, vol, trades] = await Promise.all([
     getTokenState(launch.network, poolId),
     getCandles(poolId, "1m").catch(() => []),
     get24hVolumeSol(poolId).catch(() => ({ volumeSol: 0, trades: 0 })),
+    getTrades(poolId, 30).catch(() => []),
   ]);
   const holders = state
     ? await getHolders(launch.network, launch.mint, state.vaultA, state.supply, launch.decimals ?? 6).catch(() => [])
@@ -95,6 +98,7 @@ export async function CurveTokenPage({ launch }: { launch: Launch }) {
         <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
           <div className="grid gap-4">
             <PriceChart mint={launch.mint} solUsd={state?.solUsd ?? 0} supply={state?.supply ?? 1e9} initial={candles} />
+            <RecentTrades mint={launch.mint} symbol={launch.symbol} creator={launch.creator} network={launch.network} initial={trades} />
             <HoldersTable holders={holders} creator={launch.creator} priceUsd={state?.priceUsd ?? 0} symbol={launch.symbol} network={launch.network} />
           </div>
 
