@@ -47,3 +47,6 @@ scripts/.devnet-test-keypair.json
 .agents/
 .claude/skills/neon*
 skills-lock.json
+
+# Server-side keypairs (never commit)
+.keys/

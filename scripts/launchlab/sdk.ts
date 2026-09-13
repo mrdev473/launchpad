@@ -19,6 +19,7 @@ import {
 } from "@solana/web3.js";
 import type { Network } from "../../lib/network";
 import { LAUNCHLAB_PROGRAM_ID } from "../../lib/launchlab/config";
+import { SITE_ORIGIN } from "../../lib/server-rpc";
 
 export interface ScriptArgs {
   network: Network;
@@ -88,7 +89,11 @@ export function programId(network: Network): PublicKey {
 export async function initSdk(network: Network, owner: Keypair) {
   guardNetwork(network);
   const { Raydium, DEV_API_URLS } = await import("@raydium-io/raydium-sdk-v2");
-  const connection = new Connection(rpcUrl(network), "confirmed");
+  // Helius keys are origin-restricted to the site; see lib/server-rpc.ts.
+  const connection = new Connection(rpcUrl(network), {
+    commitment: "confirmed",
+    httpHeaders: { Origin: SITE_ORIGIN },
+  });
   const raydium = await Raydium.load({
     connection,
     owner,
