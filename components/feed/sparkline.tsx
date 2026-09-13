@@ -1,11 +1,11 @@
 /** Tiny inline SVG sparkline; green when the last point ≥ first. */
 export function Sparkline({ points, width = 96, height = 28, className = "" }: { points: number[]; width?: number; height?: number; className?: string }) {
-  if (points.length < 2) {
-    return <svg width={width} height={height} className={className} aria-hidden><line x1="0" y1={height / 2} x2={width} y2={height / 2} stroke="rgba(255,255,255,0.12)" strokeDasharray="3 3" /></svg>;
-  }
+  // No line at all when there is nothing to show: a flat dashed line reads as broken.
+  if (points.length < 2) return null;
   const min = Math.min(...points);
   const max = Math.max(...points);
-  const span = max - min || 1;
+  if (max === min) return null;
+  const span = max - min;
   const up = points[points.length - 1] >= points[0];
   const color = up ? "#00d18c" : "#ff5f56";
   const d = points

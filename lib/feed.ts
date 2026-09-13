@@ -56,7 +56,7 @@ export async function platformTotals(): Promise<{ coins: number; graduated: numb
         vol: sql<number>`coalesce(sum(${schema.tokens.volume24hUsd}), 0)`,
       })
       .from(schema.tokens)
-      .where(eq(schema.tokens.kind, "curve")),
+      .where(and(eq(schema.tokens.kind, "curve"), eq(schema.tokens.flagged, false))),
     db.select({ lamports: sql<string>`coalesce(sum(${schema.feeClaims.amount}), 0)::text` }).from(schema.feeClaims),
   ]);
   // Creators earn half of what the platform earns (0.25% vs 0.50%).

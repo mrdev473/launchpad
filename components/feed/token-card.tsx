@@ -7,6 +7,7 @@ import { timeAgo } from "@/lib/time-ago";
 import { CopyButton } from "@/components/token/copy-button";
 import { ProgressRing } from "./progress-ring";
 import { Sparkline } from "./sparkline";
+import { CoinLogo } from "@/components/coin-logo";
 
 export function TokenCard({ t }: { t: FeedToken }) {
   const pct = Math.min(100, (t.progressBps ?? 0) / 100);
@@ -15,14 +16,14 @@ export function TokenCard({ t }: { t: FeedToken }) {
   return (
     <div className="card card-hover group relative overflow-hidden p-4">
       {/* Watermark logo */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={t.image} alt="" aria-hidden className="pointer-events-none absolute -bottom-8 -right-8 size-36 rounded-full object-cover opacity-[0.08] blur-[1px] transition-opacity group-hover:opacity-[0.14]" />
+      <div className="pointer-events-none absolute -bottom-8 -right-8 opacity-[0.08] blur-[1px] transition-opacity group-hover:opacity-[0.14]" aria-hidden>
+        <CoinLogo src={t.image} symbol={t.symbol} mint={t.mint} className="size-36" />
+      </div>
 
       <div className="relative flex items-start justify-between gap-3">
         <Link href={`/coin/${t.mint}`} className="flex items-center gap-3">
           <ProgressRing pct={graduated ? 100 : pct} size={60}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={t.image} alt="" className="size-full rounded-full object-cover" />
+            <CoinLogo src={t.image} symbol={t.symbol} mint={t.mint} className="size-full" />
           </ProgressRing>
           <div className="min-w-0">
             <p className="font-mono text-xs font-semibold text-pos">${t.symbol}</p>
@@ -32,7 +33,7 @@ export function TokenCard({ t }: { t: FeedToken }) {
         </Link>
         <div className="flex items-center gap-1.5">
           <span className={`chip !px-2 !py-0.5 text-[10px] font-bold uppercase tracking-wider ${graduated ? "" : "chip-active"}`}>
-            {graduated ? "Graduated" : `${pct.toFixed(0)}%`}
+            {graduated ? "Graduated" : pct < 1 ? "New" : `${pct.toFixed(0)}%`}
           </span>
           <CopyButton text={t.mint} label="CA" className="chip !px-2 !py-0.5 !text-[10px] font-bold uppercase tracking-wider" />
         </div>
@@ -46,7 +47,7 @@ export function TokenCard({ t }: { t: FeedToken }) {
             <span className="inline-block size-2 rounded-full bg-gradient-to-br from-[#9945FF] to-[#14F195]" />
             SOL
           </span>
-          <span>{t.holders ?? 0} holders</span>
+          <span>{t.holders ?? 0} {t.holders === 1 ? "holder" : "holders"}</span>
         </div>
       </Link>
 
