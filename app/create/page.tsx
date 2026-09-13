@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SiteFooter } from "@/components/site-footer";
 import { TokenCreator } from "@/components/token-creator";
 import { MyCoins } from "@/components/my-coins";
 
@@ -9,6 +10,7 @@ export const metadata: Metadata = {
 
 export default function CreatePage() {
   return (
+    <>
     <main className="relative flex-1">
       <div aria-hidden className="hero-glow pointer-events-none absolute inset-x-0 top-0 h-[520px]" />
       <div className="relative mx-auto w-full max-w-6xl px-4 pb-24 sm:px-6">
@@ -30,5 +32,7 @@ export default function CreatePage() {
         <MyCoins />
       </div>
     </main>
+    <SiteFooter />
+    </>
   );
 }

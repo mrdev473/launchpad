@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SiteFooter } from "@/components/site-footer";
 import Link from "next/link";
 import { LaunchInfo, LaunchStats } from "@/components/create/launch-info";
 
@@ -9,6 +10,7 @@ export const metadata: Metadata = {
 
 export default function AboutPage() {
   return (
+    <>
     <main className="relative flex-1">
       <div aria-hidden className="hero-glow pointer-events-none absolute inset-x-0 top-0 h-[420px]" />
       <div className="relative mx-auto w-full max-w-6xl px-4 pb-24 sm:px-6">
@@ -27,5 +29,7 @@ export default function AboutPage() {
         <LaunchInfo />
       </div>
     </main>
+    <SiteFooter />
+    </>
   );
 }
