@@ -32,11 +32,10 @@ const QUICK_BUYS = [0, 0.1, 0.5, 1];
 
 const PHASE_LABEL: Record<CurveLaunchPhase, string> = {
   uploading: "> uploading logo & metadata…",
-  building: "> building transaction…",
-  signing: "> approve the launch in your wallet…",
-  confirming: "> confirming launch on-chain…",
-  "signing-buy": "> approve your first buy…",
-  "confirming-buy": "> confirming first buy…",
+  preparing: "> preparing your launch…",
+  signing: "> approve the payment in your wallet…",
+  confirming: "> confirming payment…",
+  creating: "> creating your coin on-chain (≈30 s)…",
   registering: "> listing your coin…",
 };
 
@@ -203,7 +202,7 @@ export function CurveLaunchStep({
       <dl className="grid gap-1.5 rounded-lg border border-white/10 bg-white/[0.02] p-4 text-sm">
         <div className="flex justify-between">
           <dt className="text-zinc-500">Solana network rent &amp; fees</dt>
-          <dd className="font-mono font-medium">~{CURVE_LAUNCH_RENT_SOL} SOL</dd>
+          <dd className="font-mono font-medium">{CURVE_LAUNCH_RENT_SOL} SOL</dd>
         </div>
         <div className="flex justify-between">
           <dt className="text-zinc-500">CoinBlast launch fee</dt>
@@ -227,8 +226,13 @@ export function CurveLaunchStep({
         </p>
         <div className="mt-1 flex justify-between border-t border-white/10 pt-2">
           <dt className="text-zinc-400">Total from your wallet</dt>
-          <dd className="font-mono font-bold">~{totalSol.toFixed(3)} SOL</dd>
+          <dd className="font-mono font-bold">{totalSol.toFixed(3)} SOL</dd>
         </div>
+        <p className="text-[11px] leading-relaxed text-zinc-600">
+          You approve one simple payment. CoinBlast then creates the coin and
+          your first buy on-chain and sends the tokens to your wallet — usually
+          within 30 seconds.
+        </p>
       </dl>
 
       {error && (

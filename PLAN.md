@@ -116,7 +116,13 @@ Helius Developer $49 (10M credits, 50 rps, webhooks 1 credit/event, address-list
 
 ---
 
-## Phase 1 — Bonding-curve launch + on-site trading (revenue phase), devnet
+## Phase 1 — Bonding-curve launch + on-site trading (revenue phase)
+
+> **Revisions 2026-09-13 (after the first mainnet tests):**
+> 1. **Devnet phase dropped by decision**: built and tested directly on mainnet with real SOL, UI gated to the founder's wallet (`NEXT_PUBLIC_LAUNCHPAD_ALLOWLIST`).
+> 2. **Launch is server-side (StonkFun pattern).** Phantom blocks the LaunchLab create+first-buy transaction from our domain ("this dApp could be malicious", its simulation fails) but accepts a plain transfer. So: `POST /api/launch/prepare` → the user signs ONE payment (rent 0.015 SOL + first buy) to the **launcher wallet** → `POST /api/launch/submit` verifies it on-chain, the launcher creates the pool as on-chain creator, executes the first buy, forwards the tokens, registers the token; failures before creation are refunded (`launches` table). Consequence: the 0.25% creator fee accrues to the launcher's creator vault → creator payouts become a job (P5-T1), like StonkFun's "paid in batches". See `docs/phantom-signing.md`.
+> 3. **No on-site buy/sell widget (P1-T7 dropped).** Like StonkFun, token pages show chart, stats and holders with a **"Swap on Jupiter"** button (Raydium launchpad link while on the curve). Our fee is earned wherever the trade happens because it lives in the on-chain PlatformConfig.
+> 4. Curve tokens are classic SPL (Raydium default path), not Token-2022.
 
 Ship criteria (devnet): a user launches a token on our curve in one signature, anyone buys/sells it on the site, platform fees land in the claimer wallet and sweep to the treasury unattended, creators can claim their share, graduation is detected and LP fees harvested. Quote = SOL only.
 

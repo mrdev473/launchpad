@@ -71,6 +71,9 @@ export const tokens = pgTable(
     creatorFeesClaimed: text("creator_fees_claimed"),
     flagged: boolean("flagged").notNull().default(false),
     flagReason: text("flag_reason"),
+    /** The wallet that signed the on-chain pool creation. For server-side
+     *  launches this is our launcher wallet, while `creator` stays the user. */
+    onchainCreator: text("onchain_creator"),
   },
   (t) => [
     index("tokens_created_at_idx").on(t.createdAt),
@@ -80,6 +83,43 @@ export const tokens = pgTable(
     index("tokens_market_cap_idx").on(t.marketCapUsd),
     index("tokens_volume_24h_idx").on(t.volume24hUsd),
   ]
+);
+
+/**
+ * Server-side curve launches (StonkFun pattern): the user pays one plain SOL
+ * transfer, our launcher wallet creates the pool + first buy and forwards
+ * the tokens. Every step is recorded here so a failure can be refunded and
+ * nothing is ever created twice.
+ */
+export const launches = pgTable(
+  "launches",
+  {
+    id: text("id").primaryKey(),
+    network: text("network").notNull(),
+    creator: text("creator").notNull(),
+    name: text("name").notNull(),
+    symbol: text("symbol").notNull(),
+    uri: text("uri").notNull(),
+    image: text("image").notNull(),
+    description: text("description"),
+    website: text("website"),
+    twitter: text("twitter"),
+    telegram: text("telegram"),
+    firstBuyLamports: bigint("first_buy_lamports", { mode: "bigint" }).notNull(),
+    costLamports: bigint("cost_lamports", { mode: "bigint" }).notNull(),
+    /** awaiting_payment | paid | creating | done | failed | refunded */
+    status: text("status").notNull().default("awaiting_payment"),
+    paymentSig: text("payment_sig").unique(),
+    mint: text("mint"),
+    poolId: text("pool_id"),
+    createSig: text("create_sig"),
+    transferSig: text("transfer_sig"),
+    refundSig: text("refund_sig"),
+    error: text("error"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("launches_creator_idx").on(t.creator), index("launches_status_idx").on(t.status)]
 );
 
 /** AI-generation credit balance per wallet. */

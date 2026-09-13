@@ -16,7 +16,8 @@
     "launchlab:update-platform": "dotenv -e .env.local -- tsx scripts/launchlab/update-platform.ts",
     "launchlab:show-platform": "dotenv -e .env.local -- tsx scripts/launchlab/show-platform.ts",
     "launchlab:capture-fixture": "dotenv -e .env.local -- tsx scripts/launchlab/capture-fixture.ts",
-    "launchlab:launch-test-coin": "dotenv -e .env.local -- tsx scripts/launchlab/launch-test-coin.ts"
+    "launchlab:launch-test-coin": "dotenv -e .env.local -- tsx scripts/launchlab/launch-test-coin.ts",
+    "launchlab:e2e-server-launch": "dotenv -e .env.local -- tsx scripts/launchlab/e2e-server-launch.ts"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.1.0",
