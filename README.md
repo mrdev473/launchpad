@@ -80,6 +80,24 @@ against a local validator with the CPMM program cloned from devnet:
 
 ## Database
 
+Neon project `neon-sky-canvas` (Vercel Marketplace, Neon ID `muddy-tree-90081897`),
+two branches:
+
+| Neon branch   | Used by                                             | Vercel env vars                       |
+|---------------|-----------------------------------------------------|---------------------------------------|
+| `main`        | **Production** and **Preview** deployments          | set by the Neon integration           |
+| `development` | local `npm run dev`, devnet work, Phase 1 launchpad | Vercel **Development** env (manual)   |
+
+`vercel env pull .env.local` therefore gives you the `development` branch.
+
+Note: `DATABASE_URL` and `DATABASE_URL_UNPOOLED` are **plain Vercel env vars
+now, no longer integration-managed** (the Marketplace integration cannot map
+environments to branches, so they were re-created by hand on 2026-09-13).
+Consequences: "Rotate secrets" in the Vercel Neon store will *not* update them,
+and if either branch is recreated, update the vars with
+`vercel env add DATABASE_URL <production|preview|development>`. Never point
+local work at `main`: it holds production data.
+
 Schema lives in `lib/db/schema.ts` (Drizzle). Change it, then:
 
 ```bash
