@@ -130,7 +130,7 @@ export function CopyCoins() {
       showSocials: false,
       logo,
     } satisfies CreateDraft);
-    router.push("/#create");
+    router.push("/create#create");
   }, [router]);
 
   const switchTab = (t: CopyTab) => {
