@@ -16,7 +16,7 @@ Task IDs are `P<phase>-T<n>` so you can say "implement P1-T4" and I know exactly
 | | |
 |---|---|
 | **Program** | **Raydium LaunchLab** for SOL launches (Phase 1). **Meteora DBC** behind the same provider interface for custom quote assets (Phase 2). Reasons in §2. |
-| **Fees** | Trader pays **1.25%** per curve trade: 0.25% Raydium protocol + **0.5% CoinBlast + 0.5% creator** (split is a config value, changeable later). After graduation we hold the locked-LP "Fee Key" NFT and keep earning the CPMM LP fee share forever. |
+| **Fees** | Trader pays **1.00%** per curve trade: 0.25% Raydium protocol (additive, fixed by Raydium) + **0.50% CoinBlast + 0.25% creator** (both config values, changeable later). After graduation we hold the locked-LP "Fee Key" NFT and keep earning the CPMM LP fee share forever. |
 | **Non-custodial** | All txs built in the browser and signed in the user's wallet. Two capped server keypairs (claimer, NFT-harvest) only sign fee claims and sweep to a hardware treasury every run. |
 | **Infra** | Helius Developer ($49) + Neon Postgres (free → ~$20) + Vercel Pro ($20) + Pinata (existing). **~$70–80/month for Phase 1.** |
 | **Indexing** | Helius enhanced webhook on our pool addresses → Postgres `trades` → self-computed OHLCV. Raydium's free `launch-history-v1` API as backfill/reconciliation. |
@@ -75,7 +75,7 @@ Total: **~2 dev-days.**
 ### Raydium LaunchLab
 - Program `LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj` (devnet `DRay6fNdQ5J82H7xV6uq2aV3mNrUZ1J4PgSKsWgptcm6`). Devnet is first-class with mirrored REST endpoints.
 - **`PlatformConfig`** (one per admin wallet): `feeRate` (÷1e6, max 5%), `creatorFeeRate` (max 0.5%), `platformClaimFeeWallet`, `platformLockNftWallet`, `platformScale/creatorScale/burnScale` (LP split at graduation, sum 1e6; `creatorScale` must be 0 since 2026-08-17), `cpConfigId` (CPMM fee tier of the graduated pool), `platformCpCreator`, `transferFeeExtensionAuth`, vesting wallet/scale, optional curve rules, name/web/img. Updatable via `updatePlatformConfig` (affects all existing pools).
-- **Curve fee** = `tradeFeeRate` (Raydium, flat 0.25%) + `feeRate` (platform) + `creatorFeeRate` + optional `shareFeeRate` (referral ≤1%), on amount-in, both directions. StonkFun: 0.25% + 1% with 0.5% to creators — i.e. the exact split we chose.
+- **Curve fee** = `tradeFeeRate` (Raydium, flat 0.25%) + `feeRate` (platform) + `creatorFeeRate` + optional `shareFeeRate` (referral ≤1%), on amount-in, both directions. StonkFun: 0.25% + 1% with 0.5% to creators; we chose 0.25% + 0.50% + 0.25% = 1.00% total.
 - **Graduation**: CPMM-only; triggered by **Raydium's crank wallet** (nothing to run). Locked-LP **Fee Key NFT** to `platformLockNftWallet`; we harvest CPMM LP fees forever (`raydium.cpmm.harvestLockLp`).
 - **Curve params**: constant product; `supply`, `totalSellA` (≥20%), `totalFundRaisingB` (≥30 SOL), migrate reserve ≥20%, vesting ≤30%. Marginal price at graduation = CPMM opening price.
 - **Quote tokens**: one `GlobalConfig` per quote mint, created by Raydium admin. Live: SOL, USDC (RAY reported). "Any quote token" announced 2026-09-07 via partnership — mechanism unresolved. **Decided: we do not depend on Raydium BD; custom quotes go to Meteora DBC.**
@@ -85,7 +85,7 @@ Total: **~2 dev-days.**
 
 ### Meteora DBC (Phase 2 provider)
 - Program `dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMaqN` (reported same on devnet; verify). SDK `@meteora-ag/dynamic-bonding-curve-sdk` 1.5.12, RPC-only, unsigned txs.
-- **Fees**: base 0.25%–99%; protocol takes a flat 20% of the fee; remaining 80% split partner/creator by `creatorTradingFeePercentage`. To match 1.25% total with 0.5/0.5 platform/creator: base fee 1.25% → protocol 0.25%, partner 0.5%, creator 0.5% (`creatorTradingFeePercentage = 50`). Same trader-facing economics as LaunchLab.
+- **Fees**: base 0.25%–99%; protocol takes a flat 20% of the fee; remaining 80% split partner/creator by `creatorTradingFeePercentage`. To match our 1.00% total: base fee 1.00% → protocol 0.20%, and 0.80% split platform/creator (e.g. `creatorTradingFeePercentage = 31` ≈ 0.55% / 0.25%). Slightly better for us than LaunchLab at this fee level.
 - **Graduation**: DAMM v2; **permissionless** migrate (Meteora runs a keeper; we run a backup). Partner/creator get permanent-locked DAMM v2 positions with claimable fees; optional one-time migration fee; graduated-pool fee 0.1–10%.
 - **Quote tokens**: **any classic SPL mint permissionlessly** (USDC, USDT, …). Token-2022 only with zero transfer fee and metadata-only extensions.
 - **No hosted API** → self-index from 27 Anchor events (`EvtSwap`, `EvtCurveComplete`, …).
@@ -103,7 +103,7 @@ Helius Developer $49 (10M credits, 50 rps, webhooks 1 credit/event, address-list
 
 | Criterion | Raydium LaunchLab | Meteora DBC |
 |---|---|---|
-| Platform fee | Ours 0–5% on top of flat 0.25% protocol. | Ours 0.25–99%; protocol takes 20% of it. Equal to LaunchLab at a 1.25% total. |
+| Platform fee | Ours 0–5% on top of flat 0.25% protocol. | Ours 0.25–99%; protocol takes 20% of it. At a 1.00% total DBC leaves 0.80% vs LaunchLab's 0.75% for platform+creator. |
 | Post-graduation revenue | Fee Key NFT: share of CPMM LP fees forever; Raydium CPMM = where memecoin liquidity/bots live. | DAMM v2 locked position: configurable pool fee (0.1–10%) + optional one-time migration cut. More configurable. |
 | Creator share | `creatorFeeRate` ≤0.5% on curve, self-claimed. | Any % of the 80%, self-claimed, pre- and post-grad. |
 | Custom quotes | Admin-gated per asset (SOL/USDC live). | Any SPL mint, permissionless. |
@@ -127,8 +127,8 @@ Ship criteria (devnet): a user launches a token on our curve in one signature, a
 | Parameter | Value | Notes |
 |---|---|---|
 | `feeRate` | **5,000 (0.50%)** from `LAUNCHLAB_PLATFORM_FEE_BPS=50` | DECIDED. On-chain in `PlatformConfig`; the env var drives the create/update scripts and the UI fee breakdown. Changing it = edit env + run `update-platform` script (affects all pools; announce). |
-| `creatorFeeRate` | **5,000 (0.50%)** from `LAUNCHLAB_CREATOR_FEE_BPS=50` | DECIDED. Max allowed 50 bps. Creators self-claim (P1-T15). |
-| Trader-facing total | 0.25% + 0.5% + 0.5% = **1.25%** | Shown in the widget as three lines. |
+| `creatorFeeRate` | **2,500 (0.25%)** from `LAUNCHLAB_CREATOR_FEE_BPS=25` | DECIDED. Max allowed 50 bps. Creators self-claim (P1-T15). |
+| Trader-facing total | 0.25% Raydium (additive, not configurable by us) + 0.50% + 0.25% = **1.00%** | Shown in the widget as three lines. |
 | `platformClaimFeeWallet` | **Claimer hot keypair** (server) | Signs claims; sweeps to treasury every run (P1-T12). |
 | `platformLockNftWallet` | **NFT-harvest hot keypair** (server) | Holds Fee Key NFTs only; harvests pay out to the treasury directly. |
 | `platformScale / creatorScale / burnScale` | 1,000,000 / 0 / 0 | LP is permanently locked either way; burning only burns our fee rights. DECISION-4 stays open but defaults to 100% to us. |
@@ -149,7 +149,7 @@ Ship criteria (devnet): a user launches a token on our curve in one signature, a
 - **P1-T4 — Launch flow on the curve.** `createLaunchpad` with optional creator first-buy in the same signature. Metadata/logo via existing `/api/upload`. Then POST `/api/tokens` which verifies the pool on-chain (`getRpcPoolInfo`, platform id must be ours) before inserting `tokens` (`kind='curve'`, `provider='launchlab'`) and registering the pool on the Helius webhook (P1-T9). 2 days.
 - **P1-T5 — Split the wizard and reroute pages.** `components/create/{create-form,launch-step,curve-launch-flow,mint-launch-flow,success-card}.tsx`. Step 3 = **"Launch on curve" (default)** / "Simple mint". Curve option hides supply/decimals/revoke toggles; shows first-buy amount, fee breakdown, graduation target. Wizard moves to **`/create`**; the simple mint tool lives at **`/mint`** (same component, mint-only); `/` becomes the feed in P1-T8 (until then `/` keeps the wizard). Header nav updated. 2.5 days.
 - **P1-T6 — Token page `/coin/[mint]` → trading page.** Server-rendered shell + client island polling `/api/tokens/[mint]/state` every 3 s. Header (logo, name, ticker, creator, socials, age, share), **chart** (Lightweight Charts; `/api/tokens/[mint]/candles?tf=`), **progress bar** (raised / 85 SOL), **buy/sell widget** (P1-T7), **recent trades** (`/api/tokens/[mint]/trades`), **holders** (top 20, RPC cached 60 s, curve/creator labels), description, graduated state. OG image gets price/mcap. 4 days.
-- **P1-T7 — Buy/sell widget.** Buy/Sell tabs, quick amounts, slippage (default 5%, localStorage), live quote from `lib/curve/math.ts`, three-line fee breakdown, balance, priority fee (Helius estimate). `buyTx/sellTx` + `sendWithWallet`; errors via `lib/simulation-error.ts` (+ slippage-exceeded, curve-completed). Post-graduation: Jupiter swap link (own CPMM widget is P5-T6). 2 days.
+- **P1-T7 — Buy/sell widget.** Buy/Sell tabs, quick amounts, slippage (default 5%, localStorage), live quote from `lib/curve/math.ts`, three-line fee breakdown (0.25% Raydium / 0.50% CoinBlast / 0.25% creator = 1.00%), balance, priority fee (Helius estimate). `buyTx/sellTx` + `sendWithWallet`; errors via `lib/simulation-error.ts` (+ slippage-exceeded, curve-completed). Post-graduation: Jupiter swap link (own CPMM widget is P5-T6). 2 days.
 - **P1-T8 — Home page → discovery feed.** `/` = feed; sort tabs **Market cap / Newest / 24h volume** + Graduated filter; cards (logo, name/ticker, mcap USD, 24h change, progress, age, creator); search + **Ctrl-K** palette (`cmdk`, `/api/search?q=` with trigram index); cursor pagination; polling 5 s. "Launch a coin" card at the top linking to `/create`. `/launches` redirects to `/?sort=newest`; Explore/Copy/Liquidity stay. 3 days.
 - **P1-T9 — Indexing pipeline.** Helius **enhanced webhook** (devnet) with `accountAddresses` = our pools, managed by `lib/indexer/helius-webhook.ts`; `/api/webhooks/helius` checks the auth header, writes raw `webhook_events`, parses LaunchLab Anchor events (`lib/indexer/launchlab-parser.ts`, vendored IDL, discriminator = sha256("event:Name")[..8]) → idempotent `trades` insert + `tokens` live-state update in one DB transaction; also `PoolCreateEvent`, creator-fee-claim and migrate instructions. No RPC calls in the handler. **Reconcile cron** (10 min) pulls `launch-history-v1-devnet` for recently active pools. Parser Vitest with recorded devnet fixtures. 4 days.
 - **P1-T10 — OHLCV.** `candles` upsert of the 1m bucket on each trade; 5m/15m/1h/4h/1d rollups by the per-minute cron; USD via `sol_price_usd` (Jupiter Price v3, 60 s). Backfill from Raydium klines for pre-webhook pools. 1.5 days.
@@ -176,7 +176,7 @@ Scope: **SOL (LaunchLab) + USDC**, other **non-security** assets later by decisi
 - **P2-T0 — Cheap-path check (0.25 day).** Read LaunchLab's config list (`launch-mint-v1.raydium.io` / `getRpcPoolsInfo`) to see if a **USDC `GlobalConfig` is live on mainnet and devnet**. If yes, USDC launches need only a second `LAUNCHLAB_CONFIG_ID_USDC` and the multi-quote UI/pricing work (P2-T1, T2, T4, T5) — ~4 days total, no BD, no second program. The DBC provider (P2-T3, T6, T7) is then built only when a non-USDC asset is decided. DECISION-19: which path.
 - **P2-T1 — Multi-quote data model.** `quote_assets` (mint, symbol, decimals, token_program, category, provider, config id, logo, enabled, paused, launch_preset), `tokens.quote_mint`; quote-denominated + USD columns; migration (existing = WSOL). 1 day.
 - **P2-T2 — Quote pricing job.** 60 s USD prices for enabled quote assets (Jupiter Price v3, Birdeye fallback) → `quote_prices` history; historical USD volume uses the price at trade time. 0.5 day.
-- **P2-T3 — DBC provider** `lib/curve/dbc.ts` implementing the interface with `@meteora-ag/dynamic-bonding-curve-sdk`: partner config via `scripts/dbc/create-config.ts` (`buildCurveWithMarketCap`, base fee 1.25% / `creatorTradingFeePercentage` 50, `collectFeeMode` quote, DAMM v2, migrated pool fee 0.25%, `feeClaimer` = claimer keypair, `leftoverReceiver` = treasury, `tokenType` per asset), `createPoolWithFirstBuy`, `swap`/`swapQuote`, `claimPartnerTradingFee`, `claimCreatorTradingFee`, `migrateToDammV2`. Devnet first. 3 days.
+- **P2-T3 — DBC provider** `lib/curve/dbc.ts` implementing the interface with `@meteora-ag/dynamic-bonding-curve-sdk`: partner config via `scripts/dbc/create-config.ts` (`buildCurveWithMarketCap`, base fee 1.00% / `creatorTradingFeePercentage` ≈ 31 so the creator gets 0.25% of the trade, `collectFeeMode` quote, DAMM v2, migrated pool fee 0.25%, `feeClaimer` = claimer keypair, `leftoverReceiver` = treasury, `tokenType` per asset), `createPoolWithFirstBuy`, `swap`/`swapQuote`, `claimPartnerTradingFee`, `claimCreatorTradingFee`, `migrateToDammV2`. Devnet first. 3 days.
 - **P2-T4 — Launch flow + trading UI per quote.** Quote selector in `/create` (grouped, with balances, "get USDC on Jupiter" link); per-quote raise presets; amounts/fees/chart in quote with USD toggle; ATA handling for the quote program. 2 days.
 - **P2-T5 — Home page filter tabs** (All / SOL / USDC / …) + quote in search. 0.5 day.
 - **P2-T6 — DBC indexing.** Webhook parser for DBC events (`EvtSwap*`, `EvtCurveComplete`, claim events, migration) → same `trades`/`tokens` tables; **migration keeper** cron (5 min) calling `migrateToDammV2` for completed curves as backup to Meteora's keeper; DAMM v2 position fee harvest in the daily harvest job; reconcile via GeckoTerminal (no Raydium API for DBC). 3 days.
@@ -341,8 +341,7 @@ Structure: **US LLC operating entity, founder resident in Spain, EU users served
 ## 11. Decisions record (2026-09-13) and remaining questions
 
 Decided:
-- Fee: 1.00% platform on top of Raydium's 0.25%; trader pays 1.25%.
-- Creator share on from day one, inside the 1.25%: **0.5% platform / 0.5% creator**, config-driven (`LAUNCHLAB_PLATFORM_FEE_BPS`, `LAUNCHLAB_CREATOR_FEE_BPS`).
+- Fee (corrected 2026-09-13): trader pays **1.00%** total = 0.25% Raydium protocol (additive, fixed) + **0.50% platform + 0.25% creator**. Creator share on from day one. Both our parts are config-driven (`LAUNCHLAB_PLATFORM_FEE_BPS=50`, `LAUNCHLAB_CREATOR_FEE_BPS=25`); Raydium's 0.25% is charged on top of whatever those are set to.
 - Wallets: capped hot keypairs (claimer, NFT-harvest; buyback only if Phase 4), hardware treasury, sweep every claim run, treasury address provided before mainnet.
 - Graduation at 85 SOL. `/` = feed, `/create` = wizard, `/mint` = simple mint tool.
 - Vercel Pro + Helius Developer before Phase 1 devnet completes.
@@ -366,7 +365,8 @@ Still open (none block Phase 1 devnet):
 DATABASE_URL                                   Neon (dev branch locally)
 NEXT_PUBLIC_LAUNCHPAD_ENABLED                  feature flag for the curve path
 LAUNCHLAB_PLATFORM_FEE_BPS=50                  platform share (0.50%)
-LAUNCHLAB_CREATOR_FEE_BPS=50                   creator share (0.50%)
+LAUNCHLAB_CREATOR_FEE_BPS=25                   creator share (0.25%)
+                                               # Raydium adds its own 0.25% protocol fee on top of these two → 1.00% total
 LAUNCHLAB_GRADUATION_SOL=85
 LAUNCHLAB_PLATFORM_ID_DEVNET / LAUNCHLAB_PLATFORM_ID_MAINNET      (mainnet: TODO(mainnet), unset)
 LAUNCHLAB_CONFIG_ID_SOL_DEVNET / _MAINNET
