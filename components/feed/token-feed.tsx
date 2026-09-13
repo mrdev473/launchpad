@@ -90,13 +90,13 @@ export function TokenFeed({ initial, initialSort = "mcap", initialQuery = "" }: 
         </div>
         <div className="flex items-center gap-2 text-xs text-zinc-500">
           <span className="hidden sm:inline">Sort</span>
-          <div className="flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.03] p-1">
+          <div className="flex items-center gap-1 rounded-xl border border-white/10 bg-white/[0.03] p-1">
             {SORTS.map((s) => (
               <button
                 key={s.id}
                 type="button"
                 onClick={() => setSort(s.id)}
-                className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${sort === s.id ? "bg-accent/15 text-accent" : "text-zinc-400 hover:text-zinc-100"}`}
+                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${sort === s.id ? "bg-accent/15 text-accent" : "text-zinc-400 hover:text-zinc-100"}`}
               >
                 {s.label}
               </button>

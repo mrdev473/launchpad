@@ -104,7 +104,7 @@ export function MyCoins() {
                 type="button"
                 onClick={() => removeMyToken(t.mint)}
                 title="Remove from this list (the coin itself is unaffected)"
-                className="absolute right-3 top-3 hidden size-6 place-items-center rounded-full text-zinc-600 transition-colors hover:bg-white/10 hover:text-zinc-300 group-hover:grid"
+                className="absolute right-3 top-3 hidden size-6 place-items-center rounded-lg text-zinc-600 transition-colors hover:bg-white/10 hover:text-zinc-300 group-hover:grid"
               >
                 ✕
               </button>
