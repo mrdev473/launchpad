@@ -2,9 +2,8 @@
  * Shared bootstrap for the LaunchLab admin scripts: network guard, admin
  * keypair, RPC connection and a Raydium SDK instance owned by that keypair.
  *
- * Phase 1 is devnet-only. Mainnet is refused until the mainnet checklist is
- * done (TODO(mainnet): wire LAUNCHLAB_ADMIN_KEYPAIR_MAINNET + RPC_MAINNET_SERVER
- * and drop the guard).
+ * Mainnet runs require the explicit latch LAUNCHLAB_ALLOW_MAINNET=1 in the
+ * environment, so a stray `--network mainnet-beta` can never spend real SOL.
  */
 
 import { readFileSync } from "fs";
@@ -46,10 +45,9 @@ export function parseArgs(argv = process.argv.slice(2)): ScriptArgs {
 }
 
 export function guardNetwork(network: Network): void {
-  if (network === "mainnet-beta") {
-    // TODO(mainnet): remove once the Phase 1 mainnet checklist is signed off.
+  if (network === "mainnet-beta" && process.env.LAUNCHLAB_ALLOW_MAINNET !== "1") {
     throw new Error(
-      "mainnet is disabled during Phase 1 (devnet only). See PLAN.md §1.2 P1-T18."
+      "mainnet run refused: set LAUNCHLAB_ALLOW_MAINNET=1 to confirm you mean real SOL"
     );
   }
 }
@@ -62,7 +60,6 @@ export function rpcUrl(network: Network): string {
       clusterApiUrl("devnet")
     );
   }
-  // TODO(mainnet)
   return process.env.RPC_MAINNET_SERVER || clusterApiUrl("mainnet-beta");
 }
 
@@ -71,7 +68,7 @@ export function loadAdminKeypair(network: Network): Keypair {
   const envKey =
     network === "devnet"
       ? "LAUNCHLAB_ADMIN_KEYPAIR_DEVNET"
-      : "LAUNCHLAB_ADMIN_KEYPAIR_MAINNET"; // TODO(mainnet)
+      : "LAUNCHLAB_ADMIN_KEYPAIR_MAINNET";
   const file =
     process.env[envKey] ||
     (network === "devnet"
@@ -154,6 +151,38 @@ export async function simulateOrThrow(
     throw new Error(`simulation failed: ${JSON.stringify(sim.value.err)}`);
   }
   return sim.value.unitsConsumed ?? 0;
+}
+
+/**
+ * Sign with the admin key, send, and confirm by polling signature status.
+ * The SDK's execute() confirms over a websocket, which origin-restricted RPC
+ * keys reject (401), so scripts use this instead.
+ */
+export async function signSendConfirm(
+  connection: Connection,
+  tx: Transaction | VersionedTransaction,
+  signer: Keypair
+): Promise<string> {
+  let raw: Buffer | Uint8Array;
+  if (tx instanceof VersionedTransaction) {
+    tx.sign([signer]);
+    raw = tx.serialize();
+  } else {
+    tx.sign(signer);
+    raw = tx.serialize();
+  }
+  const sig = await connection.sendRawTransaction(raw, { skipPreflight: false, maxRetries: 3 });
+  const started = Date.now();
+  while (Date.now() - started < 90_000) {
+    const { value } = await connection.getSignatureStatuses([sig]);
+    const st = value[0];
+    if (st?.err) throw new Error(`transaction ${sig} failed: ${JSON.stringify(st.err)}`);
+    if (st && (st.confirmationStatus === "confirmed" || st.confirmationStatus === "finalized")) {
+      return sig;
+    }
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+  throw new Error(`transaction ${sig} not confirmed after 90s — check the explorer before retrying`);
 }
 
 export function short(k: PublicKey | string): string {

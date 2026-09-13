@@ -24,6 +24,7 @@ import {
   parseArgs,
   programId,
   resolveCpConfigId,
+  signSendConfirm,
   simulateOrThrow,
 } from "./sdk";
 import { formatPlatform, readPlatform, type PlatformInfo } from "./show-platform";
@@ -125,7 +126,7 @@ async function main() {
     if (!args.flags.has("dry")) process.exit(3);
   }
 
-  const { transaction, execute } = await raydium.launchpad.updatePlatformConfig({
+  const { transaction } = await raydium.launchpad.updatePlatformConfig({
     programId: program,
     platformAdmin: admin.publicKey,
     platformId,
@@ -137,7 +138,7 @@ async function main() {
     console.log("--dry: not sending");
     return;
   }
-  const { txId } = await execute({ sendAndConfirm: true });
+  const txId = await signSendConfirm(connection, transaction, admin);
   console.log(`\n✅ updated in ${txId}\n`);
   const after = await readPlatform(connection, platformId);
   if (after) console.log(formatPlatform(platformId, after));
