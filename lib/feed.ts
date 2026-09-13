@@ -63,6 +63,23 @@ export async function platformTotals(): Promise<{ coins: number; graduated: numb
   return { coins: t.coins, graduated: t.graduated, volume24hUsd: Number(t.vol), creatorEarningsSol: (Number(f.lamports) / 1e9) * 0.5 };
 }
 
+/** Coins for the hero launch rail: live coins by progress, plus recent graduates. */
+export async function railCoins(): Promise<{ live: FeedToken[]; graduated: FeedToken[] }> {
+  const db = getDb();
+  const base = and(eq(schema.tokens.kind, "curve"), eq(schema.tokens.flagged, false));
+  const [live, graduated] = await Promise.all([
+    db.select().from(schema.tokens).where(and(base, eq(schema.tokens.status, "live"))).orderBy(sql`${schema.tokens.progressBps} DESC NULLS LAST`, desc(schema.tokens.volume24hUsd)).limit(14),
+    db.select().from(schema.tokens).where(and(base, eq(schema.tokens.status, "graduated"))).orderBy(sql`${schema.tokens.graduatedAt} DESC NULLS LAST`).limit(4),
+  ]);
+  const map = (rows: typeof live): FeedToken[] =>
+    rows.map((r) => ({
+      mint: r.mint, name: r.name, symbol: r.symbol, image: r.image, creator: r.creator, createdAt: r.createdAt.getTime(),
+      status: r.status ?? "live", marketCapUsd: r.marketCapUsd, priceUsd: r.priceUsd, volume24hUsd: r.volume24hUsd, trades24h: r.trades24h,
+      holders: r.holders, progressBps: r.progressBps, description: r.description, priceChange24hPct: r.priceChange24hPct, sparkline: parseSparkline(r.sparkline),
+    }));
+  return { live: map(live), graduated: map(graduated) };
+}
+
 /** Featured coin for the hero: highest 24h volume, else newest. */
 export async function featuredToken(): Promise<FeedToken | null> {
   const byVol = await listFeed({ sort: "volume", limit: 1 });

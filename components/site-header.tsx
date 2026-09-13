@@ -18,7 +18,7 @@ const NAV: { href: string; label: string }[] = [
   { href: "/explore", label: "Explore" },
   { href: "/copy", label: "Copy Coins" },
   { href: "/liquidity", label: "Liquidity" },
-  { href: "/create#how", label: "How it works" },
+  { href: "/about", label: "How it works" },
 ];
 
 const TELEGRAM = process.env.NEXT_PUBLIC_TELEGRAM_URL;
