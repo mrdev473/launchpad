@@ -168,7 +168,9 @@ export async function signSendConfirm(
     tx.sign([signer]);
     raw = tx.serialize();
   } else {
-    tx.sign(signer);
+    // partialSign keeps signatures already present (e.g. a new mint keypair);
+    // legacy sign() would wipe them.
+    tx.partialSign(signer);
     raw = tx.serialize();
   }
   const sig = await connection.sendRawTransaction(raw, { skipPreflight: false, maxRetries: 3 });

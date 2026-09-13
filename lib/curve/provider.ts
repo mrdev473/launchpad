@@ -5,7 +5,7 @@
  * (see lib/send.ts). Nothing here ever holds a private key.
  */
 
-import type { Connection, Keypair, PublicKey, VersionedTransaction } from "@solana/web3.js";
+import type { Connection, Keypair, PublicKey, Transaction, VersionedTransaction } from "@solana/web3.js";
 import type { CurveFeeRates, CurvePoolState } from "./math";
 
 export type CurveProviderId = "launchlab" | "dbc";
@@ -41,8 +41,10 @@ export interface CreatePoolParams {
 }
 
 export interface CreatePoolResult {
-  /** One or more transactions to sign in order (create, then optional buy). */
-  transactions: VersionedTransaction[];
+  /** One or more transactions to sign in order (create, then optional buy).
+   *  The creation tx has two signers (wallet + new mint), so it is a LEGACY
+   *  transaction with fee payer + blockhash set — see docs/phantom-signing.md. */
+  transactions: Transaction[];
   /** Extra signers per transaction index (the new mint keypair on the first). */
   extraSigners: Keypair[][];
   mint: PublicKey;

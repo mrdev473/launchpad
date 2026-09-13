@@ -103,13 +103,14 @@ describeIf("LaunchLab provider (mainnet, read-only + simulate)", () => {
     expect(transactions.length).toBeGreaterThanOrEqual(1);
     expect(extraSigners[0][0]).toBeInstanceOf(Keypair);
     expect(provider.poolIdForMint(mint).toBase58()).toBe(newPool.toBase58());
-    // Simulate the creation tx with the mint keypair signature present.
+    // Legacy tx with fee payer + blockhash set (Phantom multi-signer rule);
+    // simulate with the mint keypair's partial signature present.
     const tx = transactions[0];
-    tx.sign(extraSigners[0]);
-    const sim = await connection.simulateTransaction(tx, {
-      sigVerify: false,
-      replaceRecentBlockhash: true,
-    });
+    expect(tx.feePayer?.toBase58()).toBe(treasury.toBase58());
+    expect(tx.recentBlockhash).toBeTruthy();
+    tx.partialSign(...extraSigners[0]);
+    expect(tx.serialize({ requireAllSignatures: false }).length).toBeLessThan(1232);
+    const sim = await connection.simulateTransaction(tx);
     expect(sim.value.err, sim.value.logs?.join("\n")).toBeNull();
     const logs = sim.value.logs?.join("\n") ?? "";
     expect(logs).toContain("LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj");
