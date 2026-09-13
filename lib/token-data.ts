@@ -72,18 +72,17 @@ export interface TokenState {
   updatedAt: number;
 }
 
-/** SOL/USD from Jupiter's price API, cached one minute. */
-export const getSolPriceUsd = unstable_cache(
-  async (): Promise<number> => {
-    const res = await fetch(`https://lite-api.jup.ag/price/v3?ids=${WSOL}`, { cache: "no-store" });
-    const data = (await res.json()) as Record<string, { usdPrice?: number }>;
-    const p = data[WSOL]?.usdPrice;
-    if (!p || !Number.isFinite(p)) throw new Error("no SOL price");
-    return p;
-  },
-  ["sol-price-usd"],
-  { revalidate: 60 }
-);
+/** SOL/USD from Jupiter's price API (uncached; jobs/scripts use this). */
+export async function fetchSolPriceUsd(): Promise<number> {
+  const res = await fetch(`https://lite-api.jup.ag/price/v3?ids=${WSOL}`, { cache: "no-store" });
+  const data = (await res.json()) as Record<string, { usdPrice?: number }>;
+  const p = data[WSOL]?.usdPrice;
+  if (!p || !Number.isFinite(p)) throw new Error("no SOL price");
+  return p;
+}
+
+/** SOL/USD cached one minute (request handlers and pages). */
+export const getSolPriceUsd = unstable_cache(fetchSolPriceUsd, ["sol-price-usd"], { revalidate: 60 });
 
 /** Live on-chain state (never cached: it changes every trade). */
 export async function getTokenState(network: Network, poolId: string): Promise<TokenState | null> {
@@ -162,9 +161,8 @@ export function volume24h(trades: TradeRow[], nowSec = Math.floor(Date.now() / 1
   return trades.filter((t) => t.blockTime >= cutoff).reduce((s, t) => s + (Number(t.amountB) || 0), 0);
 }
 
-/** Pages Raydium's trade history back 24 h (up to 5 pages of 100). */
-export const get24hVolumeSol = unstable_cache(
-  async (poolId: string): Promise<{ volumeSol: number; trades: number }> => {
+/** Pages Raydium's trade history back 24 h (up to 5 pages of 100). Uncached. */
+export async function fetch24hVolumeSol(poolId: string): Promise<{ volumeSol: number; trades: number }> {
     const cutoff = Math.floor(Date.now() / 1000) - 86_400;
     let next: string | undefined;
     let all: TradeRow[] = [];
@@ -180,10 +178,9 @@ export const get24hVolumeSol = unstable_cache(
     }
     const recent = all.filter((t) => t.blockTime >= cutoff);
     return { volumeSol: volume24h(recent), trades: recent.length };
-  },
-  ["curve-volume-24h"],
-  { revalidate: 60 }
-);
+}
+
+export const get24hVolumeSol = unstable_cache(fetch24hVolumeSol, ["curve-volume-24h"], { revalidate: 60 });
 
 /** Top holders by token account balance, excluding the curve's own vault. */
 export const getHolders = unstable_cache(

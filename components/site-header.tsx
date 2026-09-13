@@ -42,7 +42,7 @@ export function SiteHeader() {
 
         <nav className="hidden items-center gap-7 text-sm text-zinc-400 sm:flex">
           <Link
-            href="/#create"
+            href="/create"
             className="relative font-semibold text-zinc-100 transition-colors hover:text-accent"
           >
             Create
@@ -53,22 +53,19 @@ export function SiteHeader() {
           <Link href="/explore" className="transition-colors hover:text-zinc-100">
             Explore
           </Link>
-          <Link href="/launches" className="transition-colors hover:text-zinc-100">
-            Launches
-          </Link>
           <Link href="/copy" className="transition-colors hover:text-zinc-100">
             Copy Coins
           </Link>
           <Link href="/liquidity" className="transition-colors hover:text-zinc-100">
             Liquidity
           </Link>
-          <Link href="/#how" className="transition-colors hover:text-zinc-100">
+          <Link href="/create#how" className="transition-colors hover:text-zinc-100">
             How it works
           </Link>
-          <Link href="/#pricing" className="transition-colors hover:text-zinc-100">
+          <Link href="/create#pricing" className="transition-colors hover:text-zinc-100">
             Pricing
           </Link>
-          <Link href="/#faq" className="transition-colors hover:text-zinc-100">
+          <Link href="/create#faq" className="transition-colors hover:text-zinc-100">
             FAQ
           </Link>
         </nav>
