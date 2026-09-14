@@ -1,0 +1,211 @@
+/**
+ * Admin dashboard data: money by day, implied volume, hot-wallet balances,
+ * unclaimed pool fees, the coins table and launches by day. Server only.
+ */
+
+import { and, desc, eq, gte, sql } from "drizzle-orm";
+import { LAMPORTS_PER_SOL, PublicKey } from "@solana/web3.js";
+import { getDb, schema } from "@/lib/db/client";
+import { findLockedPositions } from "@/lib/jobs/harvest-lp";
+import { loadServerKeypair } from "@/lib/server/keys";
+import { serverConnection } from "@/lib/server-rpc";
+
+const DAY_MS = 86_400_000;
+/** Platform take on the curve, as a fraction of traded SOL (0.50%). */
+const PLATFORM_FEE_FRACTION = Number(process.env.NEXT_PUBLIC_LAUNCHLAB_PLATFORM_FEE_BPS ?? 50) / 10_000;
+
+export interface DaySeries {
+  day: string;
+  /** Platform fee claimed from curves (SOL). */
+  curveSol: number;
+  /** Locked-pool fees harvested after graduation (SOL). */
+  lpSol: number;
+  /** Paid out to creators (SOL). */
+  creatorSol: number;
+  usd: number;
+}
+
+/** Fees per UTC day for the last `days` days, oldest first (zero-filled). */
+export async function revenueByDay(days = 30): Promise<DaySeries[]> {
+  const db = getDb();
+  const since = new Date(Date.now() - days * DAY_MS);
+  const [claims, payouts] = await Promise.all([
+    db
+      .select({
+        day: sql<string>`to_char(date_trunc('day', ${schema.feeClaims.claimedAt}), 'YYYY-MM-DD')`,
+        source: schema.feeClaims.source,
+        lamports: sql<string>`sum(${schema.feeClaims.amount})::text`,
+        usd: sql<number>`coalesce(sum(${schema.feeClaims.amountUsd}), 0)`,
+      })
+      .from(schema.feeClaims)
+      .where(gte(schema.feeClaims.claimedAt, since))
+      .groupBy(sql`1`, schema.feeClaims.source),
+    db
+      .select({
+        day: sql<string>`to_char(date_trunc('day', ${schema.creatorPayouts.createdAt}), 'YYYY-MM-DD')`,
+        lamports: sql<string>`sum(${schema.creatorPayouts.amount})::text`,
+      })
+      .from(schema.creatorPayouts)
+      .where(gte(schema.creatorPayouts.createdAt, since))
+      .groupBy(sql`1`),
+  ]);
+  const map = new Map<string, DaySeries>();
+  for (let i = days - 1; i >= 0; i--) {
+    const day = new Date(Date.now() - i * DAY_MS).toISOString().slice(0, 10);
+    map.set(day, { day, curveSol: 0, lpSol: 0, creatorSol: 0, usd: 0 });
+  }
+  for (const c of claims) {
+    const d = map.get(c.day);
+    if (!d) continue;
+    const sol = Number(c.lamports) / LAMPORTS_PER_SOL;
+    // The creator vault claim is money that goes out again, not ours.
+    if (c.source === "creator_curve") continue;
+    if (c.source === "cpmm_lp") d.lpSol += sol;
+    else d.curveSol += sol;
+    d.usd += Number(c.usd);
+  }
+  for (const p of payouts) {
+    const d = map.get(p.day);
+    if (d) d.creatorSol += Number(p.lamports) / LAMPORTS_PER_SOL;
+  }
+  return [...map.values()];
+}
+
+export interface VolumeSummary {
+  /** Sum of every coin's rolling 24h volume (USD). */
+  day: number;
+  /** Implied from platform fees claimed in the window (SOL). */
+  weekSolImplied: number;
+  lifetimeSolImplied: number;
+}
+
+/** Traded volume: 24h from the rollups; 7d / lifetime implied by fees (fee ÷ 0.50%). */
+export async function volumeSummary(): Promise<VolumeSummary> {
+  const db = getDb();
+  const since = new Date(Date.now() - 7 * DAY_MS);
+  const curveFee = and(eq(schema.feeClaims.source, "curve_platform"));
+  const [[day], [week], [life]] = await Promise.all([
+    db.select({ usd: sql<number>`coalesce(sum(${schema.tokens.volume24hUsd}), 0)` }).from(schema.tokens).where(and(eq(schema.tokens.kind, "curve"), eq(schema.tokens.flagged, false))),
+    db.select({ lamports: sql<string>`coalesce(sum(${schema.feeClaims.amount}), 0)::text` }).from(schema.feeClaims).where(and(curveFee, gte(schema.feeClaims.claimedAt, since))),
+    db.select({ lamports: sql<string>`coalesce(sum(${schema.feeClaims.amount}), 0)::text` }).from(schema.feeClaims).where(curveFee),
+  ]);
+  const implied = (lamports: string) => (Number(lamports) / LAMPORTS_PER_SOL) / (PLATFORM_FEE_FRACTION || 0.005);
+  return { day: Number(day.usd), weekSolImplied: implied(week.lamports), lifetimeSolImplied: implied(life.lamports) };
+}
+
+export interface HotWallet {
+  name: string;
+  address: string;
+  sol: number;
+  /** Below this the jobs start failing for lack of fees/rent. */
+  low: number;
+  note: string;
+}
+
+/** Balances of the wallets the jobs sign with. */
+export async function hotWallets(): Promise<HotWallet[]> {
+  const wallets: Omit<HotWallet, "sol">[] = [];
+  const launcher = process.env.NEXT_PUBLIC_LAUNCHER_WALLET;
+  if (launcher) wallets.push({ name: "Launcher", address: launcher, low: 0.1, note: "creates coins; users pay it rent + first buy" });
+  try {
+    wallets.push({ name: "Claimer", address: loadServerKeypair("CLAIMER", "mainnet-beta").publicKey.toBase58(), low: 0.03, note: "claims platform fees, sweeps to treasury" });
+  } catch {
+    /* no claimer key here */
+  }
+  const harvest = process.env.HARVEST_WALLET;
+  if (harvest) wallets.push({ name: "Harvest", address: harvest, low: 0.02, note: "collects graduated-pool fees" });
+  if (!wallets.length) return [];
+  const connection = serverConnection("mainnet-beta");
+  const infos = await connection.getMultipleAccountsInfo(wallets.map((w) => new PublicKey(w.address)));
+  return wallets.map((w, i) => ({ ...w, sol: (infos[i]?.lamports ?? 0) / LAMPORTS_PER_SOL }));
+}
+
+/** Fees waiting in graduated pools' locked positions (from Raydium's position API). */
+export async function unclaimedPoolFees(): Promise<{ positions: number; usd: number } | null> {
+  const harvest = process.env.HARVEST_WALLET;
+  if (!harvest) return null;
+  try {
+    const positions = await findLockedPositions(serverConnection("mainnet-beta"), new PublicKey(harvest));
+    let usd = 0;
+    for (const p of positions.slice(0, 20)) {
+      const res = await fetch(`https://dynamic-ipfs.raydium.io/lock/cpmm/position?id=${p.lockPda}`, { next: { revalidate: 300 } });
+      if (!res.ok) continue;
+      const data = (await res.json()) as { positionInfo?: { unclaimedFee?: { usdValue?: number } } };
+      usd += data.positionInfo?.unclaimedFee?.usdValue ?? 0;
+    }
+    return { positions: positions.length, usd };
+  } catch {
+    return null;
+  }
+}
+
+export interface AdminCoin {
+  mint: string;
+  name: string;
+  symbol: string;
+  image: string;
+  creator: string;
+  createdAt: number;
+  status: string;
+  flagged: boolean;
+  marketCapUsd: number | null;
+  volume1hUsd: number | null;
+  volume24hUsd: number | null;
+  trades24h: number | null;
+  holders: number | null;
+  progressBps: number | null;
+  /** Paid to this coin's creator so far (SOL). */
+  creatorPaidSol: number;
+  /** Our take, estimated as twice the creator's (0.50% vs 0.25%). */
+  ourFeesSolEst: number;
+}
+
+/** Every curve coin (hidden ones included) with the numbers that matter. */
+export async function adminCoins(): Promise<AdminCoin[]> {
+  const db = getDb();
+  const [rows, paid] = await Promise.all([
+    db.select().from(schema.tokens).where(eq(schema.tokens.kind, "curve")).orderBy(desc(schema.tokens.createdAt)),
+    db
+      .select({ mint: schema.creatorPayouts.mint, lamports: sql<string>`sum(${schema.creatorPayouts.amount})::text` })
+      .from(schema.creatorPayouts)
+      .groupBy(schema.creatorPayouts.mint),
+  ]);
+  const paidBy = new Map(paid.map((p) => [p.mint, Number(p.lamports) / LAMPORTS_PER_SOL]));
+  return rows.map((r) => {
+    const creatorPaidSol = paidBy.get(r.mint) ?? 0;
+    return {
+      mint: r.mint,
+      name: r.name,
+      symbol: r.symbol,
+      image: r.image,
+      creator: r.creator,
+      createdAt: r.createdAt.getTime(),
+      status: r.status ?? "live",
+      flagged: r.flagged,
+      marketCapUsd: r.marketCapUsd,
+      volume1hUsd: r.volume1hUsd,
+      volume24hUsd: r.volume24hUsd,
+      trades24h: r.trades24h,
+      holders: r.holders,
+      progressBps: r.progressBps,
+      creatorPaidSol,
+      ourFeesSolEst: creatorPaidSol * 2,
+    };
+  });
+}
+
+/** Curve launches per UTC day, oldest first (zero-filled). */
+export async function launchesByDay(days = 30): Promise<{ day: string; count: number }[]> {
+  const db = getDb();
+  const since = new Date(Date.now() - days * DAY_MS);
+  const rows = await db
+    .select({ day: sql<string>`to_char(date_trunc('day', ${schema.tokens.createdAt}), 'YYYY-MM-DD')`, count: sql<number>`count(*)::int` })
+    .from(schema.tokens)
+    .where(and(eq(schema.tokens.kind, "curve"), gte(schema.tokens.createdAt, since)))
+    .groupBy(sql`1`);
+  const by = new Map(rows.map((r) => [r.day, r.count]));
+  return Array.from({ length: days }, (_, i) => {
+    const day = new Date(Date.now() - (days - 1 - i) * DAY_MS).toISOString().slice(0, 10);
+    return { day, count: by.get(day) ?? 0 };
+  });
+}
