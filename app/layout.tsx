@@ -3,6 +3,8 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { SolanaProviders } from "@/components/solana-providers";
 import { AppShell } from "@/components/app-shell";
+import { EvmProviders } from "@/components/evm-providers";
+import { ChainProvider } from "@/lib/chain-context";
 import { TrackBeacon } from "@/components/track-beacon";
 
 const geistSans = Geist({
@@ -45,7 +47,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col bg-ink text-zinc-100">
         <TrackBeacon />
         <SolanaProviders>
-          <AppShell>{children}</AppShell>
+          <EvmProviders>
+            <ChainProvider>
+              <AppShell>{children}</AppShell>
+            </ChainProvider>
+          </EvmProviders>
         </SolanaProviders>
       </body>
     </html>

@@ -47,7 +47,7 @@ export async function rollupCurveTokens(opts: { withHolders?: boolean } = {}): P
   const rows = await db
     .select({ mint: schema.tokens.mint, poolId: schema.tokens.poolId, status: schema.tokens.status, decimals: schema.tokens.decimals })
     .from(schema.tokens)
-    .where(and(eq(schema.tokens.kind, "curve"), ne(schema.tokens.status, "delisted")));
+    .where(and(eq(schema.tokens.kind, "curve"), eq(schema.tokens.chain, "solana"), ne(schema.tokens.status, "delisted")));
   const live = rows.filter((r) => r.poolId);
   if (!live.length) return { scanned: 0, updated: 0, graduated: 0, errors: 0, solUsd, ms: Date.now() - started };
 

@@ -82,6 +82,23 @@ export const tokens = pgTable(
     priceChange24hPct: doublePrecision("price_change_24h_pct"),
     /** Up to 48 sampled closes over the trailing 24 h, JSON array (rollup job). */
     sparkline: text("sparkline"),
+
+    // ── Chain (Solana curve vs Robinhood / Uniswap v4) ───────────────────
+    /** "solana" | "robinhood" */
+    chain: text("chain").notNull().default("solana"),
+    chainId: integer("chain_id"),
+    /** EVM: launch tx hash + block; `mint` holds the 0x token address. */
+    createTxHash: text("create_tx_hash"),
+    createdBlock: bigint("created_block", { mode: "bigint" }),
+    /** Uniswap v4 position NFT of the creator's liquidity, and its lock. */
+    positionTokenId: text("position_token_id"),
+    lockContract: text("lock_contract"),
+    lockedUntil: timestamp("locked_until", { withTimezone: true }),
+    liquidityUsd: doublePrecision("liquidity_usd"),
+    /** DexScreener pair address for market data. */
+    pairAddress: text("pair_address"),
+    /** LP fee of the pool in pips (1e6 = 100%). */
+    lpFee: integer("lp_fee"),
   },
   (t) => [
     index("tokens_created_at_idx").on(t.createdAt),
@@ -90,6 +107,7 @@ export const tokens = pgTable(
     index("tokens_pool_id_idx").on(t.poolId),
     index("tokens_market_cap_idx").on(t.marketCapUsd),
     index("tokens_volume_24h_idx").on(t.volume24hUsd),
+    index("tokens_chain_created_idx").on(t.chain, t.createdAt),
   ]
 );
 

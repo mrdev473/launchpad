@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PublicKey } from "@solana/web3.js";
+import { EvmTokenPage } from "@/components/token/evm-token-page";
+import { isEvmAddress } from "@/lib/evm/chain";
 import { enrichLaunch, getLaunch, type Launch } from "@/lib/launches";
 import { explorerUrl } from "@/lib/network";
 import { ShareActions } from "./share-actions";
@@ -12,12 +14,14 @@ import { CurveTokenPage } from "@/components/token/curve-token-page";
  *  through CoinFast (i.e. present in the registry) get a page. */
 const loadCoin = cache(async (mint: string): Promise<Launch | null> => {
   try {
-    new PublicKey(mint);
+    if (!isEvmAddress(mint)) new PublicKey(mint);
   } catch {
     return null;
   }
   const launch = await getLaunch(mint);
-  return launch ? enrichLaunch(launch) : null;
+  if (!launch) return null;
+  // On-chain enrichment is Solana-only; Robinhood rows are complete from the indexer.
+  return launch.chain === "robinhood" ? launch : enrichLaunch(launch);
 });
 
 export async function generateMetadata(
@@ -69,6 +73,9 @@ export default async function CoinPage(props: PageProps<"/coin/[mint]">) {
   const launch = await loadCoin(mint);
   if (!launch) notFound();
 
+  if (launch.chain === "robinhood") {
+    return <EvmTokenPage launch={launch} />;
+  }
   if (launch.kind === "curve" && launch.poolId) {
     return <CurveTokenPage launch={launch} />;
   }

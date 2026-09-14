@@ -42,6 +42,19 @@ export interface Launch {
   priceQuote?: number;
   /** Raydium CPMM pool after graduation. */
   dexPoolId?: string;
+  /** "solana" | "robinhood" (missing = solana). */
+  chain?: "solana" | "robinhood";
+  createTxHash?: string;
+  positionTokenId?: string;
+  lockedUntil?: number;
+  lpFee?: number;
+  pairAddress?: string;
+  liquidityUsd?: number;
+  priceUsd?: number;
+  marketCapUsd?: number;
+  volume24hUsd?: number;
+  trades24h?: number;
+  priceChange24hPct?: number;
 }
 
 /** Largest page the site-wide feed will serve in one request. */
@@ -71,6 +84,18 @@ function toLaunch(row: TokenRow): Launch {
     progressBps: row.progressBps ?? undefined,
     priceQuote: row.priceQuote ?? undefined,
     dexPoolId: row.dexPoolId ?? undefined,
+    chain: row.chain === "robinhood" ? "robinhood" : "solana",
+    createTxHash: row.createTxHash ?? undefined,
+    positionTokenId: row.positionTokenId ?? undefined,
+    lockedUntil: row.lockedUntil?.getTime(),
+    lpFee: row.lpFee ?? undefined,
+    pairAddress: row.pairAddress ?? undefined,
+    liquidityUsd: row.liquidityUsd ?? undefined,
+    priceUsd: row.priceUsd ?? undefined,
+    marketCapUsd: row.marketCapUsd ?? undefined,
+    volume24hUsd: row.volume24hUsd ?? undefined,
+    trades24h: row.trades24h ?? undefined,
+    priceChange24hPct: row.priceChange24hPct ?? undefined,
   };
 }
 
