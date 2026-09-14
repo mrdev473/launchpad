@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { SolanaProviders } from "@/components/solana-providers";
-import { SiteHeader } from "@/components/site-header";
+import { AppShell } from "@/components/app-shell";
 import { TrackBeacon } from "@/components/track-beacon";
 
 const geistSans = Geist({
@@ -45,8 +45,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col bg-ink text-zinc-100">
         <TrackBeacon />
         <SolanaProviders>
-          <SiteHeader />
-          {children}
+          <AppShell>{children}</AppShell>
         </SolanaProviders>
       </body>
     </html>

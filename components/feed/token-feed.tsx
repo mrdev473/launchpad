@@ -1,33 +1,45 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import type { FeedPage, FeedSort, FeedToken } from "@/lib/feed";
 import { TokenCard } from "./token-card";
 
-const SORTS: { id: FeedSort; label: string }[] = [
-  { id: "mcap", label: "Market cap" },
-  { id: "new", label: "Newest" },
-  { id: "volume", label: "24h volume" },
+type Tab = "trending" | "new" | "soon" | "graduated";
+
+const TABS: { id: Tab; label: string; sort: FeedSort; status: "live" | "graduated" | null }[] = [
+  { id: "trending", label: "Trending", sort: "trending", status: null },
+  { id: "new", label: "New", sort: "new", status: null },
+  { id: "soon", label: "Soon", sort: "progress", status: "live" },
+  { id: "graduated", label: "Graduated", sort: "mcap", status: "graduated" },
 ];
 
-/** Search + sort tabs + cards; first page from the server, then polled. */
-export function TokenFeed({ initial, initialSort = "mcap", initialQuery = "" }: { initial: FeedPage; initialSort?: FeedSort; initialQuery?: string }) {
-  const [sort, setSort] = useState<FeedSort>(initialSort);
+const SORTS: { id: FeedSort; label: string }[] = [
+  { id: "trending", label: "Trending" },
+  { id: "mcap", label: "Market cap" },
+  { id: "volume", label: "24h volume" },
+  { id: "new", label: "Newest" },
+  { id: "progress", label: "Closest to graduation" },
+];
+
+/** Tabs + sort + cards; first page from the server, then polled every 10 s. */
+export function TokenFeed({ initial, initialQuery = "" }: { initial: FeedPage; initialQuery?: string }) {
+  const [tab, setTab] = useState<Tab>("trending");
+  const [sortOverride, setSortOverride] = useState<FeedSort | null>(null);
   const [q, setQ] = useState(initialQuery);
-  const [status, setStatus] = useState<"" | "live" | "graduated">("");
   const [page, setPage] = useState<FeedPage>(initial);
   const [loadingMore, setLoadingMore] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
+
+  const cfg = TABS.find((t) => t.id === tab)!;
+  const sort = sortOverride ?? cfg.sort;
 
   const params = (cursor?: string | null) => {
     const sp = new URLSearchParams({ sort });
     if (q.trim()) sp.set("q", q.trim());
-    if (status) sp.set("status", status);
+    if (cfg.status) sp.set("status", cfg.status);
     if (cursor) sp.set("cursor", cursor);
     return sp.toString();
   };
 
-  // Reload on sort / search / status change, then keep polling every 10 s.
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
@@ -35,7 +47,7 @@ export function TokenFeed({ initial, initialSort = "mcap", initialQuery = "" }: 
         const res = await fetch(`/api/feed?${params()}`, { cache: "no-store" });
         if (res.ok) {
           const data = (await res.json()) as FeedPage;
-          if (!cancelled) setPage((prev) => (prev.tokens.length > data.tokens.length && !q && !cursorChanged(prev, data) ? mergeHead(prev, data) : data));
+          if (!cancelled) setPage((prev) => (prev.tokens.length > data.tokens.length && !q && prev.nextCursor === data.nextCursor ? mergeHead(prev, data) : data));
         }
       } catch {
         /* keep last */
@@ -49,19 +61,7 @@ export function TokenFeed({ initial, initialSort = "mcap", initialQuery = "" }: 
       clearInterval(id);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sort, q, status]);
-
-  // Ctrl/⌘-K focuses search.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        inputRef.current?.focus();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [sort, q, tab]);
 
   const loadMore = async () => {
     if (!page.nextCursor || loadingMore) return;
@@ -77,52 +77,48 @@ export function TokenFeed({ initial, initialSort = "mcap", initialQuery = "" }: 
 
   return (
     <section>
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="relative min-w-[240px] flex-1">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-1.5">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => {
+                setTab(t.id);
+                setSortOverride(null);
+              }}
+              className={`chip !px-4 !py-2 !text-[13px] font-semibold ${tab === t.id ? "!border-white/20 !bg-white/[0.08] !text-zinc-100" : ""}`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        <div className="ml-auto flex w-full items-center gap-2 sm:w-auto">
           <input
-            ref={inputRef}
-            className="field-input h-11 pr-14"
-            placeholder="Search name, ticker or contract address"
+            className="field-input h-10 w-full !py-0 text-sm sm:w-64"
+            placeholder="Search all coins"
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
-          <kbd className="pointer-events-none absolute inset-y-0 right-3 grid place-items-center font-mono text-[10px] text-zinc-600">⌘K</kbd>
-        </div>
-        <div className="flex items-center gap-2 text-xs text-zinc-500">
-          <span className="hidden sm:inline">Sort</span>
-          <div className="flex items-center gap-1 rounded-xl border border-white/10 bg-white/[0.03] p-1">
+          <select
+            value={sort}
+            onChange={(e) => setSortOverride(e.target.value as FeedSort)}
+            className="field-input h-10 w-auto !py-0 pr-8 text-sm"
+            aria-label="Sort"
+          >
             {SORTS.map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                onClick={() => setSort(s.id)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${sort === s.id ? "bg-accent/15 text-accent" : "text-zinc-400 hover:text-zinc-100"}`}
-              >
-                {s.label}
-              </button>
+              <option key={s.id} value={s.id}>{s.label}</option>
             ))}
-          </div>
+          </select>
         </div>
       </div>
-      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-white/[0.06] pt-4">
-        <span className="mr-1 text-xs text-zinc-500">Show</span>
-        {([["", "All"], ["live", "On the curve"], ["graduated", "Graduated"]] as const).map(([id, label]) => (
-          <button key={id} type="button" onClick={() => setStatus(id)} className={`chip ${status === id ? "chip-active" : ""}`}>
-            {label}
-          </button>
-        ))}
-        <span className="chip ml-auto opacity-70" title="More quote assets coming soon">
-          <span className="inline-block size-2 rounded-full bg-gradient-to-br from-[#9945FF] to-[#14F195]" /> Paired with SOL
-        </span>
-      </div>
-      <h2 className="mt-6 text-sm font-semibold text-zinc-300">All coins <span className="font-mono text-xs text-zinc-600">{page.total}</span></h2>
 
       {page.tokens.length === 0 ? (
-        <div className="card mt-3 p-10 text-center">
-          <p className="text-sm text-zinc-400">{q ? "No coins match that search." : "No coins on the curve yet — launch the first one."}</p>
+        <div className="card mt-5 p-12 text-center">
+          <p className="text-sm text-zinc-400">{q ? "No coins match that search." : tab === "graduated" ? "No coin has graduated yet." : "No coins yet — launch the first one."}</p>
         </div>
       ) : (
-        <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-5">
           {page.tokens.map((t: FeedToken) => (
             <TokenCard key={t.mint} t={t} />
           ))}
@@ -138,10 +134,6 @@ export function TokenFeed({ initial, initialSort = "mcap", initialQuery = "" }: 
       )}
     </section>
   );
-}
-
-function cursorChanged(a: FeedPage, b: FeedPage): boolean {
-  return a.nextCursor !== b.nextCursor && a.tokens.length <= (b.tokens.length || 0);
 }
 
 /** Polling returns only the first page; keep already-loaded extra pages. */

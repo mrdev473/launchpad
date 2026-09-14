@@ -1,27 +1,19 @@
 import Link from "next/link";
 import type { Launch } from "@/lib/launches";
 import { explorerUrl } from "@/lib/network";
-import {
-  get24hVolumeSol,
-  getCandles,
-  getHolders,
-  getTokenState,
-  getTrades,
-  jupiterSwapUrl,
-  raydiumLaunchpadUrl,
-  raydiumSwapUrl,
-} from "@/lib/token-data";
-import { shortAddr } from "@/lib/format";
+import { get24hVolumeSol, getCandles, getHolders, getTokenState, getTrades, raydiumLaunchpadUrl, raydiumSwapUrl } from "@/lib/token-data";
+import { fmtSol, fmtUsd, shortAddr } from "@/lib/format";
 import { timeAgo } from "@/lib/time-ago";
 import { xIntentUrl } from "@/lib/share";
-import { CopyButton } from "./copy-button";
 import { CoinLogo } from "@/components/coin-logo";
+import { CopyButton } from "./copy-button";
 import { HoldersTable } from "./holders-table";
 import { LiveStats } from "./live-stats";
 import { PriceChart } from "./price-chart";
 import { RecentTrades } from "./recent-trades";
+import { TradeBox } from "./trade-box";
 
-/** StonkFun-style token page: stats, chart, holders, swap on Jupiter. */
+/** Coin page: identity, stat pills, chart and lists on the left; buy/sell on the right. */
 export async function CurveTokenPage({ launch }: { launch: Launch }) {
   const poolId = launch.poolId!;
   const [state, candles, vol, trades] = await Promise.all([
@@ -34,129 +26,99 @@ export async function CurveTokenPage({ launch }: { launch: Launch }) {
     ? await getHolders(launch.network, launch.mint, state.vaultA, state.supply, launch.decimals ?? 6).catch(() => [])
     : [];
   const graduated = state?.status === 2;
-  const socials: [string, string][] = (
-    [
-      ["Website", launch.website],
-      ["X", launch.twitter],
-      ["Telegram", launch.telegram],
-    ] as [string, string | undefined][]
-  ).filter((s): s is [string, string] => Boolean(s[1]));
+  const decimals = launch.decimals ?? 6;
+  const links: { label: string; href: string }[] = [];
+  if (launch.twitter) links.push({ label: launch.twitter.replace(/^https?:\/\/(www\.)?(x|twitter)\.com\//i, "@").replace(/\/$/, ""), href: launch.twitter });
+  if (launch.telegram) links.push({ label: "Telegram", href: launch.telegram });
+  if (launch.website) links.push({ label: launch.website.replace(/^https?:\/\//, "").replace(/\/$/, ""), href: launch.website });
+  links.push({ label: "Solscan", href: explorerUrl(`token/${launch.mint}`, launch.network) });
+  links.push({ label: graduated ? "Raydium pool" : "Raydium", href: graduated ? raydiumSwapUrl(launch.mint) : raydiumLaunchpadUrl(launch.mint) });
 
   return (
     <main className="relative flex-1">
-      <div aria-hidden className="hero-glow pointer-events-none absolute inset-x-0 top-0 h-[420px]" />
-      <div className="relative mx-auto w-full max-w-7xl px-4 pb-24 pt-8 sm:px-6">
-        <Link href="/" className="text-xs text-zinc-500 hover:text-zinc-300">← All coins</Link>
+      <div className="mx-auto w-full max-w-7xl px-4 pb-24 pt-5 sm:px-6 sm:pt-8">
+        <Link href="/" className="inline-flex items-center gap-1 text-sm text-zinc-500 hover:text-zinc-200">
+          <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m15 5-7 7 7 7" /></svg>
+          all coins
+        </Link>
 
-        {/* Header */}
-        <div className="card mt-4 flex flex-wrap items-center justify-between gap-4 p-5">
-          <div className="flex items-center gap-4">
-            <CoinLogo src={launch.image} symbol={launch.symbol} mint={launch.mint} className="size-16" ring="ring-2 ring-pos/30" />
-            <div>
-              <h1 className="flex flex-wrap items-center gap-2 text-2xl font-extrabold tracking-tight">
-                {launch.name}
-                <span className="font-mono text-base font-semibold text-pos">${launch.symbol}</span>
-                <span className={`rounded px-1.5 py-px text-[10px] font-bold uppercase tracking-wider ${graduated ? "bg-white/10 text-zinc-300" : "bg-accent/15 text-accent"}`}>
-                  {graduated ? "Graduated" : "Live on curve"}
-                </span>
-              </h1>
-              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-500">
-                <span>Paired with SOL</span>
-                <span>·</span>
-                <span>launched {timeAgo(launch.createdAt)} by <a className="font-mono hover:text-accent" href={explorerUrl(`account/${launch.creator}`, launch.network)} target="_blank" rel="noopener noreferrer">{shortAddr(launch.creator)}</a></span>
-                <span>·</span>
-                <CopyButton text={launch.mint} label={`CA ${shortAddr(launch.mint)}`} />
+        <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+          {/* Left */}
+          <div className="min-w-0">
+            <div className="flex items-center gap-4">
+              <CoinLogo src={launch.image} symbol={launch.symbol} mint={launch.mint} className="size-20 !rounded-2xl sm:size-24" ring="ring-1 ring-white/10" />
+              <div className="min-w-0">
+                <h1 className="flex flex-wrap items-center gap-x-3 gap-y-1 text-3xl font-extrabold tracking-tight sm:text-4xl">
+                  <span className="truncate">{launch.symbol}</span>
+                  <CopyButton text={launch.mint} label={shortAddr(launch.mint)} className="!text-xs !font-normal" />
+                </h1>
+                <p className="mt-1 truncate text-lg text-zinc-400">{launch.name}</p>
+                <p className="mt-1 text-xs text-zinc-600">
+                  launched {timeAgo(launch.createdAt)} by{" "}
+                  <a className="font-mono hover:text-accent" href={explorerUrl(`account/${launch.creator}`, launch.network)} target="_blank" rel="noopener noreferrer">{shortAddr(launch.creator)}</a>
+                </p>
               </div>
             </div>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <a className="btn-primary h-10 px-5 text-sm" href={jupiterSwapUrl(launch.mint)} target="_blank" rel="noopener noreferrer">
-              Swap on Jupiter ↗
-            </a>
-            <a className="btn-secondary h-10 px-4 text-sm" href={graduated ? raydiumSwapUrl(launch.mint) : raydiumLaunchpadUrl(launch.mint)} target="_blank" rel="noopener noreferrer">
-              Raydium ↗
-            </a>
-            <a className="btn-secondary h-10 px-4 text-sm" href={xIntentUrl(launch.symbol, launch.mint)} target="_blank" rel="noopener noreferrer">
-              Share ↗
-            </a>
-          </div>
-        </div>
 
-        {state ? (
-          <div className="mt-4">
-            <LiveStats
-              mint={launch.mint}
-              initial={{ ...state, volume24hSol: vol.volumeSol, volume24hUsd: vol.volumeSol * state.solUsd, trades24h: vol.trades }}
-            />
-          </div>
-        ) : (
-          <p className="mt-4 rounded-xl border border-warn/30 bg-warn/10 px-4 py-3 text-sm text-warn">
-            Live data is temporarily unavailable — the coin still exists on-chain.
-          </p>
-        )}
-
-        <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
-          <div className="grid gap-4">
-            <PriceChart mint={launch.mint} solUsd={state?.solUsd ?? 0} supply={state?.supply ?? 1e9} initial={candles} />
-            <RecentTrades mint={launch.mint} symbol={launch.symbol} creator={launch.creator} network={launch.network} initial={trades} />
-            <HoldersTable holders={holders} creator={launch.creator} priceUsd={state?.priceUsd ?? 0} symbol={launch.symbol} network={launch.network} />
-          </div>
-
-          <div className="grid content-start gap-4">
-            <div className="card p-5">
-              <h2 className="text-sm font-semibold">Trade ${launch.symbol}</h2>
-              <p className="mt-1 text-xs leading-relaxed text-zinc-500">
-                {graduated
-                  ? "Buy or sell straight from your wallet on Jupiter. This coin graduated: it trades in a locked Raydium pool and the pool's fees are shared between the creator and CoinBlast."
-                  : "Buy or sell straight from your wallet on Jupiter. Every trade pays 0.25% to Raydium, 0.50% to CoinBlast and 0.25% to the creator. After graduation the locked pool's fees keep flowing to both."}
-              </p>
-              <a className="btn-primary mt-4 h-11 w-full text-sm" href={jupiterSwapUrl(launch.mint)} target="_blank" rel="noopener noreferrer">
-                Open Jupiter ↗
-              </a>
-            </div>
-
-            {launch.description?.trim() && (
-              <div className="card p-5">
-                <h2 className="text-sm font-semibold">About</h2>
-                <p className="mt-2 text-sm leading-relaxed text-zinc-400">{launch.description}</p>
-                {socials.length > 0 && (
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {socials.map(([label, href]) => (
-                      <a key={label} className="btn-secondary px-3 py-1.5 text-xs" href={href} target="_blank" rel="noopener noreferrer">{label} ↗</a>
-                    ))}
-                  </div>
-                )}
-              </div>
+            {state ? (
+              <>
+                <div className="mt-5">
+                  <LiveStats mint={launch.mint} initial={{ ...state, volume24hSol: vol.volumeSol, volume24hUsd: vol.volumeSol * state.solUsd, trades24h: vol.trades }} />
+                </div>
+                <div className="mt-4">
+                  <PriceChart mint={launch.mint} solUsd={state.solUsd} supply={state.supply} initial={candles} />
+                </div>
+              </>
+            ) : (
+              <p className="mt-5 rounded-xl border border-warn/30 bg-warn/10 px-4 py-3 text-sm text-warn">Live data is temporarily unavailable — the coin still exists on-chain.</p>
             )}
 
-            <dl className="card grid gap-2 p-5 text-xs">
-              <Row label="Token mint" value={launch.mint} network={launch.network} path="token" />
-              <Row label="Curve pool" value={poolId} network={launch.network} path="account" />
-              {launch.dexPoolId && <Row label="Raydium pool" value={launch.dexPoolId} network={launch.network} path="account" />}
-              <Row label="Quote" value="SOL" />
-              <Row label="Supply" value="1,000,000,000" />
-              <Row label="Creator" value={launch.creator} network={launch.network} path="account" />
-            </dl>
+            <div className="card mt-4 p-5">
+              <p className="font-mono text-[11px] uppercase tracking-[0.15em] text-zinc-500">About</p>
+              {launch.description?.trim() && <p className="mt-2 text-sm leading-relaxed text-zinc-300">{launch.description}</p>}
+              <div className="mt-3 flex flex-wrap gap-2">
+                {links.map((l) => (
+                  <a key={l.href} className="chip !text-xs" href={l.href} target="_blank" rel="noopener noreferrer">{l.label} ↗</a>
+                ))}
+                <a className="chip !text-xs" href={xIntentUrl(launch.symbol, launch.mint)} target="_blank" rel="noopener noreferrer">Share on X ↗</a>
+              </div>
+            </div>
+
+            <div className="mt-4">
+              <RecentTrades mint={launch.mint} symbol={launch.symbol} creator={launch.creator} network={launch.network} initial={trades} />
+            </div>
+            <div className="mt-4">
+              <HoldersTable holders={holders} creator={launch.creator} priceUsd={state?.priceUsd ?? 0} symbol={launch.symbol} network={launch.network} />
+            </div>
           </div>
+
+          {/* Right */}
+          <aside className="lg:sticky lg:top-[84px] lg:self-start">
+            {state && <TradeBox mint={launch.mint} symbol={launch.symbol} decimals={decimals} initial={state} />}
+            <div className="card mt-3 p-4 text-sm">
+              {graduated ? (
+                <div className="flex items-center gap-2">
+                  <span className="chip !border-accent/40 !bg-accent/10 !text-accent">Graduated</span>
+                  <span className="text-zinc-300">Trading on Raydium</span>
+                </div>
+              ) : state ? (
+                <>
+                  <div className="flex items-center justify-between">
+                    <span className="chip !border-accent/40 !bg-accent/10 !text-accent">On the curve</span>
+                    <span className="font-mono text-xs text-zinc-400">{(state.progressBps / 100).toFixed(1)}%</span>
+                  </div>
+                  <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/[0.06]">
+                    <div className="h-full rounded-full bg-gradient-to-r from-[#00c065] to-[#45ffab]" style={{ width: `${Math.max(state.progressBps / 100, 0.5)}%` }} />
+                  </div>
+                  <p className="mt-2 text-xs text-zinc-500">
+                    {fmtSol(state.raisedSol, 2)} of {state.targetSol} SOL raised. At {state.targetSol} SOL the liquidity locks into a Raydium pool for good. Graduation market cap ≈ {fmtUsd(state.graduationMarketCapUsd, { compact: true })}.
+                  </p>
+                </>
+              ) : null}
+            </div>
+          </aside>
         </div>
       </div>
     </main>
-  );
-}
-
-function Row({ label, value, network, path }: { label: string; value: string; network?: Launch["network"]; path?: string }) {
-  const isAddr = value.length > 30;
-  return (
-    <div className="flex items-center justify-between gap-3">
-      <dt className="text-zinc-500">{label}</dt>
-      <dd className="flex items-center gap-2 font-mono text-zinc-300">
-        {isAddr && network && path ? (
-          <a href={explorerUrl(`${path}/${value}`, network)} target="_blank" rel="noopener noreferrer" className="hover:text-accent">{shortAddr(value, 5)}</a>
-        ) : (
-          value
-        )}
-        {isAddr && <CopyButton text={value} label="copy" />}
-      </dd>
-    </div>
   );
 }
