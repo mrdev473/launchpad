@@ -52,6 +52,18 @@ function formatSupply(supply: string): string {
   }
 }
 
+/** DexScreener lists a coin only once it has a pool somewhere. Cached 5 min. */
+async function dexScreenerHasPair(mint: string): Promise<boolean> {
+  try {
+    const res = await fetch(`https://api.dexscreener.com/latest/dex/tokens/${mint}`, { next: { revalidate: 300 } });
+    if (!res.ok) return false;
+    const data = (await res.json()) as { pairs?: unknown[] | null };
+    return Array.isArray(data.pairs) && data.pairs.length > 0;
+  } catch {
+    return false;
+  }
+}
+
 export default async function CoinPage(props: PageProps<"/coin/[mint]">) {
   const { mint } = await props.params;
   const launch = await loadCoin(mint);
@@ -62,6 +74,10 @@ export default async function CoinPage(props: PageProps<"/coin/[mint]">) {
   }
 
   const mainnet = launch.network === "mainnet-beta";
+
+  // Coins from the old mint tool only have a chart once someone made a pool.
+
+  const hasChart = mainnet && (await dexScreenerHasPair(launch.mint));
   const socials: [string, string][] = [
     ["Website", launch.website ?? ""],
     ["Twitter / X", launch.twitter ?? ""],
@@ -155,14 +171,16 @@ export default async function CoinPage(props: PageProps<"/coin/[mint]">) {
                     >
                       {launch.kind === "curve" ? "Trade on Raydium ↗" : "Buy on Raydium ↗"}
                     </a>
-                    <a
-                      className="btn-secondary px-4 py-2 text-sm"
-                      href={`https://dexscreener.com/solana/${launch.mint}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      Chart ↗
-                    </a>
+                    {hasChart && (
+                      <a
+                        className="btn-secondary px-4 py-2 text-sm"
+                        href={`https://dexscreener.com/solana/${launch.mint}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Chart ↗
+                      </a>
+                    )}
                   </>
                 )}
                 {socials.map(([label, href]) => (

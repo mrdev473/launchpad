@@ -16,6 +16,10 @@ import { readVaults } from "@/lib/jobs/claim-fees";
 import { serverConnection } from "@/lib/server-rpc";
 import { explorerUrl } from "@/lib/network";
 import { timeAgo } from "@/lib/time-ago";
+import { fmtUsd } from "@/lib/format";
+import { adminCoins, hotWallets, launchesByDay, revenueByDay, unclaimedPoolFees, volumeSummary } from "@/lib/admin-data";
+import { DayChart } from "@/components/admin/day-chart";
+import { CoinsTable } from "@/components/admin/coins-table";
 
 export const metadata: Metadata = {
   title: "Admin — CoinBlast",
@@ -142,7 +146,7 @@ export default async function AdminPage() {
     );
   }
 
-  const [launches, reports, stats, credits, liveNow, revenue, vaults] = await Promise.all([
+  const [launches, reports, stats, credits, liveNow, revenue, vaults, byDay, volume, wallets, poolFees, coins, launchDays] = await Promise.all([
     readLaunches(),
     readReports(),
     readStats(),
@@ -150,8 +154,16 @@ export default async function AdminPage() {
     getLiveCount(),
     getRevenueSummary().catch(() => null),
     readVaults(serverConnection("mainnet-beta")).catch(() => null),
+    revenueByDay(30).catch(() => []),
+    volumeSummary().catch(() => null),
+    hotWallets().catch(() => []),
+    unclaimedPoolFees().catch(() => null),
+    adminCoins().catch(() => []),
+    launchesByDay(30).catch(() => []),
   ]);
   const curveCount = launches.filter((l) => l.kind === "curve").length;
+  const graduatedCount = coins.filter((c) => c.status === "graduated").length;
+  const earned30d = byDay.reduce((s, d) => s + d.curveSol + d.lpSol, 0);
 
   const today = sumDays(stats, 1);
   const week = sumDays(stats, 7);
@@ -239,21 +251,60 @@ export default async function AdminPage() {
         />
       </div>
 
-      <Card title="Launchpad revenue (platform fee, SOL)">
+      <Card title="Money (SOL)">
         {!revenue ? (
           <p className="text-sm text-zinc-600">Revenue tables unavailable.</p>
         ) : (
           <>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <Tile label="Claimed, 24h" value={revenue.claimedSol.day.toFixed(4)} accent={revenue.claimedSol.day > 0} />
-              <Tile label="Claimed, 7 days" value={revenue.claimedSol.week.toFixed(4)} />
-              <Tile label="Claimed, lifetime" value={revenue.claimedSol.lifetime.toFixed(4)} sub={`≈ $${revenue.claimedUsdLifetime.toFixed(2)} at claim time`} />
-              <Tile label="Swept to treasury" value={revenue.sweptSolLifetime.toFixed(4)} sub="lifetime" />
-              <Tile label="Unclaimed in vault" value={vaults ? vaults.platformVaultSol.toFixed(4) : "—"} sub="claimed every 15 min" />
-              <Tile label="Owed to creators" value={vaults ? vaults.launcherCreatorVaultSol.toFixed(4) : "—"} sub="in the creator vault, paid every 6h" />
+              <Tile label="Earned, 24h" value={revenue.claimedSol.day.toFixed(4)} accent={revenue.claimedSol.day > 0} sub="platform fees claimed" />
+              <Tile label="Earned, 7 days" value={revenue.claimedSol.week.toFixed(4)} />
+              <Tile label="Earned, 30 days" value={earned30d.toFixed(4)} sub="curve + graduated pools" />
+              <Tile label="Earned, lifetime" value={revenue.claimedSol.lifetime.toFixed(4)} sub={`≈ $${revenue.claimedUsdLifetime.toFixed(2)} at claim time`} />
+              <Tile label="Swept to your wallet" value={revenue.sweptSolLifetime.toFixed(4)} sub="lifetime" />
+              <Tile label="Waiting in fee vault" value={vaults ? vaults.platformVaultSol.toFixed(4) : "—"} sub="claimed every 15 min" />
+              <Tile label="Owed to creators" value={vaults ? vaults.launcherCreatorVaultSol.toFixed(4) : "—"} sub="paid every 6 h" />
               <Tile label="Paid to creators" value={revenue.creatorPaidSol.toFixed(4)} sub="lifetime" accent={revenue.creatorPaidSol > 0} />
-              <Tile label="Curve coins" value={curveCount} sub={`${launches.length} coins total`} />
+              <Tile label="Volume traded, 24h" value={volume ? fmtUsd(volume.day, { compact: true }) : "—"} sub="sum of every coin's 24h" />
+              <Tile label="Volume traded, 7 days" value={volume ? `${volume.weekSolImplied.toFixed(1)} SOL` : "—"} sub="implied by fees (÷ 0.50%)" />
+              <Tile label="Volume traded, lifetime" value={volume ? `${volume.lifetimeSolImplied.toFixed(1)} SOL` : "—"} sub="implied by fees (÷ 0.50%)" />
+              <Tile label="Graduated" value={graduatedCount} sub={poolFees ? `${poolFees.positions} locked pools · $${poolFees.usd.toFixed(2)} fees waiting` : `${curveCount} curve coins`} />
             </div>
+
+            <div className="mt-5">
+              <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.15em] text-zinc-500">Fees per day — last 30 days</p>
+              <DayChart
+                days={byDay.map((d) => d.day)}
+                series={[
+                  { label: "curve fees (ours)", color: "#00e57a", values: byDay.map((d) => d.curveSol) },
+                  { label: "graduated-pool fees (ours)", color: "#14b8a6", values: byDay.map((d) => d.lpSol) },
+                  { label: "paid to creators", color: "rgba(255,255,255,0.22)", values: byDay.map((d) => d.creatorSol) },
+                ]}
+                format={(v) => `${v.toFixed(4)} SOL`}
+              />
+            </div>
+
+            {wallets.length > 0 && (
+              <div className="mt-5">
+                <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.15em] text-zinc-500">Hot wallets</p>
+                <div className="grid gap-2 sm:grid-cols-3">
+                  {wallets.map((w) => {
+                    const low = w.sol < w.low;
+                    return (
+                      <div key={w.address} className={`rounded-lg border px-3 py-2.5 text-xs ${low ? "border-red-500/40 bg-red-500/10" : "border-white/10 bg-white/[0.02]"}`}>
+                        <div className="flex items-center justify-between">
+                          <span className="font-semibold text-zinc-200">{w.name}</span>
+                          <span className={`font-mono font-bold ${low ? "text-red-300" : "text-zinc-100"}`}>{w.sol.toFixed(4)} SOL</span>
+                        </div>
+                        <p className="mt-0.5 text-zinc-500">{w.note}</p>
+                        <a className="mt-1 block truncate font-mono text-[10px] text-zinc-600 hover:text-accent" href={explorerUrl(`account/${w.address}`, "mainnet-beta")} target="_blank" rel="noopener noreferrer">{w.address}</a>
+                        {low && <p className="mt-1 font-semibold text-red-300">Low — send at least {w.low} SOL</p>}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <div>
                 <p className="mb-1.5 font-mono text-[10px] uppercase tracking-[0.15em] text-zinc-500">Recent claims</p>
@@ -299,6 +350,14 @@ export default async function AdminPage() {
             </div>
           </>
         )}
+      </Card>
+
+      <Card title="Coins">
+        <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.15em] text-zinc-500">Launches per day — last 30 days</p>
+        <DayChart days={launchDays.map((d) => d.day)} series={[{ label: "launches", color: "#00e57a", values: launchDays.map((d) => d.count) }]} format={(v) => `${Math.round(v)}`} height={80} />
+        <div className="mt-5">
+          <CoinsTable coins={coins} />
+        </div>
       </Card>
 
       <Card title="Traffic — last 14 days">
