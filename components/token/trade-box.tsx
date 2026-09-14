@@ -76,12 +76,11 @@ export function TradeBox({ mint, symbol, decimals, initial }: { mint: string; sy
       return;
     }
     try {
+      // One query by mint: the RPC returns the accounts of either token program for it.
+      // (Querying per program with a mint filter returns the same accounts twice.)
       const sumAccounts = async (m: string) => {
-        const [a, b] = await Promise.all([
-          connection.getParsedTokenAccountsByOwner(owner, { mint: new PublicKey(m), programId: TOKEN_PROGRAM_ID }).catch(() => ({ value: [] })),
-          connection.getParsedTokenAccountsByOwner(owner, { mint: new PublicKey(m), programId: TOKEN_2022_PROGRAM_ID }).catch(() => ({ value: [] })),
-        ]);
-        return [...a.value, ...b.value].reduce((s, acc) => s + Number((acc.account.data as { parsed?: { info?: { tokenAmount?: { uiAmount?: number } } } }).parsed?.info?.tokenAmount?.uiAmount ?? 0), 0);
+        const res = await connection.getParsedTokenAccountsByOwner(owner, { mint: new PublicKey(m) }).catch(() => ({ value: [] }));
+        return res.value.reduce((s, acc) => s + Number((acc.account.data as { parsed?: { info?: { tokenAmount?: { uiAmount?: number } } } }).parsed?.info?.tokenAmount?.uiAmount ?? 0), 0);
       };
       const [pay, total] = await Promise.all([
         isSolQuote ? connection.getBalance(owner).then((l) => l / LAMPORTS_PER_SOL) : sumAccounts(quoteMint),

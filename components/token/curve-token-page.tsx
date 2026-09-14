@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Launch } from "@/lib/launches";
 import { explorerUrl } from "@/lib/network";
 import { get24hVolumeSol, getCandles, getHolders, getTokenState, getTrades, raydiumLaunchpadUrl, raydiumSwapUrl } from "@/lib/token-data";
-import { fmtUsd, shortAddr } from "@/lib/format";
+import { shortAddr } from "@/lib/format";
 import { timeAgo } from "@/lib/time-ago";
 import { xIntentUrl } from "@/lib/share";
 import { CoinLogo } from "@/components/coin-logo";
@@ -13,6 +13,7 @@ import { PriceChart } from "./price-chart";
 import { RecentTrades } from "./recent-trades";
 import { TradeBox } from "./trade-box";
 import { CoinLiveProvider } from "./coin-live";
+import { CurveProgress } from "./curve-progress";
 
 /** Coin page: identity, stat pills, chart and lists on the left; buy/sell on the right. */
 export async function CurveTokenPage({ launch }: { launch: Launch }) {
@@ -30,7 +31,6 @@ export async function CurveTokenPage({ launch }: { launch: Launch }) {
   const decimals = launch.decimals ?? 6;
   const quoteMint = state?.quoteMint ?? launch.quoteMint;
   const quoteSymbol = state?.quoteSymbol ?? launch.quoteSymbol ?? "SOL";
-  const fmtQ = (v: number) => v.toLocaleString("en-US", { maximumFractionDigits: v < 100 ? 2 : 0 });
   const links: { label: string; href: string }[] = [];
   if (launch.twitter) links.push({ label: launch.twitter.replace(/^https?:\/\/(www\.)?(x|twitter)\.com\//i, "@").replace(/\/$/, ""), href: launch.twitter });
   if (launch.telegram) links.push({ label: "Telegram", href: launch.telegram });
@@ -102,25 +102,7 @@ export async function CurveTokenPage({ launch }: { launch: Launch }) {
           <aside className="lg:sticky lg:top-[84px] lg:self-start">
             {state && <TradeBox mint={launch.mint} symbol={launch.symbol} decimals={decimals} initial={state} />}
             <div className="card mt-3 p-4 text-sm">
-              {graduated ? (
-                <div className="flex items-center gap-2">
-                  <span className="chip !border-accent/40 !bg-accent/10 !text-accent">Graduated</span>
-                  <span className="text-zinc-300">Trading on Raydium</span>
-                </div>
-              ) : state ? (
-                <>
-                  <div className="flex items-center justify-between">
-                    <span className="chip !border-accent/40 !bg-accent/10 !text-accent">On the curve</span>
-                    <span className="font-mono text-xs text-zinc-400">{(state.progressBps / 100).toFixed(1)}%</span>
-                  </div>
-                  <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/[0.06]">
-                    <div className="h-full rounded-full bg-gradient-to-r from-[#00c065] to-[#45ffab]" style={{ width: `${Math.max(state.progressBps / 100, 0.5)}%` }} />
-                  </div>
-                  <p className="mt-2 text-xs text-zinc-500">
-                    {fmtQ(state.raisedQuote)} of {fmtQ(state.targetQuote)} {quoteSymbol} raised. At {fmtQ(state.targetQuote)} {quoteSymbol} the liquidity locks into a Raydium pool for good. Graduation market cap ≈ {fmtUsd(state.graduationMarketCapUsd, { compact: true })}.
-                  </p>
-                </>
-              ) : null}
+              {state ? <CurveProgress initial={state} quoteSymbol={quoteSymbol} /> : null}
             </div>
           </aside>
         </div>
