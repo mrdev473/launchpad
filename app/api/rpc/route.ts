@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { SITE_ORIGIN } from "@/lib/server-rpc";
+import { SITE_ORIGIN, serverConnection } from "@/lib/server-rpc";
 
 export const runtime = "nodejs";
 
@@ -17,8 +17,9 @@ const ALLOWED = new Set([
  * site keeps working on any domain without touching the key.
  */
 export async function POST(req: NextRequest) {
-  const upstream = NETWORK === "devnet" ? process.env.RPC_DEVNET_SERVER : process.env.RPC_MAINNET_SERVER;
-  if (!upstream) return NextResponse.json({ error: "RPC not configured" }, { status: 500 });
+  // Same upstream the server jobs use (whatever env it resolves from).
+  const upstream = serverConnection(NETWORK).rpcEndpoint;
+  if (!upstream || !/^https?:/.test(upstream)) return NextResponse.json({ error: "RPC not configured" }, { status: 500 });
   const body = await req.text();
   try {
     const parsed = JSON.parse(body) as { method?: string } | { method?: string }[];
