@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { TradeRow } from "@/lib/token-data";
+import type { TradeRow } from "@/lib/candles";
+import { useCoinLive } from "./coin-live";
 import { fmtNum, shortAddr } from "@/lib/format";
 import { explorerUrl, type Network } from "@/lib/network";
 import { timeAgo } from "@/lib/time-ago";
@@ -24,42 +25,28 @@ export function RecentTrades({
   network: Network;
   initial: TradeRow[];
 }) {
+  const live = useCoinLive();
   const [trades, setTrades] = useState<TradeRow[]>(initial.slice(0, LIMIT));
   const [fresh, setFresh] = useState<Set<string>>(new Set());
 
+  // New batches arrive over the page's shared stream; flash the rows we have not seen.
+  const incoming = live?.trades;
   useEffect(() => {
-    let cancelled = false;
-    const load = async () => {
-      try {
-        const res = await fetch(`/api/tokens/${mint}/trades`, { cache: "no-store" });
-        if (!res.ok) return;
-        const data = (await res.json()) as { trades: TradeRow[] };
-        if (cancelled) return;
-        setTrades((prev) => {
-          const known = new Set(prev.map((t) => t.txid));
-          const added = data.trades.filter((t) => !known.has(t.txid)).map((t) => t.txid);
-          if (added.length) {
-            setFresh(new Set(added));
-            setTimeout(() => setFresh(new Set()), 1500);
-          }
-          return data.trades.slice(0, LIMIT);
-        });
-      } catch {
-        /* keep last */
-      }
-    };
-    const id = setInterval(load, 3_000);
-    const onTrade = () => {
-      load();
-      setTimeout(load, 2_500);
-    };
-    window.addEventListener("coinfast:trade", onTrade);
-    return () => {
-      cancelled = true;
-      clearInterval(id);
-      window.removeEventListener("coinfast:trade", onTrade);
-    };
-  }, [mint]);
+    if (!incoming) return;
+    const t = setTimeout(() => {
+      setTrades((prev) => {
+        const known = new Set(prev.map((x) => x.txid));
+        const added = incoming.filter((x) => !known.has(x.txid)).map((x) => x.txid);
+        if (added.length && prev.length) {
+          setFresh(new Set(added));
+          setTimeout(() => setFresh(new Set()), 1500);
+        }
+        return incoming.slice(0, LIMIT);
+      });
+    }, 0);
+    return () => clearTimeout(t);
+  }, [incoming]);
+  void mint;
 
   return (
     <div className="card overflow-hidden">

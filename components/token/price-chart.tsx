@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import type { Candle, Timeframe } from "@/lib/token-data";
-import { TIMEFRAMES } from "@/lib/token-data";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { candlesFromTrades, mergeLiveCandles, TIMEFRAME_SECONDS, TIMEFRAMES, type Candle, type Timeframe } from "@/lib/candles";
 import { fmtUsd } from "@/lib/format";
+import { useCoinLive } from "./coin-live";
 
 type Mode = "price" | "mcap";
 
@@ -27,8 +27,15 @@ export function PriceChart({
 }) {
   const [tf, setTf] = useState<Timeframe>(initialTf);
   const [mode, setMode] = useState<Mode>("mcap");
-  const [candles, setCandles] = useState<Candle[]>(initial);
-  const [empty, setEmpty] = useState(initial.length === 0);
+  const live = useCoinLive();
+  const [history, setHistory] = useState<Candle[]>(initial);
+  // What is drawn: history from the API, plus the newest buckets rebuilt from the live trade stream.
+  const candles = useMemo(() => {
+    const trades = live?.trades ?? [];
+    const liveCandles = candlesFromTrades(trades, TIMEFRAME_SECONDS[tf]);
+    return tf === "1s" ? (liveCandles.length ? liveCandles : history) : mergeLiveCandles(history, liveCandles);
+  }, [history, live?.trades, tf]);
+  const empty = candles.length === 0;
   const containerRef = useRef<HTMLDivElement>(null);
   /** Fit the whole series only when the timeframe changes; later updates keep the user's view. */
   const fitRef = useRef(true);
@@ -41,26 +48,17 @@ export function PriceChart({
       try {
         const res = await fetch(`/api/tokens/${mint}/candles?tf=${tf}`, { cache: "no-store" });
         const data = await res.json();
-        if (!cancelled && Array.isArray(data.candles)) {
-          setCandles(data.candles);
-          setEmpty(data.candles.length === 0);
-        }
+        if (!cancelled && Array.isArray(data.candles)) setHistory(data.candles);
       } catch {
         /* keep the last data */
       }
     };
     load();
-    // 1s candles refresh every 2 s; the rest every 4 s. A trade from this page reloads at once.
-    const id = setInterval(load, tf === "1s" ? 2_000 : 4_000);
-    const onTrade = () => {
-      load();
-      setTimeout(load, 2_500);
-    };
-    window.addEventListener("coinfast:trade", onTrade);
+    // History is only a backstop: the stream carries every new trade. Refresh it once a minute.
+    const id = setInterval(load, 60_000);
     return () => {
       cancelled = true;
       clearInterval(id);
-      window.removeEventListener("coinfast:trade", onTrade);
     };
   }, [mint, tf]);
 
