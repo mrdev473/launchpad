@@ -540,7 +540,7 @@ export function LaunchWizard() {
 
 function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
-    <label className="grid gap-1.5">
+    <label className="grid content-start gap-1.5">
       <span className="text-sm font-medium text-zinc-300">{label}</span>
       {children}
       {hint && <span className="text-xs text-zinc-500">{hint}</span>}
@@ -572,12 +572,12 @@ function KV({ k, v }: { k: string; v: React.ReactNode }) {
 function Select({ value, options, onChange }: { value: string; options: { id: string; label: string; icon?: React.ReactNode; disabled?: boolean }[]; onChange?: (v: string) => void }) {
   return (
     <div className="relative">
-      <select value={value} onChange={(e) => onChange?.(e.target.value)} disabled={!onChange} className="field-input h-12 w-full appearance-none !pl-11 pr-10 disabled:opacity-100" aria-label="Choose">
+      <select value={value} onChange={(e) => onChange?.(e.target.value)} disabled={!onChange} className="field-input h-12 w-full appearance-none !pl-12 pr-10 disabled:opacity-100" aria-label="Choose">
         {options.map((o) => (
           <option key={o.id} value={o.id} disabled={o.disabled}>{o.label}</option>
         ))}
       </select>
-      <span className="pointer-events-none absolute inset-y-0 left-4 grid place-items-center">{options.find((o) => o.id === value)?.icon}</span>
+      <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center [&>svg]:size-5">{options.find((o) => o.id === value)?.icon}</span>
       <span className="pointer-events-none absolute inset-y-0 right-4 grid place-items-center text-zinc-500">
         <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m6 9 6 6 6-6" /></svg>
       </span>
