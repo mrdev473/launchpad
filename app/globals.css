@@ -5,7 +5,7 @@
   --color-pos: #00d18c;
   --color-warn: #ffbd2e;
   --color-danger: #ff5f56;
-  --color-ink: #070908;
+  --color-ink: #050605;
   /* One corner radius for every control: buttons, chips, inputs, the wallet
      button — the rounded square of the header icon buttons. */
   --radius-control: 0.75rem;
@@ -22,7 +22,7 @@ html {
 
 body {
   font-family: var(--font-sans), system-ui, sans-serif;
-  background: #070908;
+  background: #050605;
 }
 
 /* Faint film grain over everything — kills the flat, too-clean look */
@@ -334,8 +334,7 @@ body::after {
 .card {
   border-radius: 1rem;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.015));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  background: #0c0e0d;
 }
 .card-hover {
   transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
@@ -395,10 +394,26 @@ body::after {
 }
 .wallet-adapter-button-start-icon { width: 18px; height: 18px; margin-right: 6px; }
 
-/* Hero launch rail + ticker */
-@keyframes rocket-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
-.rocket { animation: rocket-bob 2.6s ease-in-out infinite; }
-@keyframes ticker-scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-.ticker { animation: ticker-scroll 60s linear infinite; }
-.ticker:hover { animation-play-state: paused; }
-@media (prefers-reduced-motion: reduce) { .rocket, .ticker, .hero-line { animation: none; } }
+/* ——— App shell: brand tile, left rail links ——— */
+.brand-tile {
+  border-radius: 0.8rem;
+  border: 1px solid #00a95c;
+  background: linear-gradient(180deg, #45ffab 0%, #00e57a 55%, #00c065 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 2px 10px -2px rgba(0, 229, 122, 0.5);
+}
+.side-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  width: 72px;
+  padding: 0.35rem 0;
+  border-radius: 0.75rem;
+  color: #a1a1aa;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+.side-link:hover { color: #fafafa; }
+.side-link-active { color: #fafafa; }
+.side-link-active > span:first-child:not(.bg-accent) { background: rgba(255, 255, 255, 0.08); }
+.side-link-primary { color: #fafafa; }
+@media (prefers-reduced-motion: reduce) { .hero-line { animation: none; } }

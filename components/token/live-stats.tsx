@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from "react";
 import type { TokenState } from "@/lib/token-data";
-import { fmtSol, fmtUsd } from "@/lib/format";
+import { fmtNum, fmtUsd } from "@/lib/format";
 
 export type LiveState = TokenState & { volume24hSol: number; volume24hUsd: number; trades24h: number };
 
-/** Stat tiles + graduation progress, polled every 8 s. */
+/** Stat pills, polled every 8 s. */
 export function LiveStats({ mint, initial }: { mint: string; initial: LiveState }) {
   const [s, setS] = useState<LiveState>(initial);
   useEffect(() => {
@@ -29,40 +29,23 @@ export function LiveStats({ mint, initial }: { mint: string; initial: LiveState 
     };
   }, [mint]);
 
-  const pct = Math.min(100, s.progressBps / 100);
-  const graduated = s.status === 2;
+  const liquidityUsd = s.raisedSol * s.solUsd * 2; // both sides of the curve's real reserves
   return (
-    <div className="grid gap-3">
-      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <Tile label="Market cap" value={fmtUsd(s.marketCapUsd, { compact: true })} sub={fmtSol(s.marketCapSol, 2)} />
-        <Tile label="Token price" value={fmtUsd(s.priceUsd)} sub={`${s.priceSol.toExponential(3)} SOL`} />
-        <Tile label="24h volume" value={fmtUsd(s.volume24hUsd, { compact: true })} sub={`${s.trades24h} trades`} />
-        <Tile label={graduated ? "Status" : "Graduates at"} value={graduated ? "Graduated" : fmtUsd(s.graduationMarketCapUsd, { compact: true })} sub={graduated ? "trading on Raydium" : `${s.targetSol} SOL raised`} />
-      </dl>
-      {!graduated && (
-        <div className="card px-4 py-3">
-          <div className="flex items-center justify-between text-xs">
-            <span className="text-zinc-400">Bonding curve progress</span>
-            <span className="font-mono text-accent">{pct.toFixed(2)}%</span>
-          </div>
-          <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/[0.06]">
-            <div className="h-full rounded-full bg-gradient-to-r from-[#00c065] to-[#45ffab] transition-[width]" style={{ width: `${Math.max(pct, 0.5)}%` }} />
-          </div>
-          <p className="mt-2 text-[11px] text-zinc-500">
-            {fmtSol(s.raisedSol, 3)} of {s.targetSol} SOL raised. At {s.targetSol} SOL the liquidity moves to a Raydium pool automatically and stays locked.
-          </p>
-        </div>
-      )}
+    <div className="flex flex-wrap gap-2">
+      <Pill label="Market cap" value={fmtUsd(s.marketCapUsd, { compact: true })} />
+      <Pill label="Liquidity" value={fmtUsd(liquidityUsd, { compact: true })} />
+      <Pill label="24h volume" value={fmtUsd(s.volume24hUsd, { compact: true })} />
+      <Pill label="24h trades" value={fmtNum(s.trades24h, false)} />
+      <Pill label="Last price" value={fmtUsd(s.priceUsd)} />
     </div>
   );
 }
 
-function Tile({ label, value, sub }: { label: string; value: string; sub?: string }) {
+function Pill({ label, value }: { label: string; value: string }) {
   return (
-    <div className="card px-4 py-3">
-      <dt className="font-mono text-[10px] uppercase tracking-[0.15em] text-zinc-500">{label}</dt>
-      <dd className="mt-1 truncate font-mono text-lg font-bold text-zinc-100">{value}</dd>
-      {sub && <dd className="text-[11px] text-zinc-500">{sub}</dd>}
+    <div className="card min-w-[120px] px-4 py-2.5">
+      <p className="font-mono text-[10px] uppercase tracking-[0.15em] text-zinc-500">{label}</p>
+      <p className="mt-0.5 truncate font-mono text-lg font-bold text-zinc-100">{value}</p>
     </div>
   );
 }

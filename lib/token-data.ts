@@ -12,8 +12,10 @@ import {
   graduationPrice,
   marketCapQuote,
   progressBps,
+  poolStateToJson,
   spotPrice,
   uiAmount,
+  type CurvePoolStateJson,
 } from "@/lib/curve/math";
 import { LAUNCHLAB_PLATFORM_ID } from "@/lib/curve/params";
 import type { Network } from "@/lib/network";
@@ -85,6 +87,10 @@ export interface TokenState {
   creator: string;
   vaultA: string;
   updatedAt: number;
+  /** Raw curve state + fee rates so the trade box can quote locally. */
+  pool: CurvePoolStateJson;
+  fees: { protocolFeeRate: string; platformFeeRate: string; creatorFeeRate: string };
+  decimals: number;
 }
 
 /** SOL/USD from Jupiter's price API (uncached; jobs/scripts use this). */
@@ -127,6 +133,13 @@ export async function getTokenState(network: Network, poolId: string): Promise<T
     creator: snap.creator,
     vaultA: snap.vaultA,
     updatedAt: Date.now(),
+    pool: poolStateToJson(s),
+    fees: {
+      protocolFeeRate: snap.fees.protocolFeeRate.toString(),
+      platformFeeRate: snap.fees.platformFeeRate.toString(),
+      creatorFeeRate: snap.fees.creatorFeeRate.toString(),
+    },
+    decimals: s.decimalsA,
   };
 }
 
