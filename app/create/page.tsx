@@ -3,7 +3,7 @@ import { LaunchWizard } from "@/components/launch/launch-wizard";
 import { MyCoins } from "@/components/my-coins";
 
 export const metadata: Metadata = {
-  title: "Launch a coin — CoinBlast",
+  title: "Launch a coin — CoinFast",
   description: "Launch a Solana coin on a bonding curve in seconds: tradable instantly, liquidity locked, graduates to Raydium.",
 };
 

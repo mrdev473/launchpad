@@ -16,23 +16,23 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://coinblast.fun"),
-  title: "CoinBlast — Blast your Solana meme coin into orbit",
+  metadataBase: new URL("https://coinfast.fun"),
+  title: "CoinFast — Launch a meme coin in a minute. Free.",
   description:
-    "Cook your coin, blast it off. Launch a Solana token in under a minute for ~0.02 SOL. Non-custodial: connect your wallet, sign one transaction, done.",
+    "Free meme coin launches on Solana. Your coin trades the second it's live, liquidity is locked, and you earn 0.25% of every trade. More chains coming.",
   openGraph: {
-    title: "CoinBlast — Blast your Solana meme coin into orbit",
+    title: "CoinFast — Launch a meme coin in a minute. Free.",
     description:
-      "Three fields, one signature, full supply in your wallet. No code. No custody. No rug.",
-    url: "https://coinblast.fun",
-    siteName: "CoinBlast",
+      "Free launch. Locked liquidity. You earn 0.25% of every trade.",
+    url: "https://coinfast.fun",
+    siteName: "CoinFast",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "CoinBlast — Blast your Solana meme coin into orbit",
+    title: "CoinFast — Launch a meme coin in a minute. Free.",
     description:
-      "Three fields, one signature, full supply in your wallet. No code. No custody. No rug.",
+      "Free launch. Locked liquidity. You earn 0.25% of every trade.",
   },
 };
 

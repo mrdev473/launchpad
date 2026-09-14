@@ -23,7 +23,7 @@ import { DayChart } from "@/components/admin/day-chart";
 import { CoinsTable } from "@/components/admin/coins-table";
 
 export const metadata: Metadata = {
-  title: "Admin — CoinBlast",
+  title: "Admin — CoinFast",
   robots: { index: false, follow: false },
 };
 

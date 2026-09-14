@@ -3,9 +3,9 @@ import { CurrentMeta } from "@/components/current-meta";
 import { LaunchFeed } from "@/components/launch-feed";
 
 export const metadata: Metadata = {
-  title: "Explore coins & the current meta — CoinBlast",
+  title: "Explore coins & the current meta — CoinFast",
   description:
-    "The current pump.fun meta — AI-clustered trending themes — plus every coin launched on CoinBlast, live.",
+    "The current pump.fun meta — AI-clustered trending themes — plus every coin launched on CoinFast, live.",
 };
 
 export default function ExplorePage() {
@@ -23,7 +23,7 @@ export default function ExplorePage() {
             </h1>
             <p className="mx-auto mt-4 max-w-lg text-base leading-relaxed text-zinc-400">
               The themes pumping on pump.fun right now, and every coin blasted
-              off from CoinBlast. Spot the trend, then launch your own into it.
+              off from CoinFast. Spot the trend, then launch your own into it.
             </p>
           </section>
 
@@ -35,7 +35,7 @@ export default function ExplorePage() {
 
       <footer className="border-t border-white/[0.07] py-8 text-center text-xs leading-relaxed text-zinc-600">
         <p className="mx-auto max-w-2xl px-4">
-          CoinBlast is a token-creation tool, not financial advice. Creating a
+          CoinFast is a token-creation tool, not financial advice. Creating a
           token does not give it value or a market. Trading crypto is risky —
           do your own research.
         </p>

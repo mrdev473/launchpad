@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "CoinBlast — Blast your Solana meme coin into orbit";
+export const alt = "CoinFast — Launch a meme coin in a minute. Free.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -48,7 +48,7 @@ export default function Image() {
           </div>
           <div style={{ display: "flex", fontSize: 104, fontWeight: 800, letterSpacing: -4 }}>
             <span style={{ color: "#fafafa" }}>Coin</span>
-            <span style={{ color: "#00e57a" }}>Blast</span>
+            <span style={{ color: "#00e57a" }}>Fast</span>
             <span style={{ color: "#52525b", fontWeight: 600 }}>.fun</span>
           </div>
         </div>

@@ -326,9 +326,9 @@ export function LaunchWizard() {
             <p className="mt-1 text-zinc-500">One payment. Your coin is live within about 30 seconds.</p>
             <dl className="mt-6 grid gap-2 rounded-xl border border-white/10 bg-white/[0.02] p-4 text-sm">
               <Row label="Solana network rent & fees" value={`${CURVE_LAUNCH_RENT_SOL} SOL`} />
-              <Row label="CoinBlast launch fee" value="free" accent />
+              <Row label="CoinFast launch fee" value="free" accent />
               <Row label="Dev buy" value={devBuySol > 0 ? `${devBuySol} SOL` : "—"} />
-              <Row label="Trading fee on every buy & sell" value={`${(TOTAL_FEE_BPS / 100).toFixed(2)}%`} sub={`${(RAYDIUM_PROTOCOL_FEE_BPS / 100).toFixed(2)}% Raydium · ${(PLATFORM_FEE_BPS / 100).toFixed(2)}% CoinBlast · ${(CREATOR_FEE_BPS / 100).toFixed(2)}% to you`} />
+              <Row label="Trading fee on every buy & sell" value={`${(TOTAL_FEE_BPS / 100).toFixed(2)}%`} sub={`${(RAYDIUM_PROTOCOL_FEE_BPS / 100).toFixed(2)}% Raydium · ${(PLATFORM_FEE_BPS / 100).toFixed(2)}% CoinFast · ${(CREATOR_FEE_BPS / 100).toFixed(2)}% to you`} />
               <div className="mt-1 flex justify-between border-t border-white/10 pt-3">
                 <dt className="text-zinc-300">Total from your wallet</dt>
                 <dd className="font-mono text-base font-bold">{totalSol.toFixed(3)} SOL</dd>

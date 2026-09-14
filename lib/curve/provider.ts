@@ -1,5 +1,5 @@
 /**
- * The bonding-curve program behind CoinBlast, abstracted so Phase 2 can add
+ * The bonding-curve program behind CoinFast, abstracted so Phase 2 can add
  * Meteora DBC next to Raydium LaunchLab. Every method that moves money
  * returns UNSIGNED transactions: the browser hands them to the user's wallet
  * (see lib/send.ts). Nothing here ever holds a private key.

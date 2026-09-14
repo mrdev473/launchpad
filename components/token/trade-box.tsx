@@ -320,7 +320,7 @@ export function TradeBox({ mint, symbol, decimals, initial }: { mint: string; sy
         </button>
       )}
       <p className="mt-2 text-center text-[10px] text-zinc-600">
-        {graduated ? "Routed through Jupiter · 0.25% pool fee" : "1% fee: 0.25% Raydium · 0.50% CoinBlast · 0.25% creator"}
+        {graduated ? "Routed through Jupiter · 0.25% pool fee" : "1% fee: 0.25% Raydium · 0.50% CoinFast · 0.25% creator"}
       </p>
     </div>
   );
