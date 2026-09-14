@@ -38,13 +38,13 @@ export const QUOTE_CATEGORIES: { id: QuoteCategory | "all"; label: string }[] = 
 
 export const SOL_MINT = "So11111111111111111111111111111111111111112";
 
-export const SOL_QUOTE: QuoteAsset = { mint: SOL_MINT, symbol: "SOL", name: "Solana", category: "solana", decimals: 9, program: "spl", enabled: true };
+export const SOL_QUOTE: QuoteAsset = { mint: SOL_MINT, symbol: "SOL", name: "Solana", category: "solana", decimals: 9, program: "spl", icon: "/quotes/SOL.png", enabled: true };
 
-const x = (symbol: string, name: string, mint: string): QuoteAsset => ({ mint, symbol, name: `${name} xStock`, category: "xstocks", decimals: 8, program: "token2022", enabled: true });
+const x = (symbol: string, name: string, mint: string): QuoteAsset => ({ mint, symbol, name: `${name} xStock`, category: "xstocks", decimals: 8, program: "token2022", icon: `/quotes/${symbol}.png`, enabled: true });
 
 export const QUOTE_ASSETS: QuoteAsset[] = [
   SOL_QUOTE,
-  { mint: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", symbol: "USDC", name: "USD Coin", category: "stables", decimals: 6, program: "spl", enabled: true },
+  { mint: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", symbol: "USDC", name: "USD Coin", category: "stables", decimals: 6, program: "spl", icon: "/quotes/USDC.png", enabled: true },
   x("AAPLx", "Apple", "XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp"),
   x("TSLAx", "Tesla", "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB"),
   x("NVDAx", "NVIDIA", "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh"),
@@ -53,18 +53,18 @@ export const QUOTE_ASSETS: QuoteAsset[] = [
   x("AMZNx", "Amazon", "Xs3eBt7uRfJX8QUs4suhyU8p2M6DoUDrJyWBa8LLZsg"),
   x("METAx", "Meta", "Xsa62P5mvPszXL1krVUnU5ar38bBSVcWAB6fmPCo5Zu"),
   x("MSFTx", "Microsoft", "XspzcW1PRtgf6Wj92HCiZdjzKCyFekVD8P5Ueh3dRMX"),
-  { mint: "DKNGQFNGQmoBdXSRGKJ8tTu7uPDasw5JDcfMmWniNfow", symbol: "DKNG", name: "DraftKings - Backpack Securities", category: "backpack", decimals: 6, program: "token2022", enabled: true },
-  { mint: "AMC1qwR9KhiyrQBRPrxnfo4JfMeMZqEBvt5tgTytNNoc", symbol: "AMC", name: "AMC Entertainment - Backpack Securities", category: "backpack", decimals: 6, program: "token2022", enabled: true },
-  { mint: "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb", symbol: "SPCX", name: "SpaceX - Backpack Securities", category: "backpack", decimals: 6, program: "token2022", enabled: false },
-  { mint: "PreweJYECqtQwBtpxHL171nL2K6umo692gTm7Q3rpgF", symbol: "OPENAI", name: "OpenAI PreStock", category: "prestocks", decimals: 9, program: "token2022", enabled: false },
-  { mint: "Pren1FvFX6J3E4kXhJuCiAD5aDmGEb7qJRncwA8Lkhw", symbol: "ANTHROPIC", name: "Anthropic PreStock", category: "prestocks", decimals: 9, program: "token2022", enabled: false },
-  { mint: "PreANxuXjsy2pvisWWMNB6YaJNzr7681wJJr2rHsfTh", symbol: "SPACEX", name: "SpaceX PreStock", category: "prestocks", decimals: 9, program: "token2022", enabled: false },
-  { mint: "123mYEnRLM2LLYsJW3K6oyYh8uP1fngj732iG638ondo", symbol: "AAPLon", name: "Apple - Ondo Global Markets", category: "ondo", decimals: 9, program: "token2022", enabled: false },
-  { mint: "KeGv7bsfR4MheC1CkmnAVceoApjrkvBhHYjWb67ondo", symbol: "TSLAon", name: "Tesla - Ondo Global Markets", category: "ondo", decimals: 9, program: "token2022", enabled: false },
-  { mint: "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263", symbol: "BONK", name: "Bonk", category: "memes", decimals: 5, program: "spl", enabled: true },
-  { mint: "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm", symbol: "WIF", name: "dogwifhat", category: "memes", decimals: 6, program: "spl", enabled: true },
-  { mint: "7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr", symbol: "POPCAT", name: "Popcat", category: "memes", decimals: 9, program: "spl", enabled: true },
-  { mint: "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN", symbol: "TRUMP", name: "OFFICIAL TRUMP", category: "memes", decimals: 6, program: "spl", enabled: true },
+  { mint: "DKNGQFNGQmoBdXSRGKJ8tTu7uPDasw5JDcfMmWniNfow", symbol: "DKNG", name: "DraftKings - Backpack Securities", category: "backpack", decimals: 6, program: "token2022", icon: "/quotes/DKNG.svg", enabled: true },
+  { mint: "AMC1qwR9KhiyrQBRPrxnfo4JfMeMZqEBvt5tgTytNNoc", symbol: "AMC", name: "AMC Entertainment - Backpack Securities", category: "backpack", decimals: 6, program: "token2022", icon: "/quotes/AMC.svg", enabled: true },
+  { mint: "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb", symbol: "SPCX", name: "SpaceX - Backpack Securities", category: "backpack", decimals: 6, program: "token2022", icon: "/quotes/SPCX.svg", enabled: false },
+  { mint: "PreweJYECqtQwBtpxHL171nL2K6umo692gTm7Q3rpgF", symbol: "OPENAI", name: "OpenAI PreStock", category: "prestocks", decimals: 9, program: "token2022", icon: "/quotes/OPENAI.png", enabled: false },
+  { mint: "Pren1FvFX6J3E4kXhJuCiAD5aDmGEb7qJRncwA8Lkhw", symbol: "ANTHROPIC", name: "Anthropic PreStock", category: "prestocks", decimals: 9, program: "token2022", icon: "/quotes/ANTHROPIC.png", enabled: false },
+  { mint: "PreANxuXjsy2pvisWWMNB6YaJNzr7681wJJr2rHsfTh", symbol: "SPACEX", name: "SpaceX PreStock", category: "prestocks", decimals: 9, program: "token2022", icon: "/quotes/SPACEX.png", enabled: false },
+  { mint: "123mYEnRLM2LLYsJW3K6oyYh8uP1fngj732iG638ondo", symbol: "AAPLon", name: "Apple - Ondo Global Markets", category: "ondo", decimals: 9, program: "token2022", icon: "/quotes/AAPLon.png", enabled: false },
+  { mint: "KeGv7bsfR4MheC1CkmnAVceoApjrkvBhHYjWb67ondo", symbol: "TSLAon", name: "Tesla - Ondo Global Markets", category: "ondo", decimals: 9, program: "token2022", icon: "/quotes/TSLAon.png", enabled: false },
+  { mint: "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263", symbol: "BONK", name: "Bonk", category: "memes", decimals: 5, program: "spl", icon: "/quotes/BONK.png", enabled: true },
+  { mint: "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm", symbol: "WIF", name: "dogwifhat", category: "memes", decimals: 6, program: "spl", icon: "/quotes/WIF.png", enabled: true },
+  { mint: "7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr", symbol: "POPCAT", name: "Popcat", category: "memes", decimals: 9, program: "spl", icon: "/quotes/POPCAT.png", enabled: true },
+  { mint: "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN", symbol: "TRUMP", name: "OFFICIAL TRUMP", category: "memes", decimals: 6, program: "spl", icon: "/quotes/TRUMP.png", enabled: true },
 ];
 
 export function findQuote(mint: string): QuoteAsset | undefined {
