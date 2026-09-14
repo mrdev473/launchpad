@@ -20,6 +20,7 @@
     "launchlab:e2e-server-launch": "dotenv -e .env.local -- tsx scripts/launchlab/e2e-server-launch.ts"
   },
   "dependencies": {
+    "@meteora-ag/dynamic-bonding-curve-sdk": "^1.5.12",
     "@neondatabase/serverless": "^1.1.0",
     "@raydium-io/raydium-sdk-v2": "^0.2.69-alpha",
     "@solana/spl-token": "^0.4.15",

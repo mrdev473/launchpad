@@ -15,6 +15,8 @@ export interface QuoteAsset {
   /** Optional logo URL; initials otherwise. */
   icon?: string;
   enabled: boolean;
+  /** Meteora DBC partner config for this quote (created with scripts/dbc/create-config.ts). SOL uses LaunchLab instead. */
+  dbcConfig?: string;
 }
 
 export const QUOTE_CATEGORIES: { id: QuoteCategory | "all"; label: string }[] = [
