@@ -1,11 +1,11 @@
 /**
- * LaunchLab platform configuration — the numbers that decide what CoinBlast
+ * LaunchLab platform configuration — the numbers that decide what CoinFast
  * earns on every curve trade, derived from env so the scripts, the jobs and
  * the UI fee breakdown all agree.
  *
  * Fee model (decided 2026-09-13): the trader pays 1.00% per curve trade =
  *   0.25% Raydium protocol fee  (GlobalConfig.tradeFeeRate, not ours)
- * + 0.50% CoinBlast             (PlatformConfig.feeRate,        LAUNCHLAB_PLATFORM_FEE_BPS)
+ * + 0.50% CoinFast             (PlatformConfig.feeRate,        LAUNCHLAB_PLATFORM_FEE_BPS)
  * + 0.25% creator               (PlatformConfig.creatorFeeRate, LAUNCHLAB_CREATOR_FEE_BPS)
  * Raydium's 0.25% is additive on top of whatever the two env values are.
  *
@@ -129,9 +129,9 @@ export function lpConfigFromEnv(env: Env = process.env): PlatformLpConfig {
 
 export function brandingFromEnv(env: Env = process.env): PlatformBranding {
   const branding = {
-    name: env.LAUNCHLAB_PLATFORM_NAME?.trim() || "CoinBlast",
-    web: env.LAUNCHLAB_PLATFORM_WEB?.trim() || "https://coinblast.fun",
-    img: env.LAUNCHLAB_PLATFORM_IMG?.trim() || "https://coinblast.fun/icon.svg",
+    name: env.LAUNCHLAB_PLATFORM_NAME?.trim() || "CoinFast",
+    web: env.LAUNCHLAB_PLATFORM_WEB?.trim() || "https://coinfast.fun",
+    img: env.LAUNCHLAB_PLATFORM_IMG?.trim() || "https://coinfast.fun/icon.svg",
   };
   if (Buffer.byteLength(branding.name) > MAX_NAME_BYTES) {
     throw new Error(`platform name exceeds ${MAX_NAME_BYTES} bytes`);

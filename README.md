@@ -1,4 +1,4 @@
-# CoinBlast (coinblast.fun) — Solana meme coin creator
+# CoinFast (coinfast.fun) — Solana meme coin creator
 
 A non-custodial website for creating tokens on Solana. Users connect their own
 wallet (Phantom, Solflare, Backpack, …), fill in name / ticker / logo / supply,
@@ -81,7 +81,7 @@ needed once.
 
 ## LaunchLab platform config (bonding-curve launchpad)
 
-CoinBlast's fee share on every curve trade lives in one on-chain
+CoinFast's fee share on every curve trade lives in one on-chain
 `PlatformConfig` per network, owned by the admin keypair. Fee, LP-split and
 branding values come from env (`LAUNCHLAB_*`, see `.env.example`;
 `lib/launchlab/config.ts` validates them):

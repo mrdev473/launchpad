@@ -1,5 +1,5 @@
 /**
- * The CoinBlast mark: a rocket lifting off at 45°, dark on the candy-green
+ * The CoinFast mark: a rocket lifting off at 45°, dark on the candy-green
  * tile. Also drawn in app/icon.svg and app/opengraph-image.tsx — keep the
  * three in sync when the shape changes.
  */

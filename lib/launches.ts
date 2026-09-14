@@ -1,5 +1,5 @@
 /**
- * Launch registry — every token created through CoinBlast, in Postgres
+ * Launch registry — every token created through CoinFast, in Postgres
  * (the `tokens` table). The public API of this module is deliberately the
  * same shape it had when the registry was one JSON document in Vercel Blob,
  * so routes and components did not have to change in the migration.

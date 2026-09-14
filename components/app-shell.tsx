@@ -74,7 +74,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="flex min-h-full">
       {/* Left rail */}
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-[88px] flex-col items-center border-r border-white/[0.06] bg-ink py-5 lg:flex">
-        <Link href="/" className="brand-tile grid size-11 place-items-center" aria-label="CoinBlast home">
+        <Link href="/" className="brand-tile grid size-11 place-items-center" aria-label="CoinFast home">
           <BrandMark className="size-[26px]" />
         </Link>
         <nav className="mt-8 flex flex-col items-center gap-1.5">
@@ -109,7 +109,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {/* Top bar */}
         <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-ink/85 backdrop-blur">
           <div className="mx-auto flex h-[68px] max-w-7xl items-center gap-3 px-4 sm:px-6">
-            <Link href="/" className="brand-tile grid size-9 shrink-0 place-items-center lg:hidden" aria-label="CoinBlast home">
+            <Link href="/" className="brand-tile grid size-9 shrink-0 place-items-center lg:hidden" aria-label="CoinFast home">
               <BrandMark className="size-[22px]" />
             </Link>
             {!onLaunch && (

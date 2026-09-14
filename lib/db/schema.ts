@@ -19,7 +19,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 /**
- * Every token that went through CoinBlast. `kind` distinguishes the simple
+ * Every token that went through CoinFast. `kind` distinguishes the simple
  * mint tool ("mint") from bonding-curve launches ("curve"). Curve rows carry
  * the pool identity plus a live-state block that the indexer/rollup jobs
  * keep fresh (all nullable for mint rows and for curve rows not indexed yet).

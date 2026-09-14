@@ -9,7 +9,7 @@ import { ShareActions } from "./share-actions";
 import { CurveTokenPage } from "@/components/token/curve-token-page";
 
 /** Deduped across generateMetadata and the page render. Only coins launched
- *  through CoinBlast (i.e. present in the registry) get a page. */
+ *  through CoinFast (i.e. present in the registry) get a page. */
 const loadCoin = cache(async (mint: string): Promise<Launch | null> => {
   try {
     new PublicKey(mint);
@@ -25,11 +25,11 @@ export async function generateMetadata(
 ): Promise<Metadata> {
   const { mint } = await props.params;
   const launch = await loadCoin(mint);
-  if (!launch) return { title: "Coin not found — CoinBlast" };
-  const title = `${launch.name} ($${launch.symbol}) — CoinBlast`;
+  if (!launch) return { title: "Coin not found — CoinFast" };
+  const title = `${launch.name} ($${launch.symbol}) — CoinFast`;
   const description =
     launch.description?.trim() ||
-    `${launch.name} launched on CoinBlast, the Solana meme coin launchpad.`;
+    `${launch.name} launched on CoinFast, the Solana meme coin launchpad.`;
   return {
     title,
     description,
@@ -37,7 +37,7 @@ export async function generateMetadata(
       title,
       description,
       url: `/coin/${mint}`,
-      siteName: "CoinBlast",
+      siteName: "CoinFast",
       type: "website",
     },
     twitter: { card: "summary_large_image", title, description },
@@ -94,7 +94,7 @@ export default async function CoinPage(props: PageProps<"/coin/[mint]">) {
         <div className="relative mx-auto w-full max-w-2xl px-4 pb-24 sm:px-6">
           <section className="pt-14 text-center sm:pt-20">
             <p className="font-mono text-xs uppercase tracking-[0.2em] text-zinc-500">
-              Launched on CoinBlast
+              Launched on CoinFast
             </p>
 
             <div className="mt-8 rounded-2xl border border-white/[0.08] bg-gradient-to-b from-[#0d110e] to-[#090b0a] p-8 shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_24px_60px_-24px_rgba(0,0,0,0.9)]">
@@ -211,7 +211,7 @@ export default async function CoinPage(props: PageProps<"/coin/[mint]">) {
 
       <footer className="border-t border-white/[0.07] py-8 text-center text-xs leading-relaxed text-zinc-600">
         <p className="mx-auto max-w-2xl px-4">
-          CoinBlast is a token-creation tool, not financial advice. A token
+          CoinFast is a token-creation tool, not financial advice. A token
           listing here is not an endorsement. Trading crypto is risky — do your
           own research.
         </p>

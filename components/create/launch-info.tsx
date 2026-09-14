@@ -15,7 +15,7 @@ const STEPS = [
   {
     n: "02",
     title: "Sign once",
-    body: "Approve one payment in your wallet. CoinBlast creates the coin, your first buy and the bonding curve for you.",
+    body: "Approve one payment in your wallet. CoinFast creates the coin, your first buy and the bonding curve for you.",
   },
   {
     n: "03",
@@ -27,7 +27,7 @@ const STEPS = [
 const FAQS: [string, string][] = [
   [
     "How much does it cost?",
-    "A bonding-curve launch costs 0.03 SOL of Solana network rent plus whatever you choose as your first buy — CoinBlast charges no launch fee. Every trade on your coin pays a 1.00% fee: 0.25% to Raydium, 0.50% to CoinBlast and 0.25% to you as the creator. The classic mint tool costs ~0.02 SOL rent plus 0.1 SOL per authority revoke.",
+    "A bonding-curve launch costs 0.03 SOL of Solana network rent plus whatever you choose as your first buy — CoinFast charges no launch fee. Every trade on your coin pays a 1.00% fee: 0.25% to Raydium, 0.50% to CoinFast and 0.25% to you as the creator. The classic mint tool costs ~0.02 SOL rent plus 0.1 SOL per authority revoke.",
   ],
   [
     "Do you ever touch my token or funds?",
@@ -47,7 +47,7 @@ const FAQS: [string, string][] = [
   ],
   [
     "How do people actually trade my coin?",
-    "A curve launch is tradable the second it goes live: buys and sells run against the bonding curve on Raydium and Jupiter, and your coin page on CoinBlast shows the chart, holders and a Swap button. At 85 SOL raised the liquidity moves into a locked Raydium pool automatically.",
+    "A curve launch is tradable the second it goes live: buys and sells run against the bonding curve on Raydium and Jupiter, and your coin page on CoinFast shows the chart, holders and a Swap button. At 85 SOL raised the liquidity moves into a locked Raydium pool automatically.",
   ],
 ];
 
@@ -114,7 +114,7 @@ export function LaunchInfo() {
                 Solana network rent and nothing else — add a first buy if you
                 want to be the first holder. Every trade on your coin pays a{" "}
                 <strong className="font-mono text-accent">1.00%</strong> fee:
-                0.25% to Raydium, 0.50% to CoinBlast and 0.25% straight to you.
+                0.25% to Raydium, 0.50% to CoinFast and 0.25% straight to you.
                 The full breakdown is on screen before you approve; nothing is
                 added behind your back.
               </p>
