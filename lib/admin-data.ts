@@ -209,3 +209,130 @@ export async function launchesByDay(days = 30): Promise<{ day: string; count: nu
     return { day, count: by.get(day) ?? 0 };
   });
 }
+
+// ── Creators ──────────────────────────────────────────────────────────────
+
+export interface AdminCreator {
+  creator: string;
+  coins: number;
+  /** Paid out so far (SOL). */
+  paidSol: number;
+  lastPaidAt: number | null;
+  /** Earned but under the payout minimum, carried to the next run (SOL). */
+  carriedSol: number;
+  /** Their coins' 24h volume added up (USD). */
+  volume24hUsd: number;
+}
+
+/** Every creator with a curve coin, best earners first. */
+export async function adminCreators(): Promise<AdminCreator[]> {
+  const db = getDb();
+  const [coins, paid, carried] = await Promise.all([
+    db
+      .select({ creator: schema.tokens.creator, coins: sql<number>`count(*)::int`, vol: sql<number>`coalesce(sum(${schema.tokens.volume24hUsd}), 0)` })
+      .from(schema.tokens)
+      .where(eq(schema.tokens.kind, "curve"))
+      .groupBy(schema.tokens.creator),
+    db
+      .select({ creator: schema.creatorPayouts.creator, lamports: sql<string>`sum(${schema.creatorPayouts.amount})::text`, last: sql<Date>`max(${schema.creatorPayouts.createdAt})` })
+      .from(schema.creatorPayouts)
+      .groupBy(schema.creatorPayouts.creator),
+    db.select().from(schema.creatorBalances),
+  ]);
+  const paidBy = new Map(paid.map((p) => [p.creator, { sol: Number(p.lamports) / LAMPORTS_PER_SOL, last: new Date(p.last).getTime() }]));
+  const carriedBy = new Map(carried.map((c) => [c.creator, Number(c.accrued) / LAMPORTS_PER_SOL]));
+  return coins
+    .map((c) => ({
+      creator: c.creator,
+      coins: c.coins,
+      paidSol: paidBy.get(c.creator)?.sol ?? 0,
+      lastPaidAt: paidBy.get(c.creator)?.last ?? null,
+      carriedSol: carriedBy.get(c.creator) ?? 0,
+      volume24hUsd: Number(c.vol),
+    }))
+    .sort((a, b) => b.paidSol + b.carriedSol - (a.paidSol + a.carriedSol) || b.volume24hUsd - a.volume24hUsd);
+}
+
+// ── Launch funnel ─────────────────────────────────────────────────────────
+
+export type LaunchStatus = "awaiting_payment" | "paid" | "creating" | "done" | "failed" | "refunded";
+
+export interface FunnelWindow {
+  started: number;
+  paid: number;
+  done: number;
+  failed: number;
+  refunded: number;
+  /** Still in flight (paid or creating) — should be near zero. */
+  inFlight: number;
+  /** Abandoned before paying. */
+  abandoned: number;
+}
+
+export interface FailedLaunch {
+  id: string;
+  creator: string;
+  name: string;
+  symbol: string;
+  status: string;
+  error: string | null;
+  paymentSig: string | null;
+  refundSig: string | null;
+  costSol: number;
+  at: number;
+}
+
+export interface LaunchFunnel {
+  today: FunnelWindow;
+  week: FunnelWindow;
+  all: FunnelWindow;
+  failed: FailedLaunch[];
+}
+
+/** Where launches get stuck: counts per status for today / 7 days / all time, plus the failures. */
+export async function launchFunnel(): Promise<LaunchFunnel> {
+  const db = getDb();
+  const windowFor = async (since: Date | null): Promise<FunnelWindow> => {
+    const rows = await db
+      .select({ status: schema.launches.status, count: sql<number>`count(*)::int` })
+      .from(schema.launches)
+      .where(since ? gte(schema.launches.createdAt, since) : undefined)
+      .groupBy(schema.launches.status);
+    const n = (s: LaunchStatus) => rows.find((r) => r.status === s)?.count ?? 0;
+    const started = rows.reduce((s, r) => s + r.count, 0);
+    const done = n("done");
+    const failed = n("failed");
+    const refunded = n("refunded");
+    const inFlight = n("paid") + n("creating");
+    const abandoned = n("awaiting_payment");
+    return { started, paid: started - abandoned, done, failed, refunded, inFlight, abandoned };
+  };
+  const [today, week, all, failed] = await Promise.all([
+    windowFor(new Date(Date.now() - DAY_MS)),
+    windowFor(new Date(Date.now() - 7 * DAY_MS)),
+    windowFor(null),
+    db
+      .select()
+      .from(schema.launches)
+      .where(sql`${schema.launches.status} in ('failed', 'refunded', 'paid', 'creating')`)
+      .orderBy(desc(schema.launches.createdAt))
+      .limit(20),
+  ]);
+  return {
+    today,
+    week,
+    all,
+    failed: failed.map((l) => ({
+      id: l.id,
+      creator: l.creator,
+      name: l.name,
+      symbol: l.symbol,
+      status: l.status,
+      error: l.error,
+      paymentSig: l.paymentSig,
+      refundSig: l.refundSig,
+      costSol: Number(l.costLamports) / LAMPORTS_PER_SOL,
+      at: l.createdAt.getTime(),
+    })),
+  };
+}

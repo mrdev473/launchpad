@@ -17,7 +17,8 @@ import { serverConnection } from "@/lib/server-rpc";
 import { explorerUrl } from "@/lib/network";
 import { timeAgo } from "@/lib/time-ago";
 import { fmtUsd } from "@/lib/format";
-import { adminCoins, hotWallets, launchesByDay, revenueByDay, unclaimedPoolFees, volumeSummary } from "@/lib/admin-data";
+import { adminCoins, adminCreators, hotWallets, launchFunnel, launchesByDay, revenueByDay, unclaimedPoolFees, volumeSummary, type FunnelWindow } from "@/lib/admin-data";
+import { shortAddr } from "@/lib/format";
 import { DayChart } from "@/components/admin/day-chart";
 import { CoinsTable } from "@/components/admin/coins-table";
 
@@ -126,6 +127,34 @@ function Tile({
   );
 }
 
+/** One funnel column: started → paid → live, with the leaks called out. */
+function FunnelRow({ name, n, of, tone = "" }: { name: string; n: number; of: number; tone?: string }) {
+  const pct = of > 0 ? `${Math.round((n / of) * 100)}%` : "—";
+  return (
+    <div className="flex items-center justify-between">
+      <span className="text-zinc-500">{name}</span>
+      <span className={`font-mono tabular-nums ${tone || "text-zinc-200"}`}>{n} <span className="text-zinc-600">{pct}</span></span>
+    </div>
+  );
+}
+
+function Funnel({ label, w }: { label: string; w: FunnelWindow }) {
+  return (
+    <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4 text-xs">
+      <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.15em] text-zinc-500">{label}</p>
+      <div className="space-y-1">
+        <FunnelRow name="Started a launch" n={w.started} of={w.started} />
+        <FunnelRow name="Paid" n={w.paid} of={w.started} />
+        <FunnelRow name="Coin live" n={w.done} of={w.started} tone="text-accent" />
+        <FunnelRow name="Left before paying" n={w.abandoned} of={w.started} tone="text-zinc-400" />
+        <FunnelRow name="Failed" n={w.failed} of={w.started} tone={w.failed ? "text-red-300" : "text-zinc-400"} />
+        <FunnelRow name="Refunded" n={w.refunded} of={w.started} tone="text-zinc-400" />
+        {w.inFlight > 0 && <FunnelRow name="Stuck in progress" n={w.inFlight} of={w.started} tone="text-warn" />}
+      </div>
+    </div>
+  );
+}
+
 function HealthDot({ ok, label }: { ok: boolean; label: string }) {
   return (
     <span className="flex items-center gap-1.5 text-xs text-zinc-400">
@@ -146,7 +175,7 @@ export default async function AdminPage() {
     );
   }
 
-  const [launches, reports, stats, credits, liveNow, revenue, vaults, byDay, volume, wallets, poolFees, coins, launchDays] = await Promise.all([
+  const [launches, reports, stats, credits, liveNow, revenue, vaults, byDay, volume, wallets, poolFees, coins, launchDays, creators, funnel] = await Promise.all([
     readLaunches(),
     readReports(),
     readStats(),
@@ -160,6 +189,8 @@ export default async function AdminPage() {
     unclaimedPoolFees().catch(() => null),
     adminCoins().catch(() => []),
     launchesByDay(30).catch(() => []),
+    adminCreators().catch(() => []),
+    launchFunnel().catch(() => null),
   ]);
   const curveCount = launches.filter((l) => l.kind === "curve").length;
   const graduatedCount = coins.filter((c) => c.status === "graduated").length;
@@ -358,6 +389,79 @@ export default async function AdminPage() {
         <div className="mt-5">
           <CoinsTable coins={coins} />
         </div>
+      </Card>
+
+      <Card title="Creators">
+        {creators.length === 0 ? (
+          <p className="text-sm text-zinc-600">No creators yet.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[640px] text-xs">
+              <thead className="text-left font-mono text-[10px] uppercase tracking-[0.15em] text-zinc-500">
+                <tr>
+                  <th className="py-2 pr-2 font-medium">Creator</th>
+                  <th className="py-2 pr-2 text-right font-medium">Coins</th>
+                  <th className="py-2 pr-2 text-right font-medium">Vol 24h</th>
+                  <th className="py-2 pr-2 text-right font-medium">Paid out</th>
+                  <th className="py-2 pr-2 text-right font-medium">Waiting</th>
+                  <th className="py-2 text-right font-medium">Last payout</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/5">
+                {creators.slice(0, 25).map((c) => (
+                  <tr key={c.creator}>
+                    <td className="py-2 pr-2">
+                      <a className="font-mono text-zinc-300 hover:text-accent" href={explorerUrl(`account/${c.creator}`, "mainnet-beta")} target="_blank" rel="noopener noreferrer">{shortAddr(c.creator, 6)}</a>
+                    </td>
+                    <td className="py-2 pr-2 text-right font-mono tabular-nums text-zinc-300">{c.coins}</td>
+                    <td className="py-2 pr-2 text-right font-mono tabular-nums text-zinc-300">{fmtUsd(c.volume24hUsd, { compact: true })}</td>
+                    <td className={`py-2 pr-2 text-right font-mono tabular-nums ${c.paidSol > 0 ? "text-accent" : "text-zinc-500"}`}>{c.paidSol.toFixed(4)} SOL</td>
+                    <td className="py-2 pr-2 text-right font-mono tabular-nums text-zinc-400" title="earned but under the 0.001 SOL payout minimum">{c.carriedSol > 0 ? `${c.carriedSol.toFixed(4)} SOL` : "—"}</td>
+                    <td className="py-2 text-right text-zinc-500">{c.lastPaidAt ? timeAgo(c.lastPaidAt) : "never"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+
+      <Card title="Launch funnel">
+        {!funnel ? (
+          <p className="text-sm text-zinc-600">Launch records unavailable.</p>
+        ) : (
+          <>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <Funnel label="Today" w={funnel.today} />
+              <Funnel label="7 days" w={funnel.week} />
+              <Funnel label="All time" w={funnel.all} />
+            </div>
+            <div className="mt-5">
+              <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.15em] text-zinc-500">Failed, refunded or stuck</p>
+              {funnel.failed.length === 0 ? (
+                <p className="text-xs text-zinc-600">None. Every paid launch went through.</p>
+              ) : (
+                <ul className="space-y-1.5 text-xs">
+                  {funnel.failed.map((f) => (
+                    <li key={f.id} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 rounded-lg border border-white/[0.06] px-3 py-2">
+                      <span>
+                        <span className={`mr-2 rounded px-1.5 py-px font-mono text-[10px] uppercase ${f.status === "refunded" ? "bg-white/10 text-zinc-300" : f.status === "failed" ? "bg-red-500/15 text-red-300" : "bg-warn/15 text-warn"}`}>{f.status}</span>
+                        <span className="font-semibold text-zinc-200">{f.name}</span> <span className="font-mono text-zinc-500">${f.symbol}</span>
+                        <span className="text-zinc-600"> · {shortAddr(f.creator)} · {f.costSol.toFixed(3)} SOL · {timeAgo(f.at)}</span>
+                      </span>
+                      <span className="flex gap-3 font-mono text-[10px]">
+                        {f.paymentSig && <a className="text-zinc-500 hover:text-accent" href={explorerUrl(`tx/${f.paymentSig}`, "mainnet-beta")} target="_blank" rel="noopener noreferrer">payment</a>}
+                        {f.refundSig && <a className="text-zinc-500 hover:text-accent" href={explorerUrl(`tx/${f.refundSig}`, "mainnet-beta")} target="_blank" rel="noopener noreferrer">refund</a>}
+                        {f.status === "failed" && !f.refundSig && <span className="text-red-300">not refunded</span>}
+                      </span>
+                      {f.error && <p className="w-full truncate text-zinc-500" title={f.error}>{f.error}</p>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </>
+        )}
       </Card>
 
       <Card title="Traffic — last 14 days">
