@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { FeedPage, FeedSort, FeedToken } from "@/lib/feed";
 import { TokenCard } from "./token-card";
+import { ChainMark } from "@/components/chain-mark";
 
 type Tab = "trending" | "new" | "soon" | "graduated";
 
@@ -26,6 +27,7 @@ export function TokenFeed({ initial, initialQuery = "" }: { initial: FeedPage; i
   const [tab, setTab] = useState<Tab>("trending");
   const [sortOverride, setSortOverride] = useState<FeedSort | null>(null);
   const [q, setQ] = useState(initialQuery);
+  const [chainFilter, setChainFilter] = useState<"" | "solana" | "robinhood">("");
   const [page, setPage] = useState<FeedPage>(initial);
   const [loadingMore, setLoadingMore] = useState(false);
 
@@ -36,6 +38,7 @@ export function TokenFeed({ initial, initialQuery = "" }: { initial: FeedPage; i
     const sp = new URLSearchParams({ sort });
     if (q.trim()) sp.set("q", q.trim());
     if (cfg.status) sp.set("status", cfg.status);
+    if (chainFilter) sp.set("chain", chainFilter);
     if (cursor) sp.set("cursor", cursor);
     return sp.toString();
   };
@@ -61,7 +64,7 @@ export function TokenFeed({ initial, initialQuery = "" }: { initial: FeedPage; i
       clearInterval(id);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sort, q, tab]);
+  }, [sort, q, tab, chainFilter]);
 
   const loadMore = async () => {
     if (!page.nextCursor || loadingMore) return;
@@ -90,6 +93,13 @@ export function TokenFeed({ initial, initialQuery = "" }: { initial: FeedPage; i
               className={`chip !px-4 !py-2 !text-[13px] font-semibold ${tab === t.id ? "!border-white/20 !bg-white/[0.08] !text-zinc-100" : ""}`}
             >
               {t.label}
+            </button>
+          ))}
+        </div>
+        <div className="flex items-center gap-1.5">
+          {([["", "All chains"], ["solana", "Solana"], ["robinhood", "Robinhood"]] as const).map(([id, label]) => (
+            <button key={id} type="button" onClick={() => setChainFilter(id)} className={`chip !py-2 !text-xs ${chainFilter === id ? "chip-active" : ""}`}>
+              {id && <ChainMark chain={id} className="size-3.5" />} {label}
             </button>
           ))}
         </div>

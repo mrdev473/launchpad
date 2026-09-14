@@ -1,8 +1,28 @@
 {
   "crons": [
-    { "path": "/api/jobs/rollups", "schedule": "* * * * *" },
-    { "path": "/api/jobs/claim-fees", "schedule": "*/15 * * * *" },
-    { "path": "/api/jobs/creator-payouts", "schedule": "0 */6 * * *" },
-    { "path": "/api/jobs/harvest-lp", "schedule": "30 */6 * * *" }
+    {
+      "path": "/api/jobs/rollups",
+      "schedule": "* * * * *"
+    },
+    {
+      "path": "/api/jobs/claim-fees",
+      "schedule": "*/15 * * * *"
+    },
+    {
+      "path": "/api/jobs/creator-payouts",
+      "schedule": "0 */6 * * *"
+    },
+    {
+      "path": "/api/jobs/harvest-lp",
+      "schedule": "30 */6 * * *"
+    },
+    {
+      "path": "/api/jobs/evm-index",
+      "schedule": "* * * * *"
+    },
+    {
+      "path": "/api/jobs/evm-market",
+      "schedule": "*/2 * * * *"
+    }
   ]
 }

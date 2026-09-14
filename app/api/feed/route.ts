@@ -16,6 +16,7 @@ export async function GET(req: NextRequest) {
     limit,
     cursor: sp.get("cursor"),
     status: status === "live" || status === "graduated" ? status : null,
+    chain: sp.get("chain") === "solana" || sp.get("chain") === "robinhood" ? (sp.get("chain") as "solana" | "robinhood") : null,
   });
   return NextResponse.json(page, {
     headers: { "Cache-Control": "public, s-maxage=5, stale-while-revalidate=20" },

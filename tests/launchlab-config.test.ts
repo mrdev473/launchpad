@@ -55,9 +55,9 @@ describe("LaunchLab platform config", () => {
 
   it("branding falls back to CoinBlast and enforces byte limits", () => {
     expect(brandingFromEnv({})).toEqual({
-      name: "CoinBlast",
-      web: "https://coinblast.fun",
-      img: "https://coinblast.fun/icon.svg",
+      name: "CoinFast",
+      web: "https://coinfast.fun",
+      img: "https://coinfast.fun/icon.svg",
     });
     expect(() => brandingFromEnv({ LAUNCHLAB_PLATFORM_NAME: "x".repeat(65) })).toThrow(/64 bytes/);
     expect(() => brandingFromEnv({ LAUNCHLAB_PLATFORM_WEB: "https://" + "y".repeat(260) })).toThrow(/256 bytes/);

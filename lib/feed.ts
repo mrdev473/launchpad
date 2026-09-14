@@ -30,6 +30,9 @@ export interface FeedToken {
   /** Trailing hour (hot row only). */
   volume1hUsd?: number | null;
   trades1h?: number | null;
+  /** "solana" | "robinhood" */
+  chain: string;
+  liquidityUsd?: number | null;
 }
 
 export interface FeedPage {
@@ -95,7 +98,7 @@ export async function hotCoins(limit = 6): Promise<FeedToken[]> {
     mint: r.mint, name: r.name, symbol: r.symbol, image: r.image, creator: r.creator, createdAt: r.createdAt.getTime(),
     status: r.status ?? "live", marketCapUsd: r.marketCapUsd, priceUsd: r.priceUsd, volume24hUsd: r.volume24hUsd, trades24h: r.trades24h,
     holders: r.holders, progressBps: r.progressBps, description: r.description, priceChange24hPct: r.priceChange24hPct, sparkline: parseSparkline(r.sparkline),
-    volume1hUsd: r.volume1hUsd, trades1h: r.trades1h,
+    volume1hUsd: r.volume1hUsd, trades1h: r.trades1h, chain: r.chain, liquidityUsd: r.liquidityUsd,
   }));
 }
 
@@ -145,11 +148,13 @@ export async function listFeed(p: {
   limit: number;
   cursor?: string | null;
   status?: "live" | "graduated" | null;
+  chain?: "solana" | "robinhood" | null;
 }): Promise<FeedPage> {
   const db = getDb();
   const col = sortColumn(p.sort);
   const conds: SQL[] = [eq(schema.tokens.kind, "curve"), eq(schema.tokens.flagged, false)];
   if (p.status) conds.push(eq(schema.tokens.status, p.status));
+  if (p.chain) conds.push(eq(schema.tokens.chain, p.chain));
   const q = p.q?.trim();
   if (q) {
     const like = `%${q.replace(/[%_]/g, "\\$&")}%`;
@@ -207,6 +212,8 @@ export async function listFeed(p: {
       description: r.description,
       priceChange24hPct: r.priceChange24hPct,
       sparkline: parseSparkline(r.sparkline),
+      chain: r.chain,
+      liquidityUsd: r.liquidityUsd,
     })),
     nextCursor: last && lastValue !== null ? encodeCursor(lastValue, last.mint) : null,
     total,

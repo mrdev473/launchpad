@@ -1,17 +1,11 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BrandMark } from "@/components/brand-mark";
+import { ConnectButton } from "@/components/connect-button";
 
-// The wallet button renders differently depending on localStorage state, so it
-// must be client-only to avoid hydration mismatches.
-const WalletMultiButton = dynamic(
-  () => import("@solana/wallet-adapter-react-ui").then((m) => m.WalletMultiButton),
-  { ssr: false, loading: () => <div className="h-10 w-[120px] rounded-xl bg-white/[0.04]" aria-hidden /> }
-);
 
 const TELEGRAM = process.env.NEXT_PUBLIC_TELEGRAM_URL;
 const X_URL = process.env.NEXT_PUBLIC_X_URL;
@@ -135,7 +129,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   </Link>
                 </span>
               )}
-              <WalletMultiButton />
+              <ConnectButton />
             </div>
           </div>
         </header>
