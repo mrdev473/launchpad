@@ -46,6 +46,7 @@ export async function POST(req: NextRequest) {
       twitter: optionalUrl(body.twitter),
       telegram: optionalUrl(body.telegram),
       firstBuyLamports,
+      quoteMint: typeof body.quoteMint === "string" && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(body.quoteMint) ? body.quoteMint : undefined,
     });
     return NextResponse.json({
       id: r.id,

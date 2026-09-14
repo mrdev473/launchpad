@@ -17,7 +17,7 @@ export function TokenCard({ t }: { t: FeedToken }) {
         <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-white/[0.03]">
           <CoinLogo src={t.image} symbol={t.symbol} mint={t.mint} className="size-full !rounded-xl" />
           <span className={`absolute left-2 top-2 rounded-md px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider backdrop-blur ${graduated ? "bg-black/60 text-zinc-200" : "bg-black/60 text-accent"}`}>
-            {t.chain === "robinhood" ? "Live on Uniswap" : graduated ? "Graduated" : pct < 1 ? "New" : `${pct.toFixed(0)}% to 85 SOL`}
+            {t.chain === "robinhood" ? "Live on Uniswap" : graduated ? "Graduated" : pct < 1 ? "New" : t.quoteSymbol && t.quoteSymbol !== "SOL" ? `${pct.toFixed(0)}% · ${t.quoteSymbol} pair` : `${pct.toFixed(0)}% to 85 SOL`}
           </span>
           <span className="absolute right-2 top-2 grid size-6 place-items-center rounded-md bg-black/60 backdrop-blur" title={t.chain === "robinhood" ? "Robinhood Chain" : "Solana"}>
             <ChainMark chain={t.chain} className="size-3.5" />

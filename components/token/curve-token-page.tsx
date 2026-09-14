@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Launch } from "@/lib/launches";
 import { explorerUrl } from "@/lib/network";
 import { get24hVolumeSol, getCandles, getHolders, getTokenState, getTrades, raydiumLaunchpadUrl, raydiumSwapUrl } from "@/lib/token-data";
-import { fmtSol, fmtUsd, shortAddr } from "@/lib/format";
+import { fmtUsd, shortAddr } from "@/lib/format";
 import { timeAgo } from "@/lib/time-ago";
 import { xIntentUrl } from "@/lib/share";
 import { CoinLogo } from "@/components/coin-logo";
@@ -27,12 +27,15 @@ export async function CurveTokenPage({ launch }: { launch: Launch }) {
     : [];
   const graduated = state?.status === 2;
   const decimals = launch.decimals ?? 6;
+  const quoteMint = state?.quoteMint ?? launch.quoteMint;
+  const quoteSymbol = state?.quoteSymbol ?? launch.quoteSymbol ?? "SOL";
+  const fmtQ = (v: number) => v.toLocaleString("en-US", { maximumFractionDigits: v < 100 ? 2 : 0 });
   const links: { label: string; href: string }[] = [];
   if (launch.twitter) links.push({ label: launch.twitter.replace(/^https?:\/\/(www\.)?(x|twitter)\.com\//i, "@").replace(/\/$/, ""), href: launch.twitter });
   if (launch.telegram) links.push({ label: "Telegram", href: launch.telegram });
   if (launch.website) links.push({ label: launch.website.replace(/^https?:\/\//, "").replace(/\/$/, ""), href: launch.website });
   links.push({ label: "Solscan", href: explorerUrl(`token/${launch.mint}`, launch.network) });
-  links.push({ label: graduated ? "Raydium pool" : "Raydium", href: graduated ? raydiumSwapUrl(launch.mint) : raydiumLaunchpadUrl(launch.mint) });
+  links.push({ label: graduated ? "Raydium pool" : "Raydium", href: graduated ? raydiumSwapUrl(launch.mint, quoteMint) : raydiumLaunchpadUrl(launch.mint) });
 
   return (
     <main className="relative flex-1">
@@ -63,10 +66,10 @@ export async function CurveTokenPage({ launch }: { launch: Launch }) {
             {state ? (
               <>
                 <div className="mt-5">
-                  <LiveStats mint={launch.mint} initial={{ ...state, volume24hSol: vol.volumeSol, volume24hUsd: vol.volumeSol * state.solUsd, trades24h: vol.trades }} />
+                  <LiveStats mint={launch.mint} initial={{ ...state, volume24hSol: vol.volumeSol, volume24hUsd: vol.volumeSol * state.quoteUsd, trades24h: vol.trades }} />
                 </div>
                 <div className="mt-4">
-                  <PriceChart mint={launch.mint} solUsd={state.solUsd} supply={state.supply} initial={candles} />
+                  <PriceChart mint={launch.mint} quoteUsd={state.quoteUsd} supply={state.supply} initial={candles} />
                 </div>
               </>
             ) : (
@@ -85,7 +88,7 @@ export async function CurveTokenPage({ launch }: { launch: Launch }) {
             </div>
 
             <div className="mt-4">
-              <RecentTrades mint={launch.mint} symbol={launch.symbol} creator={launch.creator} network={launch.network} initial={trades} />
+              <RecentTrades mint={launch.mint} symbol={launch.symbol} quoteSymbol={quoteSymbol} creator={launch.creator} network={launch.network} initial={trades} />
             </div>
             <div className="mt-4">
               <HoldersTable holders={holders} creator={launch.creator} priceUsd={state?.priceUsd ?? 0} symbol={launch.symbol} network={launch.network} />
@@ -111,7 +114,7 @@ export async function CurveTokenPage({ launch }: { launch: Launch }) {
                     <div className="h-full rounded-full bg-gradient-to-r from-[#00c065] to-[#45ffab]" style={{ width: `${Math.max(state.progressBps / 100, 0.5)}%` }} />
                   </div>
                   <p className="mt-2 text-xs text-zinc-500">
-                    {fmtSol(state.raisedSol, 2)} of {state.targetSol} SOL raised. At {state.targetSol} SOL the liquidity locks into a Raydium pool for good. Graduation market cap ≈ {fmtUsd(state.graduationMarketCapUsd, { compact: true })}.
+                    {fmtQ(state.raisedQuote)} of {fmtQ(state.targetQuote)} {quoteSymbol} raised. At {fmtQ(state.targetQuote)} {quoteSymbol} the liquidity locks into a Raydium pool for good. Graduation market cap ≈ {fmtUsd(state.graduationMarketCapUsd, { compact: true })}.
                   </p>
                 </>
               ) : null}

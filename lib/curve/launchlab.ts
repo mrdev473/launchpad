@@ -12,6 +12,7 @@ import {
   VersionedTransaction,
 } from "@solana/web3.js";
 import BN from "bn.js";
+import { TOKEN_PROGRAM_ID } from "@solana/spl-token";
 import { LAUNCHLAB_PROGRAM_ID } from "@/lib/launchlab/config";
 import type { Network } from "@/lib/network";
 import { feeRatesFromDecoded, poolStateFromDecoded } from "./math";
@@ -83,17 +84,18 @@ export class LaunchLabProvider implements CurveProvider {
     this.platformId = new PublicKey(platformId);
   }
 
-  /** Global config for the SOL quote (constant-product curve, index 0). */
-  async configId(): Promise<PublicKey> {
+  /** Global config for a quote mint (constant-product curve, index 0). Raydium
+   *  publishes one per quote permissionlessly; SOL is the default. */
+  async configId(quoteMint: PublicKey = WSOL): Promise<PublicKey> {
     const { getPdaLaunchpadConfigId } = await sdk();
-    return getPdaLaunchpadConfigId(this.programId, WSOL, 0, 0).publicKey;
+    return getPdaLaunchpadConfigId(this.programId, quoteMint, 0, 0).publicKey;
   }
 
-  poolIdForMint(mint: PublicKey): PublicKey {
+  poolIdForMint(mint: PublicKey, quoteMint: PublicKey = WSOL): PublicKey {
     // Same derivation as the SDK's getPdaLaunchpadPoolId, inlined so it is
     // usable synchronously: seeds ["pool", mintA, mintB].
     return PublicKey.findProgramAddressSync(
-      [Buffer.from("pool", "utf8"), mint.toBuffer(), WSOL.toBuffer()],
+      [Buffer.from("pool", "utf8"), mint.toBuffer(), quoteMint.toBuffer()],
       this.programId
     )[0];
   }
@@ -170,7 +172,8 @@ export class LaunchLabProvider implements CurveProvider {
     const { TxVersion } = await sdk();
     const raydium = await loadRaydium(p.connection, p.owner, this.network);
     const mintKeypair = Keypair.generate();
-    const configId = await this.configId();
+    const quoteMint = p.quote?.mint ?? WSOL;
+    const configId = await this.configId(quoteMint);
     const firstBuy = p.firstBuyQuote > 0n;
 
     // Two signers (wallet + mint keypair): Phantom only simulates this
@@ -182,14 +185,15 @@ export class LaunchLabProvider implements CurveProvider {
       configId,
       mintA: mintKeypair.publicKey,
       decimals: CURVE_TOKEN_DECIMALS,
-      mintBDecimals: 9,
+      mintBDecimals: p.quote?.decimals ?? 9,
+      ...(p.quote && !p.quote.program.equals(TOKEN_PROGRAM_ID) ? { mintBProgram: p.quote.program } : {}),
       name: p.name,
       symbol: p.symbol,
       uri: p.uri,
       migrateType: "cpmm",
       supply: new BN(CURVE_SUPPLY.toString()),
       totalSellA: new BN(CURVE_TOTAL_SELL.toString()),
-      totalFundRaisingB: new BN(CURVE_TOTAL_FUND_RAISING.toString()),
+      totalFundRaisingB: new BN((p.totalFundRaising ?? CURVE_TOTAL_FUND_RAISING).toString()),
       buyAmount: new BN(firstBuy ? p.firstBuyQuote.toString() : "0"),
       createOnly: !firstBuy,
       slippage: new BN(p.slippageBps),
@@ -218,7 +222,8 @@ export class LaunchLabProvider implements CurveProvider {
     const { transaction } = await raydium.launchpad.buyToken({
       programId: this.programId,
       mintA: p.mint,
-      mintB: WSOL,
+      mintB: p.quote?.mint ?? WSOL,
+      ...(p.quote && !p.quote.program.equals(TOKEN_PROGRAM_ID) ? { mintBProgram: p.quote.program } : {}),
       buyAmount: new BN(p.amountIn.toString()),
       minMintAAmount: new BN(p.minAmountOut.toString()),
       txVersion: TxVersion.V0,
@@ -232,7 +237,8 @@ export class LaunchLabProvider implements CurveProvider {
     const { transaction } = await raydium.launchpad.sellToken({
       programId: this.programId,
       mintA: p.mint,
-      mintB: WSOL,
+      mintB: p.quote?.mint ?? WSOL,
+      ...(p.quote && !p.quote.program.equals(TOKEN_PROGRAM_ID) ? { mintBProgram: p.quote.program } : {}),
       sellAmount: new BN(p.amountIn.toString()),
       minAmountB: new BN(p.minAmountOut.toString()),
       txVersion: TxVersion.V0,

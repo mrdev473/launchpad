@@ -295,6 +295,9 @@ export default async function AdminPage() {
               <Tile label="Swept to your wallet" value={revenue.sweptSolLifetime.toFixed(4)} sub="lifetime" />
               <Tile label="Waiting in fee vault" value={vaults ? vaults.platformVaultSol.toFixed(4) : "—"} sub="claimed every 15 min" />
               <Tile label="Owed to creators" value={vaults ? vaults.launcherCreatorVaultSol.toFixed(4) : "—"} sub="paid every 6 h" />
+              {vaults?.tokenVaults.map((v) => (
+                <Tile key={v.symbol} label={`Waiting in ${v.symbol} vaults`} value={`${v.platform.toLocaleString("en-US", { maximumFractionDigits: 2 })} ${v.symbol}`} sub={`+ ${v.creators.toLocaleString("en-US", { maximumFractionDigits: 2 })} owed to creators`} />
+              ))}
               <Tile label="Paid to creators" value={revenue.creatorPaidSol.toFixed(4)} sub="lifetime" accent={revenue.creatorPaidSol > 0} />
               <Tile label="Volume traded, 24h" value={volume ? fmtUsd(volume.day, { compact: true }) : "—"} sub="sum of every coin's 24h" />
               <Tile label="Volume traded, 7 days" value={volume ? `${volume.weekSolImplied.toFixed(1)} SOL` : "—"} sub="implied by fees (÷ 0.50%)" />

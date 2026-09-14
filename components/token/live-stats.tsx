@@ -29,7 +29,7 @@ export function LiveStats({ mint, initial }: { mint: string; initial: LiveState 
     };
   }, [mint]);
 
-  const liquidityUsd = s.raisedSol * s.solUsd * 2; // both sides of the curve's real reserves
+  const liquidityUsd = s.raisedQuote * s.quoteUsd * 2; // both sides of the curve's real reserves
   return (
     <div className="flex flex-wrap gap-2">
       <Pill label="Market cap" value={fmtUsd(s.marketCapUsd, { compact: true })} />

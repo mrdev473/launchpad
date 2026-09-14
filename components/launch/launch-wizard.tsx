@@ -83,6 +83,7 @@ export function LaunchWizard() {
   const draftRestored = useRef(false);
 
   const isEvm = chain === "robinhood";
+  const isSolQuote = quote.mint === SOL_QUOTE.mint;
 
   // Restore a saved draft once after mount (localStorage is client-only).
   useEffect(() => {
@@ -227,7 +228,7 @@ export function LaunchWizard() {
         connection,
         wallet: { publicKey: wallet.publicKey, signTransaction: wallet.signTransaction, sendTransaction: wallet.sendTransaction },
         network,
-        input: { name: form.name, symbol: form.symbol, description: form.description, website: form.website, twitter: form.twitter, telegram: form.telegram, logoFile, firstBuySol: devBuyNum },
+        input: { name: form.name, symbol: form.symbol, description: form.description, website: form.website, twitter: form.twitter, telegram: form.telegram, logoFile, firstBuySol: isSolQuote ? devBuyNum : 0, quoteMint: quote.mint },
         onPhase: setPhase,
       });
       setPhase(null);
@@ -376,7 +377,17 @@ export function LaunchWizard() {
           </div>
         )}
 
-        {step === 1 && (
+        {step === 1 && !isEvm && !isSolQuote && (
+          <div className="mt-8">
+            <h1 className="text-3xl font-extrabold tracking-tight">Dev buy</h1>
+            <p className="mt-1 text-zinc-500">Not available for {quote.symbol} pairs yet.</p>
+            <div className="mt-6 rounded-xl border border-white/10 bg-white/[0.02] p-5 text-sm text-zinc-400">
+              Your coin launches paired with <span className="font-semibold text-zinc-100">{quote.symbol}</span>. The first buy is only wired for SOL pairs right now, so launch without one and buy on the coin page the second it&apos;s live — you&apos;ll still be first.
+            </div>
+          </div>
+        )}
+
+        {step === 1 && (isEvm || isSolQuote) && (
           <div className="mt-8">
             <h1 className="text-3xl font-extrabold tracking-tight">Dev buy</h1>
             <p className="mt-1 text-zinc-500">Buy your coin before anyone else. Optional.</p>
@@ -451,11 +462,12 @@ export function LaunchWizard() {
               <dl className="mt-6 grid gap-2 rounded-xl border border-white/10 bg-white/[0.02] p-4 text-sm">
                 <Row label="Solana network rent & fees" value={`${CURVE_LAUNCH_RENT_SOL} SOL`} />
                 <Row label="CoinFast launch fee" value="free" accent />
-                <Row label="Dev buy" value={devBuyNum > 0 ? `${devBuyNum} SOL` : "—"} />
-                <Row label="Trading fee on every buy & sell" value={`${(TOTAL_FEE_BPS / 100).toFixed(2)}%`} sub={`${(RAYDIUM_PROTOCOL_FEE_BPS / 100).toFixed(2)}% Raydium · ${(PLATFORM_FEE_BPS / 100).toFixed(2)}% CoinFast · ${(CREATOR_FEE_BPS / 100).toFixed(2)}% to you`} />
+                <Row label="Paired with" value={quote.symbol} sub={isSolQuote ? undefined : `Traders buy and sell your coin with ${quote.symbol}. Graduates at the ${quote.symbol} equivalent of ${CURVE_GRADUATION_SOL} SOL.`} />
+                <Row label="Dev buy" value={isSolQuote && devBuyNum > 0 ? `${devBuyNum} SOL` : "—"} />
+                <Row label="Trading fee on every buy & sell" value={`${(TOTAL_FEE_BPS / 100).toFixed(2)}%`} sub={`${(RAYDIUM_PROTOCOL_FEE_BPS / 100).toFixed(2)}% Raydium · ${(PLATFORM_FEE_BPS / 100).toFixed(2)}% CoinFast · ${(CREATOR_FEE_BPS / 100).toFixed(2)}% to you, paid in ${quote.symbol}`} />
                 <div className="mt-1 flex justify-between border-t border-white/10 pt-3">
                   <dt className="text-zinc-300">Total from your wallet</dt>
-                  <dd className="font-mono text-base font-bold">{(CURVE_LAUNCH_RENT_SOL + devBuyNum).toFixed(3)} SOL</dd>
+                  <dd className="font-mono text-base font-bold">{(CURVE_LAUNCH_RENT_SOL + (isSolQuote ? devBuyNum : 0)).toFixed(3)} SOL</dd>
                 </div>
               </dl>
             )}
@@ -526,8 +538,8 @@ export function LaunchWizard() {
           <div className="mt-2 grid gap-1.5">
             <KV k="Chain" v={<span className="flex items-center gap-1.5"><ChainMark chain={chain} /> {isEvm ? "Robinhood" : "Solana"}</span>} />
             <KV k="paired with" v={<span className="flex items-center gap-1.5"><ChainMark chain={chain} /> {isEvm ? "ETH" : quote.symbol}</span>} />
-            {isEvm ? <KV k="starting market cap" v={`${evmPreview?.startingMcapEth ?? 1} ETH`} /> : <KV k="graduates at" v={`${CURVE_GRADUATION_SOL} SOL`} />}
-            {devBuyNum > 0 && <KV k="dev buy" v={`${devBuy} ${payAsset}`} />}
+            {isEvm ? <KV k="starting market cap" v={`${evmPreview?.startingMcapEth ?? 1} ETH`} /> : <KV k="graduates at" v={isSolQuote ? `${CURVE_GRADUATION_SOL} SOL` : `≈ ${CURVE_GRADUATION_SOL} SOL in ${quote.symbol}`} />}
+            {devBuyNum > 0 && (isEvm || isSolQuote) && <KV k="dev buy" v={`${devBuy} ${payAsset}`} />}
           </div>
         </div>
         <div className="card mt-3 p-4 text-sm">
