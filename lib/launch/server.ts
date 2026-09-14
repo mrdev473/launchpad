@@ -44,6 +44,8 @@ import { serverConnection } from "@/lib/server-rpc";
 import { loadServerKeypair } from "@/lib/server/keys";
 import { signSendConfirmServer } from "@/lib/server/send";
 import { MEMO_PROGRAM_ID } from "@/lib/credits-config";
+import { jupiterQuote, jupiterSwapTx } from "@/lib/trade/jupiter";
+import { quoteBalance, transferQuoteIxs } from "@/lib/jobs/quote-tokens";
 
 /** Rent + fees the launcher spends per launch: measured 0.0266 SOL on a
  *  real launch (mint, metadata, pool, vaults, token accounts) + margin. */
@@ -98,9 +100,6 @@ export async function prepareLaunch(input: PrepareInput): Promise<PrepareResult>
   }
   const quote = findQuote(input.quoteMint ?? SOL_MINT);
   if (!quote || !quote.enabled) throw new Error("That paired asset is not available yet");
-  if (quote.mint !== SOL_MINT && input.firstBuyLamports > 0n) {
-    throw new Error(`A first buy is only possible for SOL pairs for now. Launch without one and buy ${quote.symbol}-paired on the coin page.`);
-  }
   const creator = new PublicKey(input.creator);
   const launcherKey = launcher().publicKey;
   const id = randomUUID();
@@ -209,15 +208,29 @@ export async function submitLaunch(id: string, signature: string): Promise<Submi
   let mint: PublicKey;
   let poolId: PublicKey;
   let createSig: string;
+  /** Non-SOL pairs with a dev buy: the creator's SOL is swapped into the pair asset first (Jupiter); this is what came out. */
+  let swappedQuote = 0n;
+  let swapSig: string | null = null;
   try {
     await db.update(schema.launches).set({ status: "creating", updatedAt: new Date() }).where(eq(schema.launches.id, id));
     // Non-SOL quotes: the graduation target is the SOL curve's 85 SOL converted through USD, fixed now.
     let quoteArg: { mint: PublicKey; decimals: number; program: PublicKey } | undefined;
     let totalFundRaising: bigint | undefined;
+    let firstBuyQuote = row.firstBuyLamports;
     if (quote.mint !== SOL_MINT) {
       const prices = await fetchQuotePricesUsd([SOL_MINT, quote.mint]);
       totalFundRaising = graduationTargetRaw({ decimals: quote.decimals, usd: prices[quote.mint] ?? 0 }, prices[SOL_MINT] ?? 0);
       quoteArg = { mint: new PublicKey(quote.mint), decimals: quote.decimals, program: quote.program === "token2022" ? TOKEN_2022_PROGRAM_ID : TOKEN_PROGRAM_ID };
+      if (row.firstBuyLamports > 0n) {
+        // "Your SOL is first swapped to AMC, then used to buy your coin at launch."
+        const before = await quoteBalance(connection, quote, launcherKp.publicKey);
+        const q = await jupiterQuote({ inputMint: SOL_MINT, outputMint: quote.mint, amount: row.firstBuyLamports, slippageBps: 100 });
+        const swap = await jupiterSwapTx(q, launcherKp.publicKey.toBase58());
+        swapSig = await signSendConfirmServer(connection, swap, [launcherKp]);
+        const after = await quoteBalance(connection, quote, launcherKp.publicKey);
+        swappedQuote = after > before ? after - before : BigInt(q.outAmount);
+        firstBuyQuote = swappedQuote;
+      }
     }
     const built = await provider.createPoolTx({
       connection,
@@ -225,7 +238,7 @@ export async function submitLaunch(id: string, signature: string): Promise<Submi
       name: row.name,
       symbol: row.symbol,
       uri: row.uri,
-      firstBuyQuote: row.firstBuyLamports,
+      firstBuyQuote,
       slippageBps: DEFAULT_SLIPPAGE_BPS,
       quote: quoteArg,
       totalFundRaising,
@@ -243,14 +256,22 @@ export async function submitLaunch(id: string, signature: string): Promise<Submi
       .where(eq(schema.launches.id, id));
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
-    // Nothing was created: refund the payment minus network fees.
+    // Nothing was created: refund the payment minus network fees. If the
+    // dev-buy SOL was already swapped into the pair asset, hand that over
+    // instead (the SOL is gone) plus the unspent rent.
     let refundSig: string | undefined;
     try {
       const { blockhash } = await connection.getLatestBlockhash("confirmed");
-      const refund = new Transaction({ feePayer: launcherKp.publicKey, recentBlockhash: blockhash }).add(
-        SystemProgram.transfer({ fromPubkey: launcherKp.publicKey, toPubkey: creator, lamports: row.costLamports - 10_000n }),
-        memoIx(`coinblast:refund:${id}`)
-      );
+      const refund = new Transaction({ feePayer: launcherKp.publicKey, recentBlockhash: blockhash });
+      if (swappedQuote > 0n) {
+        refund.add(
+          ...transferQuoteIxs(quote, launcherKp.publicKey, creator, swappedQuote),
+          SystemProgram.transfer({ fromPubkey: launcherKp.publicKey, toPubkey: creator, lamports: row.costLamports - row.firstBuyLamports - 10_000n })
+        );
+      } else {
+        refund.add(SystemProgram.transfer({ fromPubkey: launcherKp.publicKey, toPubkey: creator, lamports: row.costLamports - 10_000n }));
+      }
+      refund.add(memoIx(`coinblast:refund:${id}`));
       refundSig = await signSendConfirmServer(connection, refund, [launcherKp]);
     } catch (re) {
       console.error("refund failed", id, re);
@@ -260,8 +281,9 @@ export async function submitLaunch(id: string, signature: string): Promise<Submi
       .set({ status: refundSig ? "refunded" : "failed", error: message.slice(0, 500), refundSig: refundSig ?? null, updatedAt: new Date() })
       .where(eq(schema.launches.id, id));
     console.error("launch create failed", id, message);
-    return { ok: false, status: 502, error: `Launch failed on-chain (${refundSig ? "payment refunded" : "refund pending"}): ${message.slice(0, 160)}`, refundSig };
+    return { ok: false, status: 502, error: `Launch failed on-chain (${refundSig ? (swappedQuote > 0n ? `refunded in ${quote.symbol} + SOL` : "payment refunded") : "refund pending"}): ${message.slice(0, 160)}`, refundSig };
   }
+  if (swapSig) await db.update(schema.launches).set({ error: null, updatedAt: new Date() }).where(eq(schema.launches.id, id));
 
   // ── Hand the first-buy tokens to the creator ────────────────────────────
   let transferSig: string | null = null;
