@@ -12,6 +12,7 @@ import { LiveStats } from "./live-stats";
 import { PriceChart } from "./price-chart";
 import { RecentTrades } from "./recent-trades";
 import { TradeBox } from "./trade-box";
+import { CoinLiveProvider } from "./coin-live";
 
 /** Coin page: identity, stat pills, chart and lists on the left; buy/sell on the right. */
 export async function CurveTokenPage({ launch }: { launch: Launch }) {
@@ -37,7 +38,9 @@ export async function CurveTokenPage({ launch }: { launch: Launch }) {
   links.push({ label: "Solscan", href: explorerUrl(`token/${launch.mint}`, launch.network) });
   links.push({ label: graduated ? "Raydium pool" : "Raydium", href: graduated ? raydiumSwapUrl(launch.mint, quoteMint) : raydiumLaunchpadUrl(launch.mint) });
 
+  const initialState = state ? { ...state, volume24hSol: vol.volumeSol, volume24hUsd: vol.volumeSol * state.quoteUsd, trades24h: vol.trades } : null;
   return (
+    <CoinLiveProvider mint={launch.mint} initialTrades={trades} initialState={initialState}>
     <main className="relative flex-1">
       <div className="mx-auto w-full max-w-7xl px-4 pb-24 pt-5 sm:px-6 sm:pt-8">
         <Link href="/" className="inline-flex items-center gap-1 text-sm text-zinc-500 hover:text-zinc-200">
@@ -66,7 +69,7 @@ export async function CurveTokenPage({ launch }: { launch: Launch }) {
             {state ? (
               <>
                 <div className="mt-5">
-                  <LiveStats mint={launch.mint} initial={{ ...state, volume24hSol: vol.volumeSol, volume24hUsd: vol.volumeSol * state.quoteUsd, trades24h: vol.trades }} />
+                  <LiveStats mint={launch.mint} initial={initialState!} />
                 </div>
                 <div className="mt-4">
                   <PriceChart mint={launch.mint} quoteUsd={state.quoteUsd} supply={state.supply} initial={candles} />
@@ -123,5 +126,6 @@ export async function CurveTokenPage({ launch }: { launch: Launch }) {
         </div>
       </div>
     </main>
+    </CoinLiveProvider>
   );
 }

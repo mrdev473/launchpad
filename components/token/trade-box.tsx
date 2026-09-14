@@ -13,6 +13,7 @@ import { jupiterQuote, jupiterSwapTx } from "@/lib/trade/jupiter";
 import { SOL_MINT } from "@/lib/quotes/list";
 import type { TokenState } from "@/lib/token-data";
 import { useNetwork } from "@/components/solana-providers";
+import { useCoinLive } from "./coin-live";
 
 type Side = "buy" | "sell";
 type Phase = null | "quoting" | "building" | "signing" | "confirming";
@@ -48,7 +49,8 @@ export function TradeBox({ mint, symbol, decimals, initial }: { mint: string; sy
   const [amount, setAmount] = useState("");
   const [slippage, setSlippage] = useState(300);
   const [showSlippage, setShowSlippage] = useState(false);
-  const [state, setState] = useState<TradeState>(initial);
+  const live = useCoinLive();
+  const state: TradeState = live?.state ?? initial;
   const [solBalance, setSolBalance] = useState<number | null>(null);
   const [tokenBalance, setTokenBalance] = useState<number | null>(null);
   const [phase, setPhase] = useState<Phase>(null);
@@ -63,27 +65,6 @@ export function TradeBox({ mint, symbol, decimals, initial }: { mint: string; sy
   const quoteDecimals = state.quoteDecimals ?? 9;
   const quoteSymbol = state.quoteSymbol ?? "SOL";
   const quoteUsd = state.quoteUsd ?? state.solUsd;
-
-  // Live pool state every 6 s (prices move with every trade).
-  useEffect(() => {
-    let cancelled = false;
-    const load = async () => {
-      try {
-        const res = await fetch(`/api/tokens/${mint}/state`, { cache: "no-store" });
-        if (res.ok) {
-          const data = (await res.json()) as TradeState;
-          if (!cancelled) setState(data);
-        }
-      } catch {
-        /* keep last */
-      }
-    };
-    const id = setInterval(load, 6_000);
-    return () => {
-      cancelled = true;
-      clearInterval(id);
-    };
-  }, [mint]);
 
   // Balances.
   const refreshBalances = useCallback(async () => {

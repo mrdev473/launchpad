@@ -1,33 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import type { TokenState } from "@/lib/token-data";
 import { fmtNum, fmtUsd } from "@/lib/format";
+import { useCoinLive } from "./coin-live";
 
 export type LiveState = TokenState & { volume24hSol: number; volume24hUsd: number; trades24h: number };
 
-/** Stat pills, polled every 8 s. */
-export function LiveStats({ mint, initial }: { mint: string; initial: LiveState }) {
-  const [s, setS] = useState<LiveState>(initial);
-  useEffect(() => {
-    let cancelled = false;
-    const load = async () => {
-      try {
-        const res = await fetch(`/api/tokens/${mint}/state`, { cache: "no-store" });
-        if (res.ok) {
-          const data = (await res.json()) as LiveState;
-          if (!cancelled) setS(data);
-        }
-      } catch {
-        /* keep last */
-      }
-    };
-    const id = setInterval(load, 8_000);
-    return () => {
-      cancelled = true;
-      clearInterval(id);
-    };
-  }, [mint]);
+/** Stat pills, fed by the page's shared live stream. */
+export function LiveStats({ initial }: { mint: string; initial: LiveState }) {
+  const live = useCoinLive();
+  const s = live?.state ?? initial;
 
   const liquidityUsd = s.raisedQuote * s.quoteUsd * 2; // both sides of the curve's real reserves
   return (
