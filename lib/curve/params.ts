@@ -24,3 +24,13 @@ export const CURVE_TOTAL_FUND_RAISING = BigInt(
 
 /** Default slippage for the trade widget, in bps. */
 export const DEFAULT_SLIPPAGE_BPS = 500;
+
+/** Graduation target in raw quote units: the SOL curve's 85 SOL, converted
+ *  through USD for any other quote (computed at launch time and stored on
+ *  the pool, so a later price move never changes an existing curve). */
+export function graduationTargetRaw(quote: { decimals: number; usd: number }, solUsd: number): bigint {
+  const targetUsd = CURVE_GRADUATION_SOL * solUsd;
+  if (!(quote.usd > 0) || !(solUsd > 0)) throw new Error("price unavailable for the quote asset");
+  const units = targetUsd / quote.usd;
+  return BigInt(Math.max(1, Math.round(units * 10 ** quote.decimals)));
+}

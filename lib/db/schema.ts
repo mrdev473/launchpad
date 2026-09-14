@@ -47,8 +47,10 @@ export const tokens = pgTable(
     /** "launchlab" | "dbc" */
     provider: text("provider"),
     poolId: text("pool_id"),
-    /** Quote mint (WSOL for Phase 1). */
+    /** Quote mint the curve trades against (WSOL, USDC, an xStock, …). */
     quoteMint: text("quote_mint"),
+    quoteDecimals: integer("quote_decimals"),
+    quoteSymbol: text("quote_symbol"),
     /** "live" | "migrating" | "graduated" | "delisted" */
     status: text("status"),
     createdSig: text("created_sig"),
@@ -132,6 +134,8 @@ export const launches = pgTable(
     twitter: text("twitter"),
     telegram: text("telegram"),
     firstBuyLamports: bigint("first_buy_lamports", { mode: "bigint" }).notNull(),
+    /** Quote asset chosen in the wizard (WSOL when absent). */
+    quoteMint: text("quote_mint"),
     costLamports: bigint("cost_lamports", { mode: "bigint" }).notNull(),
     /** awaiting_payment | paid | creating | done | failed | refunded */
     status: text("status").notNull().default("awaiting_payment"),

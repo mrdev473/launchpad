@@ -38,6 +38,10 @@ export interface CreatePoolParams {
   /** Optional creator first buy in raw quote units (lamports). 0 = none. */
   firstBuyQuote: bigint;
   slippageBps: number;
+  /** Quote asset the curve trades against (WSOL when omitted). */
+  quote?: { mint: PublicKey; decimals: number; program: PublicKey };
+  /** Graduation target in raw quote units (the SOL default when omitted). */
+  totalFundRaising?: bigint;
 }
 
 export interface CreatePoolResult {
@@ -61,6 +65,8 @@ export interface TradeParams {
   minAmountOut: bigint;
   /** Snapshot the quote was computed from, so the tx matches the UI. */
   pool?: CurvePoolSnapshot;
+  /** Quote asset of the pool (WSOL when omitted). */
+  quote?: { mint: PublicKey; program: PublicKey };
 }
 
 export interface TradeResult {

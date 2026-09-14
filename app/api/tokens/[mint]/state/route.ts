@@ -17,7 +17,7 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<{ mint: stri
   ]);
   if (!state) return NextResponse.json({ error: "Pool not found" }, { status: 404 });
   return NextResponse.json(
-    { ...state, volume24hSol: vol.volumeSol, volume24hUsd: vol.volumeSol * state.solUsd, trades24h: vol.trades },
+    { ...state, volume24hSol: vol.volumeSol, volume24hUsd: vol.volumeSol * state.quoteUsd, trades24h: vol.trades },
     { headers: { "Cache-Control": "public, s-maxage=5, stale-while-revalidate=15" } }
   );
 }

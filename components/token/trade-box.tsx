@@ -9,7 +9,8 @@ import { poolStateFromJson, quoteBuy, quoteSell, rawAmount, uiAmount, type Curve
 import { LAUNCHLAB_PLATFORM_ID } from "@/lib/curve/params";
 import { fmtNum, fmtUsd } from "@/lib/format";
 import { friendlyTxError, sendWithWallet } from "@/lib/send";
-import { jupiterQuote, jupiterSwapTx, WSOL_MINT } from "@/lib/trade/jupiter";
+import { jupiterQuote, jupiterSwapTx } from "@/lib/trade/jupiter";
+import { SOL_MINT } from "@/lib/quotes/list";
 import type { TokenState } from "@/lib/token-data";
 import { useNetwork } from "@/components/solana-providers";
 
@@ -18,6 +19,20 @@ type Phase = null | "quoting" | "building" | "signing" | "confirming";
 
 const SOL_QUICK = [0.1, 0.5, 1, 2];
 const PCT_QUICK = [25, 50, 75, 100];
+
+/** Quick-buy amounts for a non-SOL quote: roughly $10 / $50 / $100 / $250 worth, rounded to a tidy number. */
+function quickAmounts(quoteUsd: number): number[] {
+  if (!(quoteUsd > 0)) return [1, 5, 10, 25];
+  return [10, 50, 100, 250].map((usd) => {
+    const raw = usd / quoteUsd;
+    const mag = 10 ** Math.floor(Math.log10(raw));
+    const nice = [1, 2, 5, 10].find((n) => n * mag >= raw) ?? 10;
+    return Number((nice * mag).toPrecision(2));
+  });
+}
+function fmtQ(v: number, decimals: number): string {
+  return v.toLocaleString("en-US", { maximumFractionDigits: v >= 1000 ? 0 : v >= 1 ? Math.min(decimals, 3) : Math.min(decimals, 6) });
+}
 const SLIPPAGES = [100, 300, 500, 1000];
 
 export type TradeState = TokenState & { pool?: CurvePoolStateJson; fees?: { protocolFeeRate: string; platformFeeRate: string; creatorFeeRate: string } };
@@ -43,6 +58,11 @@ export function TradeBox({ mint, symbol, decimals, initial }: { mint: string; sy
 
   const graduated = state.status === 2;
   const owner = wallet.publicKey;
+  const quoteMint = state.quoteMint ?? SOL_MINT;
+  const isSolQuote = quoteMint === SOL_MINT;
+  const quoteDecimals = state.quoteDecimals ?? 9;
+  const quoteSymbol = state.quoteSymbol ?? "SOL";
+  const quoteUsd = state.quoteUsd ?? state.solUsd;
 
   // Live pool state every 6 s (prices move with every trade).
   useEffect(() => {
@@ -75,19 +95,23 @@ export function TradeBox({ mint, symbol, decimals, initial }: { mint: string; sy
       return;
     }
     try {
-      const [lamports, a, b] = await Promise.all([
-        connection.getBalance(owner),
-        connection.getParsedTokenAccountsByOwner(owner, { mint: new PublicKey(mint), programId: TOKEN_PROGRAM_ID }).catch(() => ({ value: [] })),
-        connection.getParsedTokenAccountsByOwner(owner, { mint: new PublicKey(mint), programId: TOKEN_2022_PROGRAM_ID }).catch(() => ({ value: [] })),
+      const sumAccounts = async (m: string) => {
+        const [a, b] = await Promise.all([
+          connection.getParsedTokenAccountsByOwner(owner, { mint: new PublicKey(m), programId: TOKEN_PROGRAM_ID }).catch(() => ({ value: [] })),
+          connection.getParsedTokenAccountsByOwner(owner, { mint: new PublicKey(m), programId: TOKEN_2022_PROGRAM_ID }).catch(() => ({ value: [] })),
+        ]);
+        return [...a.value, ...b.value].reduce((s, acc) => s + Number((acc.account.data as { parsed?: { info?: { tokenAmount?: { uiAmount?: number } } } }).parsed?.info?.tokenAmount?.uiAmount ?? 0), 0);
+      };
+      const [pay, total] = await Promise.all([
+        isSolQuote ? connection.getBalance(owner).then((l) => l / LAMPORTS_PER_SOL) : sumAccounts(quoteMint),
+        sumAccounts(mint),
       ]);
-      setSolBalance(lamports / LAMPORTS_PER_SOL);
-      const accs = [...a.value, ...b.value];
-      const total = accs.reduce((s, acc) => s + Number((acc.account.data as { parsed?: { info?: { tokenAmount?: { uiAmount?: number } } } }).parsed?.info?.tokenAmount?.uiAmount ?? 0), 0);
+      setSolBalance(pay);
       setTokenBalance(total);
     } catch {
       /* ignore */
     }
-  }, [connection, owner, mint]);
+  }, [connection, owner, mint, quoteMint, isSolQuote]);
   useEffect(() => {
     const t = setTimeout(() => void refreshBalances(), 0);
     return () => clearTimeout(t);
@@ -102,15 +126,15 @@ export function TradeBox({ mint, symbol, decimals, initial }: { mint: string; sy
       const pool = poolStateFromJson(state.pool);
       const fees = { protocolFeeRate: BigInt(state.fees.protocolFeeRate), platformFeeRate: BigInt(state.fees.platformFeeRate), creatorFeeRate: BigInt(state.fees.creatorFeeRate), shareFeeRate: 0n };
       if (side === "buy") {
-        const q = quoteBuy(pool, rawAmount(amountNum, 9), fees, slippage);
-        return { out: uiAmount(q.amountOut, decimals), minOut: q.minAmountOut, inRaw: q.amountIn, impact: q.priceImpactBps / 100, fee: uiAmount(q.fees.total, 9), capped: q.cappedByRemaining };
+        const q = quoteBuy(pool, rawAmount(amountNum, quoteDecimals), fees, slippage);
+        return { out: uiAmount(q.amountOut, decimals), minOut: q.minAmountOut, inRaw: q.amountIn, impact: q.priceImpactBps / 100, fee: uiAmount(q.fees.total, quoteDecimals), capped: q.cappedByRemaining };
       }
       const q = quoteSell(pool, rawAmount(amountNum, decimals), fees, slippage);
-      return { out: uiAmount(q.amountOut, 9), minOut: q.minAmountOut, inRaw: q.amountIn, impact: q.priceImpactBps / 100, fee: uiAmount(q.fees.total, 9), capped: false };
+      return { out: uiAmount(q.amountOut, quoteDecimals), minOut: q.minAmountOut, inRaw: q.amountIn, impact: q.priceImpactBps / 100, fee: uiAmount(q.fees.total, quoteDecimals), capped: false };
     } catch {
       return null;
     }
-  }, [graduated, state.pool, state.fees, amountNum, side, slippage, decimals]);
+  }, [graduated, state.pool, state.fees, amountNum, side, slippage, decimals, quoteDecimals]);
 
   // … or a Jupiter quote after graduation (debounced).
   useEffect(() => {
@@ -122,9 +146,9 @@ export function TradeBox({ mint, symbol, decimals, initial }: { mint: string; sy
       }
       try {
         const q = await jupiterQuote({
-          inputMint: side === "buy" ? WSOL_MINT : mint,
-          outputMint: side === "buy" ? mint : WSOL_MINT,
-          amount: rawAmount(amountNum, side === "buy" ? 9 : decimals),
+          inputMint: side === "buy" ? quoteMint : mint,
+          outputMint: side === "buy" ? mint : quoteMint,
+          amount: rawAmount(amountNum, side === "buy" ? quoteDecimals : decimals),
           slippageBps: slippage,
         });
         if (!cancelled) setJupOut({ out: BigInt(q.outAmount), impact: Number(q.priceImpactPct) * 100 });
@@ -136,9 +160,9 @@ export function TradeBox({ mint, symbol, decimals, initial }: { mint: string; sy
       cancelled = true;
       clearTimeout(t);
     };
-  }, [graduated, amountNum, side, slippage, mint, decimals]);
+  }, [graduated, amountNum, side, slippage, mint, decimals, quoteMint, quoteDecimals]);
 
-  const receive = graduated ? (jupOut ? uiAmount(jupOut.out, side === "buy" ? decimals : 9) : null) : curveQuote?.out ?? null;
+  const receive = graduated ? (jupOut ? uiAmount(jupOut.out, side === "buy" ? decimals : quoteDecimals) : null) : curveQuote?.out ?? null;
   const impact = graduated ? jupOut?.impact ?? null : curveQuote?.impact ?? null;
   const busy = phase !== null;
 
@@ -152,9 +176,9 @@ export function TradeBox({ mint, symbol, decimals, initial }: { mint: string; sy
       if (graduated) {
         setPhase("quoting");
         const q = await jupiterQuote({
-          inputMint: side === "buy" ? WSOL_MINT : mint,
-          outputMint: side === "buy" ? mint : WSOL_MINT,
-          amount: rawAmount(amountNum, side === "buy" ? 9 : decimals),
+          inputMint: side === "buy" ? quoteMint : mint,
+          outputMint: side === "buy" ? mint : quoteMint,
+          amount: rawAmount(amountNum, side === "buy" ? quoteDecimals : decimals),
           slippageBps: slippage,
         });
         setPhase("building");
@@ -163,7 +187,11 @@ export function TradeBox({ mint, symbol, decimals, initial }: { mint: string; sy
         if (!curveQuote) throw new Error("Enter an amount first.");
         const { LaunchLabProvider } = await import("@/lib/curve/launchlab");
         const provider = new LaunchLabProvider(network, LAUNCHLAB_PLATFORM_ID);
-        const params = { connection, owner, mint: new PublicKey(mint), amountIn: curveQuote.inRaw, minAmountOut: curveQuote.minOut };
+        const quoteProgram = state.quoteProgram === "token2022" ? TOKEN_2022_PROGRAM_ID : TOKEN_PROGRAM_ID;
+        const params = {
+          connection, owner, mint: new PublicKey(mint), amountIn: curveQuote.inRaw, minAmountOut: curveQuote.minOut,
+          ...(isSolQuote ? {} : { quote: { mint: new PublicKey(quoteMint), program: quoteProgram } }),
+        };
         tx = (side === "buy" ? await provider.buyTx(params) : await provider.sellTx(params)).transaction;
       }
       setPhase("signing");
@@ -174,7 +202,7 @@ export function TradeBox({ mint, symbol, decimals, initial }: { mint: string; sy
         onSent: () => setPhase("confirming"),
         errorLabel: side === "buy" ? "Buy failed" : "Sell failed",
       });
-      setDone({ sig, text: side === "buy" ? `Bought ≈ ${fmtNum(receive ?? 0)} $${symbol}` : `Sold for ≈ ${(receive ?? 0).toFixed(4)} SOL` });
+      setDone({ sig, text: side === "buy" ? `Bought ≈ ${fmtNum(receive ?? 0)} $${symbol}` : `Sold for ≈ ${fmtQ(receive ?? 0, quoteDecimals)} ${quoteSymbol}` });
       setAmount("");
       setPhase(null);
       refreshBalances();
@@ -187,16 +215,17 @@ export function TradeBox({ mint, symbol, decimals, initial }: { mint: string; sy
   const setPct = (pct: number) => {
     if (side === "buy") {
       if (solBalance === null) return;
-      const usable = Math.max(0, solBalance - 0.01);
-      setAmount(((usable * pct) / 100).toFixed(4).replace(/\.?0+$/, ""));
+      const usable = Math.max(0, isSolQuote ? solBalance - 0.01 : solBalance);
+      setAmount(((usable * pct) / 100).toFixed(Math.min(quoteDecimals, 4)).replace(/\.?0+$/, ""));
     } else {
       if (tokenBalance === null) return;
       setAmount(((tokenBalance * pct) / 100).toFixed(Math.min(decimals, 6)).replace(/\.?0+$/, ""));
     }
   };
 
-  const payLabel = side === "buy" ? "SOL" : `$${symbol}`;
-  const receiveLabel = side === "buy" ? `$${symbol}` : "SOL";
+  const payLabel = side === "buy" ? quoteSymbol : `$${symbol}`;
+  const receiveLabel = side === "buy" ? `$${symbol}` : quoteSymbol;
+  const quick = isSolQuote ? SOL_QUICK : quickAmounts(quoteUsd);
   const balance = side === "buy" ? solBalance : tokenBalance;
   const insufficient = balance !== null && amountNum > balance;
 
@@ -224,7 +253,7 @@ export function TradeBox({ mint, symbol, decimals, initial }: { mint: string; sy
         <div className="flex items-center justify-between text-[11px] text-zinc-500">
           <span className="font-mono uppercase tracking-wider">You pay</span>
           <button type="button" className="hover:text-zinc-300" onClick={() => setPct(100)} disabled={balance === null}>
-            Balance · {balance === null ? "—" : side === "buy" ? `${balance.toFixed(3)} SOL` : fmtNum(balance)}
+            Balance · {balance === null ? "—" : side === "buy" ? `${fmtQ(balance, quoteDecimals)} ${quoteSymbol}` : fmtNum(balance)}
           </button>
         </div>
         <div className="mt-1 flex items-center gap-2">
@@ -242,7 +271,7 @@ export function TradeBox({ mint, symbol, decimals, initial }: { mint: string; sy
 
       <div className="mt-2 grid grid-cols-4 gap-1.5">
         {side === "buy"
-          ? SOL_QUICK.map((v) => (
+          ? quick.map((v) => (
               <button key={v} type="button" disabled={busy} onClick={() => setAmount(String(v))} className="chip justify-center !py-1.5 font-mono !text-xs">
                 {v}
               </button>
@@ -258,13 +287,13 @@ export function TradeBox({ mint, symbol, decimals, initial }: { mint: string; sy
         <p className="font-mono text-[11px] uppercase tracking-wider text-zinc-500">You receive</p>
         <div className="mt-1 flex items-center gap-2">
           <p className="min-w-0 flex-1 truncate font-mono text-2xl font-bold text-zinc-100">
-            {amountNum > 0 && receive === null && graduated ? <span className="text-zinc-600">…</span> : <>≈ {receive === null ? "0" : side === "buy" ? fmtNum(receive) : receive.toFixed(4)}</>}
+            {amountNum > 0 && receive === null && graduated ? <span className="text-zinc-600">…</span> : <>≈ {receive === null ? "0" : side === "buy" ? fmtNum(receive) : fmtQ(receive, quoteDecimals)}</>}
           </p>
           <span className="chip !px-2.5 !py-1 font-mono !text-xs font-bold !text-zinc-200">{receiveLabel}</span>
         </div>
         {receive !== null && amountNum > 0 && (
           <p className="mt-1 text-[11px] text-zinc-500">
-            {side === "buy" ? fmtUsd(amountNum * state.solUsd) : fmtUsd(receive * state.solUsd)}
+            {side === "buy" ? fmtUsd(amountNum * quoteUsd) : fmtUsd(receive * quoteUsd)}
             {impact !== null && impact > 1 ? <span className={impact > 10 ? "text-danger" : "text-warn"}> · {impact.toFixed(1)}% price impact</span> : null}
             {curveQuote?.capped && <span className="text-warn"> · this buy finishes the curve</span>}
           </p>

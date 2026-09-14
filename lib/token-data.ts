@@ -18,6 +18,8 @@ import {
   type CurvePoolStateJson,
 } from "@/lib/curve/math";
 import { LAUNCHLAB_PLATFORM_ID } from "@/lib/curve/params";
+import { quoteOrUnknown, SOL_MINT } from "@/lib/quotes/list";
+import { getQuotePriceUsd } from "@/lib/quotes/price";
 import type { Network } from "@/lib/network";
 import { serverConnection } from "@/lib/server-rpc";
 
@@ -58,7 +60,7 @@ export interface TradeRow {
   side: "buy" | "sell";
   /** Token amount (ui units). */
   amountA: number;
-  /** Quote amount (ui units, SOL). */
+  /** Quote amount (ui units of the pool's quote asset — SOL, USDC, …). */
   amountB: number;
 }
 
@@ -74,14 +76,24 @@ export interface TokenState {
   poolId: string;
   /** 0 live · 1 migrating · 2 graduated */
   status: number;
-  priceSol: number;
+  /** The asset the coin trades against on the curve. */
+  quoteMint: string;
+  quoteSymbol: string;
+  quoteDecimals: number;
+  /** Token program that owns the quote mint (the trade box needs it for Token-2022 quotes). */
+  quoteProgram: "spl" | "token2022";
+  /** USD price of one quote unit (equals solUsd for SOL pairs). */
+  quoteUsd: number;
+  /** Price in quote units per token. */
+  priceQuote: number;
   priceUsd: number;
   solUsd: number;
-  marketCapSol: number;
+  marketCapQuote: number;
   marketCapUsd: number;
   graduationMarketCapUsd: number;
-  raisedSol: number;
-  targetSol: number;
+  /** Quote raised so far / graduation target, in quote units. */
+  raisedQuote: number;
+  targetQuote: number;
   progressBps: number;
   supply: number;
   creator: string;
@@ -114,20 +126,27 @@ export async function getTokenState(network: Network, poolId: string): Promise<T
   ]);
   if (!snap) return null;
   const s = snap.state;
-  const priceSol = spotPrice(s);
-  const mcapSol = marketCapQuote(s);
+  const quote = quoteOrUnknown(snap.quoteMint, s.decimalsB);
+  const quoteUsd = quote.mint === SOL_MINT ? solUsd : await getQuotePriceUsd(quote.mint).catch(() => 0);
+  const priceQuote = spotPrice(s);
+  const mcapQuote = marketCapQuote(s);
   return {
     mint: snap.mint,
     poolId: snap.poolId,
     status: s.status,
-    priceSol,
-    priceUsd: priceSol * solUsd,
+    quoteMint: quote.mint,
+    quoteSymbol: quote.symbol,
+    quoteDecimals: s.decimalsB,
+    quoteProgram: quote.program,
+    quoteUsd,
+    priceQuote,
+    priceUsd: priceQuote * quoteUsd,
     solUsd,
-    marketCapSol: mcapSol,
-    marketCapUsd: mcapSol * solUsd,
-    graduationMarketCapUsd: graduationPrice(s) * uiAmount(s.supply, s.decimalsA) * solUsd,
-    raisedSol: uiAmount(s.realB, s.decimalsB),
-    targetSol: uiAmount(s.totalFundRaisingB, s.decimalsB),
+    marketCapQuote: mcapQuote,
+    marketCapUsd: mcapQuote * quoteUsd,
+    graduationMarketCapUsd: graduationPrice(s) * uiAmount(s.supply, s.decimalsA) * quoteUsd,
+    raisedQuote: uiAmount(s.realB, s.decimalsB),
+    targetQuote: uiAmount(s.totalFundRaisingB, s.decimalsB),
     progressBps: progressBps(s),
     supply: uiAmount(s.supply, s.decimalsA),
     creator: snap.creator,
@@ -187,7 +206,8 @@ export function volume24h(trades: TradeRow[], nowSec = Math.floor(Date.now() / 1
   return trades.filter((t) => t.blockTime >= cutoff).reduce((s, t) => s + (Number(t.amountB) || 0), 0);
 }
 
-/** Pages Raydium's trade history back 24 h (up to 5 pages of 100). Uncached. */
+/** Pages Raydium's trade history back 24 h (up to 5 pages of 100). Uncached.
+ *  Amounts are in the pool's quote units (SOL for SOL pairs). */
 export async function fetch24hVolumeSol(poolId: string): Promise<{ volumeSol: number; trades: number; volume1hSol: number; trades1h: number }> {
     const cutoff = Math.floor(Date.now() / 1000) - 86_400;
     let next: string | undefined;
@@ -240,13 +260,13 @@ export const getHolders = unstable_cache(
   { revalidate: 60 }
 );
 
-export function jupiterSwapUrl(mint: string): string {
-  return `https://jup.ag/swap/SOL-${mint}`;
+export function jupiterSwapUrl(mint: string, quoteMint = SOL_MINT): string {
+  return `https://jup.ag/swap/${quoteMint === SOL_MINT ? "SOL" : quoteMint}-${mint}`;
 }
 export function raydiumLaunchpadUrl(mint: string): string {
   return `https://raydium.io/launchpad/token/?mint=${mint}`;
 }
 /** Graduated coins trade in a regular Raydium pool. */
-export function raydiumSwapUrl(mint: string): string {
-  return `https://raydium.io/swap/?inputMint=sol&outputMint=${mint}`;
+export function raydiumSwapUrl(mint: string, quoteMint = SOL_MINT): string {
+  return `https://raydium.io/swap/?inputMint=${quoteMint === SOL_MINT ? "sol" : quoteMint}&outputMint=${mint}`;
 }

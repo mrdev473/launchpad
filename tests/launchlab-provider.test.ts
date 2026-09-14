@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { Connection, Keypair, PublicKey } from "@solana/web3.js";
+import { TOKEN_2022_PROGRAM_ID, TOKEN_PROGRAM_ID } from "@solana/spl-token";
 import fixture from "./fixtures/launchlab-pool.json";
 import { LaunchLabProvider } from "../lib/curve/launchlab";
 import { quoteBuy, quoteSell, spotPrice } from "../lib/curve/math";
@@ -114,5 +115,29 @@ describeIf("LaunchLab provider (mainnet, read-only + simulate)", () => {
     expect(sim.value.err, sim.value.logs?.join("\n")).toBeNull();
     const logs = sim.value.logs?.join("\n") ?? "";
     expect(logs).toContain("LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj");
+  }, 90_000);
+
+  it.each([
+    ["USDC", "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", 6, TOKEN_PROGRAM_ID, 20_000_000_000n],
+    ["AAPLx (Token-2022)", "XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp", 8, TOKEN_2022_PROGRAM_ID, 5_000_000_000n],
+    ["BONK", "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263", 5, TOKEN_PROGRAM_ID, 1_000_000_000_000_000n],
+  ])("builds a launch paired with %s (no first buy) that simulates successfully", async (_label, quoteMint, decimals, program, target) => {
+    const quote = { mint: new PublicKey(quoteMint), decimals, program };
+    const { transactions, extraSigners, mint, poolId: newPool } = await provider.createPoolTx({
+      connection,
+      owner: treasury,
+      name: "CB TEST (simulation only)",
+      symbol: "CBTEST",
+      uri: "https://coinfast.fun/icon.svg",
+      firstBuyQuote: 0n,
+      slippageBps: 500,
+      quote,
+      totalFundRaising: target,
+    });
+    expect(provider.poolIdForMint(mint, quote.mint).toBase58()).toBe(newPool.toBase58());
+    const tx = transactions[0];
+    tx.partialSign(...extraSigners[0]);
+    const sim = await connection.simulateTransaction(tx);
+    expect(sim.value.err, sim.value.logs?.join("\n")).toBeNull();
   }, 90_000);
 });

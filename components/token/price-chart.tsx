@@ -9,17 +9,18 @@ type Mode = "price" | "mcap";
 
 /**
  * Candlestick chart (TradingView Lightweight Charts, Apache-2.0). Candles
- * come in SOL per token; the chart shows USD price or USD market cap.
+ * come in quote units per token; the chart shows USD price or USD market cap.
  */
 export function PriceChart({
   mint,
-  solUsd,
+  quoteUsd,
   supply,
   initial,
   initialTf = "1m",
 }: {
   mint: string;
-  solUsd: number;
+  /** USD price of one quote unit (SOL, USDC, …). */
+  quoteUsd: number;
   supply: number;
   initial: Candle[];
   initialTf?: Timeframe;
@@ -58,7 +59,7 @@ export function PriceChart({
   function applyData() {
     const ref = chartRef.current;
     if (!ref) return;
-    const k = mode === "mcap" ? solUsd * supply : solUsd;
+    const k = mode === "mcap" ? quoteUsd * supply : quoteUsd;
     ref.series.setData(
       candles.map((c) => ({ time: c.time as never, open: c.open * k, high: c.high * k, low: c.low * k, close: c.close * k }))
     );
@@ -101,7 +102,7 @@ export function PriceChart({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(applyData, [candles, mode, solUsd, supply]);
+  useEffect(applyData, [candles, mode, quoteUsd, supply]);
 
   return (
     <div className="card overflow-hidden">

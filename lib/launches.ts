@@ -36,6 +36,10 @@ export interface Launch {
   /** "mint" (simple mint tool) or "curve" (bonding-curve launch). */
   kind?: "mint" | "curve";
   poolId?: string;
+  /** Curve rows: what the coin trades against (missing = SOL). */
+  quoteMint?: string;
+  quoteSymbol?: string;
+  quoteDecimals?: number;
   /** Curve rows: "live" | "migrating" | "graduated" | "delisted". */
   status?: string;
   progressBps?: number;
@@ -80,6 +84,9 @@ function toLaunch(row: TokenRow): Launch {
     telegram: row.telegram ?? undefined,
     kind: row.kind === "curve" ? "curve" : "mint",
     poolId: row.poolId ?? undefined,
+    quoteMint: row.quoteMint ?? undefined,
+    quoteSymbol: row.quoteSymbol ?? undefined,
+    quoteDecimals: row.quoteDecimals ?? undefined,
     status: row.status ?? undefined,
     progressBps: row.progressBps ?? undefined,
     priceQuote: row.priceQuote ?? undefined,

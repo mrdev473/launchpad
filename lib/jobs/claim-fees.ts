@@ -4,9 +4,11 @@
  * LaunchLab accrues our platform fee for every pool into ONE vault per
  * (platform, quote mint). The claimer wallet — the PlatformConfig's
  * platformClaimFeeWallet — pulls it with claimVaultPlatformFee, unwraps the
- * WSOL, and everything above a small reserve is swept to the treasury. Every
- * claim and sweep is recorded (fee_claims / treasury_transfers) and the run
- * itself in job_runs.
+ * WSOL, and everything above a small reserve is swept to the treasury. Coins
+ * paired with a token (USDC, xStocks, memes) have their own vault per quote;
+ * those are claimed the same way and the tokens are sent to the treasury's
+ * token account as-is. Every claim and sweep is recorded (fee_claims /
+ * treasury_transfers) and the run itself in job_runs.
  */
 
 import { randomUUID } from "crypto";
@@ -32,6 +34,8 @@ import { serverConnection } from "@/lib/server-rpc";
 import { loadServerKeypair } from "@/lib/server/keys";
 import { signSendConfirmServer } from "@/lib/server/send";
 import { fetchSolPriceUsd } from "@/lib/token-data";
+import { fetchQuotePricesUsd } from "@/lib/quotes/price";
+import { programOf, quoteBalance, TOKEN_QUOTES, transferQuoteTx, uiOf } from "@/lib/jobs/quote-tokens";
 
 const WSOL = new PublicKey("So11111111111111111111111111111111111111112");
 const NETWORK: Network = process.env.NEXT_PUBLIC_NETWORK === "devnet" ? "devnet" : "mainnet-beta";
@@ -47,6 +51,17 @@ export const MIN_SWEEP_LAMPORTS = 5_000_000n; // 0.005 SOL
  *  runs low, so nobody has to fund it by hand. */
 export const HARVEST_TOPUP_LAMPORTS = 50_000_000n; // 0.05 SOL
 export const HARVEST_LOW_LAMPORTS = 20_000_000n; // 0.02 SOL
+/** Token-quoted vaults are claimed once they hold at least this much (USD). */
+export const MIN_TOKEN_CLAIM_USD = 2;
+
+export interface TokenClaim {
+  symbol: string;
+  mint: string;
+  claimed: number;
+  claimedUsd: number;
+  claimSig: string | null;
+  sweepSig: string | null;
+}
 
 export interface ClaimStats {
   vaultBefore: number;
@@ -57,11 +72,14 @@ export interface ClaimStats {
   toppedUp: number;
   claimerBalance: number;
   solUsd: number;
+  /** Non-SOL quote vaults claimed this run. */
+  tokens: TokenClaim[];
   ms: number;
 }
 
-/** Current platform-vault balance (SOL) and the creator vault owed to launcher-created coins. */
-export async function readVaults(connection: Connection): Promise<{ platformVaultSol: number; launcherCreatorVaultSol: number }> {
+/** Current platform-vault balance (SOL) and the creator vault owed to launcher-created coins,
+ *  plus every token-quoted vault that holds anything. */
+export async function readVaults(connection: Connection): Promise<{ platformVaultSol: number; launcherCreatorVaultSol: number; tokenVaults: { symbol: string; platform: number; creators: number }[] }> {
   const { getPdaPlatformVault, getPdaCreatorVault } = await import("@raydium-io/raydium-sdk-v2");
   const program = new PublicKey(LAUNCHLAB_PROGRAM_ID[NETWORK]);
   const platform = new PublicKey(LAUNCHLAB_PLATFORM_ID);
@@ -79,7 +97,61 @@ export async function readVaults(connection: Connection): Promise<{ platformVaul
       .then((b) => Number(b.value.amount) / LAMPORTS_PER_SOL)
       .catch(() => 0);
   }
-  return { platformVaultSol, launcherCreatorVaultSol };
+  const tokenVaults: { symbol: string; platform: number; creators: number }[] = [];
+  for (const q of TOKEN_QUOTES) {
+    const mint = new PublicKey(q.mint);
+    const [p, c] = await Promise.all([
+      connection.getTokenAccountBalance(getPdaPlatformVault(program, platform, mint).publicKey).then((b) => BigInt(b.value.amount)).catch(() => 0n),
+      launcherPub ? connection.getTokenAccountBalance(getPdaCreatorVault(program, new PublicKey(launcherPub), mint).publicKey).then((b) => BigInt(b.value.amount)).catch(() => 0n) : Promise.resolve(0n),
+    ]);
+    if (p > 0n || c > 0n) tokenVaults.push({ symbol: q.symbol, platform: uiOf(q, p), creators: uiOf(q, c) });
+  }
+  return { platformVaultSol, launcherCreatorVaultSol, tokenVaults };
+}
+
+/** Claim every token-quoted platform vault worth claiming and forward the tokens to the treasury. */
+async function claimTokenVaults(connection: Connection, claimer: Keypair, treasury: PublicKey): Promise<TokenClaim[]> {
+  const out: TokenClaim[] = [];
+  if (!TOKEN_QUOTES.length) return out;
+  const { getPdaPlatformVault, Raydium, TxVersion } = await import("@raydium-io/raydium-sdk-v2");
+  const program = new PublicKey(LAUNCHLAB_PROGRAM_ID[NETWORK]);
+  const platform = new PublicKey(LAUNCHLAB_PLATFORM_ID);
+  const prices = await fetchQuotePricesUsd(TOKEN_QUOTES.map((q) => q.mint)).catch(() => ({}) as Record<string, number>);
+  let raydium: Awaited<ReturnType<typeof Raydium.load>> | null = null;
+  const db = getDb();
+  for (const q of TOKEN_QUOTES) {
+    const mint = new PublicKey(q.mint);
+    const vault = getPdaPlatformVault(program, platform, mint).publicKey;
+    const raw = await connection.getTokenAccountBalance(vault).then((b) => BigInt(b.value.amount)).catch(() => 0n);
+    const usd = uiOf(q, raw) * (prices[q.mint] ?? 0);
+    if (raw <= 0n || usd < MIN_TOKEN_CLAIM_USD) continue;
+    try {
+      raydium ??= await Raydium.load({ connection, owner: claimer, cluster: NETWORK === "devnet" ? "devnet" : "mainnet", disableFeatureCheck: true, disableLoadToken: true, blockhashCommitment: "confirmed" });
+      const { transaction } = await raydium.launchpad.claimVaultPlatformFee({
+        programId: program, platformId: platform, mintB: mint, mintBProgram: programOf(q), claimFeeWallet: claimer.publicKey, txVersion: TxVersion.V0,
+      });
+      const claimSig = await signSendConfirmServer(connection, transaction, [claimer]);
+      await db.insert(schema.feeClaims).values({
+        id: randomUUID(), source: "curve_platform", network: NETWORK, wallet: claimer.publicKey.toBase58(), quoteMint: q.mint,
+        amount: raw, amountUsd: usd, signature: claimSig,
+      });
+      // Forward whatever now sits in the claimer's token account (this claim + any earlier leftovers).
+      const held = await quoteBalance(connection, q, claimer.publicKey);
+      let sweepSig: string | null = null;
+      if (held > 0n) {
+        sweepSig = await signSendConfirmServer(connection, await transferQuoteTx(connection, q, claimer.publicKey, treasury, held), [claimer]);
+        await db.insert(schema.treasuryTransfers).values({
+          id: randomUUID(), network: NETWORK, fromWallet: claimer.publicKey.toBase58(), toWallet: treasury.toBase58(), mint: q.mint,
+          amount: held, amountUsd: uiOf(q, held) * (prices[q.mint] ?? 0), signature: sweepSig, purpose: "sweep",
+        });
+      }
+      out.push({ symbol: q.symbol, mint: q.mint, claimed: uiOf(q, raw), claimedUsd: usd, claimSig, sweepSig });
+    } catch (e) {
+      console.error(`claim of ${q.symbol} platform vault failed`, e);
+      out.push({ symbol: q.symbol, mint: q.mint, claimed: 0, claimedUsd: 0, claimSig: null, sweepSig: null });
+    }
+  }
+  return out;
 }
 
 export async function claimAndSweep(): Promise<ClaimStats> {
@@ -145,6 +217,9 @@ export async function claimAndSweep(): Promise<ClaimStats> {
       });
     }
 
+    // ── Token-quoted vaults (USDC, xStocks, memes) ─────────────────────────
+    const tokens = await claimTokenVaults(connection, claimer, new PublicKey(treasury));
+
     // ── Top up the harvest wallet when it runs low ─────────────────────────
     let toppedUp = 0n;
     const harvestWallet = process.env.HARVEST_WALLET;
@@ -201,6 +276,7 @@ export async function claimAndSweep(): Promise<ClaimStats> {
       toppedUp: Number(toppedUp) / LAMPORTS_PER_SOL,
       claimerBalance: Number(await connection.getBalance(claimer.publicKey)) / LAMPORTS_PER_SOL,
       solUsd,
+      tokens,
       ms: Date.now() - started,
     };
     await db.update(schema.jobRuns).set({ finishedAt: new Date(), ok: true, stats: JSON.stringify(stats) }).where(eqId(runId));

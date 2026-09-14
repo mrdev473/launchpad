@@ -13,6 +13,8 @@ import { getDb, schema } from "@/lib/db/client";
 import type { Network } from "@/lib/network";
 import { serverConnection } from "@/lib/server-rpc";
 import { fetch24hVolumeSol, fetchCandles, fetchSolPriceUsd, trailing24h } from "@/lib/token-data";
+import { quoteOrUnknown, SOL_MINT } from "@/lib/quotes/list";
+import { fetchQuotePricesUsd } from "@/lib/quotes/price";
 
 const NETWORK: Network = process.env.NEXT_PUBLIC_NETWORK === "devnet" ? "devnet" : "mainnet-beta";
 
@@ -55,6 +57,11 @@ export async function rollupCurveTokens(opts: { withHolders?: boolean } = {}): P
   const provider = new LaunchLabProvider(NETWORK, LAUNCHLAB_PLATFORM_ID || "11111111111111111111111111111111");
   const snaps = await provider.readPools(connection, live.map((r) => new PublicKey(r.poolId!)));
 
+  // One USD price per quote asset in use (SOL comes from the SOL feed above).
+  const quoteMints = [...new Set([...snaps.values()].map((s) => s.quoteMint))].filter((m) => m !== SOL_MINT);
+  const quotePrices = quoteMints.length ? await fetchQuotePricesUsd(quoteMints).catch(() => ({}) as Record<string, number>) : {};
+  const usdOf = (quoteMint: string) => (quoteMint === SOL_MINT ? solUsd : quotePrices[quoteMint] ?? 0);
+
   let updated = 0;
   let graduated = 0;
   let errors = 0;
@@ -64,7 +71,9 @@ export async function rollupCurveTokens(opts: { withHolders?: boolean } = {}): P
     try {
       const s = snap.state;
       const price = spotPrice(s);
-      const mcapSol = marketCapQuote(s);
+      const mcapQuote = marketCapQuote(s);
+      const quoteUsd = usdOf(snap.quoteMint);
+      const quote = quoteOrUnknown(snap.quoteMint, s.decimalsB);
       const status = s.status === 0 ? "live" : s.status === 1 ? "migrating" : "graduated";
       const [vol, candles] = await Promise.all([
         fetch24hVolumeSol(r.poolId!).catch(() => ({ volumeSol: 0, trades: 0, volume1hSol: 0, trades1h: 0 })),
@@ -86,13 +95,16 @@ export async function rollupCurveTokens(opts: { withHolders?: boolean } = {}): P
           realA: s.realA.toString(),
           realB: s.realB.toString(),
           priceQuote: price,
-          priceUsd: price * solUsd,
-          marketCapUsd: mcapSol * solUsd,
+          priceUsd: price * quoteUsd,
+          marketCapUsd: mcapQuote * quoteUsd,
           raisedQuote: uiAmount(s.realB, s.decimalsB),
           progressBps: progressBps(s),
-          volume24hUsd: vol.volumeSol * solUsd,
+          volume24hUsd: vol.volumeSol * quoteUsd,
           trades24h: vol.trades,
-          volume1hUsd: vol.volume1hSol * solUsd,
+          volume1hUsd: vol.volume1hSol * quoteUsd,
+          quoteMint: snap.quoteMint,
+          quoteDecimals: s.decimalsB,
+          quoteSymbol: quote.symbol,
           trades1h: vol.trades1h,
           priceChange24hPct: t24.changePct,
           sparkline: JSON.stringify(t24.sparkline),

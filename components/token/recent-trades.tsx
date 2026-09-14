@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { TradeRow } from "@/lib/token-data";
-import { fmtNum, fmtSol, shortAddr } from "@/lib/format";
+import { fmtNum, shortAddr } from "@/lib/format";
 import { explorerUrl, type Network } from "@/lib/network";
 import { timeAgo } from "@/lib/time-ago";
 
@@ -12,12 +12,14 @@ const LIMIT = 30;
 export function RecentTrades({
   mint,
   symbol,
+  quoteSymbol = "SOL",
   creator,
   network,
   initial,
 }: {
   mint: string;
   symbol: string;
+  quoteSymbol?: string;
   creator: string;
   network: Network;
   initial: TradeRow[];
@@ -73,7 +75,7 @@ export function RecentTrades({
             <thead className="text-left font-mono text-[10px] uppercase tracking-[0.15em] text-zinc-500">
               <tr>
                 <th className="px-4 py-2 font-medium">Side</th>
-                <th className="px-2 py-2 text-right font-medium">SOL</th>
+                <th className="px-2 py-2 text-right font-medium">{quoteSymbol}</th>
                 <th className="hidden px-2 py-2 text-right font-medium sm:table-cell">${symbol}</th>
                 <th className="px-2 py-2 font-medium">Trader</th>
                 <th className="px-4 py-2 text-right font-medium">When</th>
@@ -89,7 +91,7 @@ export function RecentTrades({
                         {buy ? "Buy" : "Sell"}
                       </span>
                     </td>
-                    <td className={`px-2 py-2 text-right font-mono text-xs ${buy ? "text-pos" : "text-danger"}`}>{fmtSol(t.amountB, 3)}</td>
+                    <td className={`px-2 py-2 text-right font-mono text-xs ${buy ? "text-pos" : "text-danger"}`}>{t.amountB.toLocaleString("en-US", { maximumFractionDigits: 3 })}</td>
                     <td className="hidden px-2 py-2 text-right font-mono text-xs text-zinc-300 sm:table-cell">{fmtNum(t.amountA)}</td>
                     <td className="px-2 py-2">
                       <a className="font-mono text-xs text-zinc-400 hover:text-accent" href={explorerUrl(`account/${t.owner}`, network)} target="_blank" rel="noopener noreferrer">

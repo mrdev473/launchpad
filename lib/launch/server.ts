@@ -34,7 +34,10 @@ import {
 import { and, eq } from "drizzle-orm";
 import { LaunchLabProvider } from "@/lib/curve/launchlab";
 import { progressBps, spotPrice, uiAmount } from "@/lib/curve/math";
-import { CURVE_TOKEN_DECIMALS, DEFAULT_SLIPPAGE_BPS, LAUNCHLAB_PLATFORM_ID } from "@/lib/curve/params";
+import { CURVE_TOKEN_DECIMALS, DEFAULT_SLIPPAGE_BPS, LAUNCHLAB_PLATFORM_ID, graduationTargetRaw } from "@/lib/curve/params";
+import { findQuote, SOL_MINT, SOL_QUOTE } from "@/lib/quotes/list";
+import { fetchQuotePricesUsd } from "@/lib/quotes/price";
+import { TOKEN_2022_PROGRAM_ID } from "@solana/spl-token";
 import { getDb, schema } from "@/lib/db/client";
 import type { Network } from "@/lib/network";
 import { serverConnection } from "@/lib/server-rpc";
@@ -64,6 +67,8 @@ export interface PrepareInput {
   twitter?: string;
   telegram?: string;
   firstBuyLamports: bigint;
+  /** Quote asset mint (SOL when omitted); must be an enabled quote. */
+  quoteMint?: string;
 }
 
 export interface PrepareResult {
@@ -91,6 +96,11 @@ export async function prepareLaunch(input: PrepareInput): Promise<PrepareResult>
   if (input.firstBuyLamports < 0n || input.firstBuyLamports > MAX_FIRST_BUY_LAMPORTS) {
     throw new Error(`first buy must be between 0 and ${Number(MAX_FIRST_BUY_LAMPORTS) / LAMPORTS_PER_SOL} SOL`);
   }
+  const quote = findQuote(input.quoteMint ?? SOL_MINT);
+  if (!quote || !quote.enabled) throw new Error("That paired asset is not available yet");
+  if (quote.mint !== SOL_MINT && input.firstBuyLamports > 0n) {
+    throw new Error(`A first buy is only possible for SOL pairs for now. Launch without one and buy ${quote.symbol}-paired on the coin page.`);
+  }
   const creator = new PublicKey(input.creator);
   const launcherKey = launcher().publicKey;
   const id = randomUUID();
@@ -109,6 +119,7 @@ export async function prepareLaunch(input: PrepareInput): Promise<PrepareResult>
     twitter: input.twitter ?? null,
     telegram: input.telegram ?? null,
     firstBuyLamports: input.firstBuyLamports,
+    quoteMint: quote.mint,
     costLamports: cost,
     status: "awaiting_payment",
   });
@@ -194,11 +205,20 @@ export async function submitLaunch(id: string, signature: string): Promise<Submi
 
   // ── Create the pool (+ first buy) as the launcher ───────────────────────
   const provider = new LaunchLabProvider(NETWORK, LAUNCHLAB_PLATFORM_ID);
+  const quote = findQuote(row.quoteMint ?? SOL_MINT) ?? SOL_QUOTE;
   let mint: PublicKey;
   let poolId: PublicKey;
   let createSig: string;
   try {
     await db.update(schema.launches).set({ status: "creating", updatedAt: new Date() }).where(eq(schema.launches.id, id));
+    // Non-SOL quotes: the graduation target is the SOL curve's 85 SOL converted through USD, fixed now.
+    let quoteArg: { mint: PublicKey; decimals: number; program: PublicKey } | undefined;
+    let totalFundRaising: bigint | undefined;
+    if (quote.mint !== SOL_MINT) {
+      const prices = await fetchQuotePricesUsd([SOL_MINT, quote.mint]);
+      totalFundRaising = graduationTargetRaw({ decimals: quote.decimals, usd: prices[quote.mint] ?? 0 }, prices[SOL_MINT] ?? 0);
+      quoteArg = { mint: new PublicKey(quote.mint), decimals: quote.decimals, program: quote.program === "token2022" ? TOKEN_2022_PROGRAM_ID : TOKEN_PROGRAM_ID };
+    }
     const built = await provider.createPoolTx({
       connection,
       owner: launcherKp.publicKey,
@@ -207,6 +227,8 @@ export async function submitLaunch(id: string, signature: string): Promise<Submi
       uri: row.uri,
       firstBuyQuote: row.firstBuyLamports,
       slippageBps: DEFAULT_SLIPPAGE_BPS,
+      quote: quoteArg,
+      totalFundRaising,
     });
     mint = built.mint;
     poolId = built.poolId;
@@ -287,7 +309,9 @@ export async function submitLaunch(id: string, signature: string): Promise<Submi
       telegram: row.telegram,
       createdAt: new Date(),
       poolId: poolId.toBase58(),
-      quoteMint: snap?.quoteMint ?? "So11111111111111111111111111111111111111112",
+      quoteMint: quote.mint,
+      quoteDecimals: quote.decimals,
+      quoteSymbol: quote.symbol,
       status: "live",
       createdSig: createSig,
       virtualA: snap?.state.virtualA.toString(),

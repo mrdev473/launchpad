@@ -35,6 +35,8 @@ export interface CurveLaunchInput {
   logoFile: File;
   /** Creator's first buy in SOL; 0 = none. */
   firstBuySol: number;
+  /** Quote asset mint (SOL when omitted). */
+  quoteMint?: string;
 }
 
 export interface CurveLaunchResult {
@@ -95,6 +97,7 @@ export async function launchOnCurve(p: {
       twitter: extensions.twitter,
       telegram: extensions.telegram,
       firstBuyLamports: firstBuyLamports.toString(),
+      quoteMint: input.quoteMint,
     }),
   });
   const prep = await prepRes.json();
