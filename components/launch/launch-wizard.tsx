@@ -530,7 +530,7 @@ export function LaunchWizard() {
           <p className="font-semibold">Details</p>
           <div className="mt-2 grid gap-1.5">
             <KV k="Chain" v={<span className="flex items-center gap-1.5"><ChainMark chain={chain} /> {isEvm ? "Robinhood" : "Solana"}</span>} />
-            <KV k="paired with" v={<span className="flex items-center gap-1.5"><ChainMark chain={chain} /> {isEvm ? "ETH" : quote.symbol}</span>} />
+            <KV k="paired with" v={<span className="flex items-center gap-1.5">{isEvm || isSolQuote ? <ChainMark chain={chain} /> : <CoinLogo src={quote.icon ?? null} symbol={quote.symbol} mint={quote.mint} className="size-4 !rounded" />} {isEvm ? "ETH" : quote.symbol}</span>} />
             {isEvm ? <KV k="starting market cap" v={`${evmPreview?.startingMcapEth ?? 1} ETH`} /> : <KV k="graduates at" v={isSolQuote ? `${CURVE_GRADUATION_SOL} SOL` : `≈ ${CURVE_GRADUATION_SOL} SOL in ${quote.symbol}`} />}
             {devBuyNum > 0 && <KV k="dev buy" v={`${devBuy} ${payAsset}`} />}
           </div>
