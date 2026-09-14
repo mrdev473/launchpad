@@ -78,7 +78,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               href={n.href}
               className={`side-link ${isActive(n.href) ? "side-link-active" : ""} ${n.primary ? "side-link-primary" : ""}`}
             >
-              <span className={`grid size-11 place-items-center rounded-xl ${n.primary ? "bg-accent text-[#04170c] shadow-[0_6px_20px_-6px_rgba(0,229,122,0.6)]" : ""}`}>
+              <span className={`grid size-11 place-items-center rounded-xl ${n.primary ? "bg-accent text-[#04170c]" : ""}`}>
                 <Svg>{n.icon}</Svg>
               </span>
               <span className="text-[11px] font-medium">{n.label}</span>

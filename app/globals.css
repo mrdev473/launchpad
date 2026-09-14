@@ -8,7 +8,7 @@
   --color-ink: #050605;
   /* One corner radius for every control: buttons, chips, inputs, the wallet
      button — the rounded square of the header icon buttons. */
-  --radius-control: 0.75rem;
+  --radius-control: 9999px;
 }
 
 @theme inline {
@@ -25,29 +25,13 @@ body {
   background: #050605;
 }
 
-/* Faint film grain over everything — kills the flat, too-clean look */
-body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  pointer-events: none;
-  opacity: 0.03;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
 
 ::selection {
   background: rgba(0, 229, 122, 0.35);
 }
 
 /* Soft green glow that sits behind the hero form */
-.hero-glow {
-  background: radial-gradient(
-    ellipse 60% 45% at 50% 0%,
-    rgba(0, 229, 122, 0.12),
-    transparent 70%
-  );
-}
+.hero-glow { background: none; }
 
 /* ——— Buttons ———
    Primary: candy-green button with a top bevel, bottom shading and a glow that
@@ -66,80 +50,32 @@ body::after {
   white-space: nowrap;
   cursor: pointer;
   user-select: none;
-  transition:
-    transform 0.15s ease,
-    box-shadow 0.15s ease,
-    filter 0.15s ease,
-    background-color 0.15s ease,
-    border-color 0.15s ease;
 }
 
 .btn-primary {
   color: #04170c;
-  background: linear-gradient(180deg, #45ffab 0%, #00e57a 55%, #00c065 100%);
-  border: 1px solid #00a95c;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.45),
-    inset 0 -2px 3px rgba(0, 84, 44, 0.35),
-    0 1px 2px rgba(0, 0, 0, 0.6),
-    0 6px 20px -6px rgba(0, 229, 122, 0.45);
+  background: #00e57a;
+  border: 1px solid transparent;
+  transition: filter 0.15s ease, background-color 0.15s ease;
 }
-
-.btn-primary:hover:not(:disabled) {
-  filter: brightness(1.06);
-  transform: translateY(-1px);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.5),
-    inset 0 -2px 3px rgba(0, 84, 44, 0.35),
-    0 2px 4px rgba(0, 0, 0, 0.6),
-    0 10px 28px -6px rgba(0, 229, 122, 0.55);
-}
-
-.btn-primary:active:not(:disabled) {
-  filter: brightness(0.97);
-  transform: translateY(0.5px);
-  box-shadow:
-    inset 0 2px 4px rgba(0, 60, 32, 0.45),
-    0 1px 2px rgba(0, 0, 0, 0.5);
-}
-
+.btn-primary:hover:not(:disabled) { background: #33ff9a; }
+.btn-primary:active:not(:disabled) { background: #00c968; }
 .btn-primary:disabled {
   cursor: not-allowed;
   color: #6b7280;
   background: rgba(255, 255, 255, 0.06);
   border-color: rgba(255, 255, 255, 0.08);
-  box-shadow: none;
 }
 
 .btn-secondary {
-  color: #e4e4e7;
-  font-weight: 500;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.09),
-    rgba(255, 255, 255, 0.035)
-  );
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.1),
-    0 1px 2px rgba(0, 0, 0, 0.45);
+  color: #f4f4f5;
+  font-weight: 600;
+  background: #161816;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
-
-.btn-secondary:hover:not(:disabled) {
-  border-color: rgba(255, 255, 255, 0.22);
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.13),
-    rgba(255, 255, 255, 0.06)
-  );
-}
-
-.btn-secondary:active:not(:disabled) {
-  transform: translateY(0.5px);
-  box-shadow:
-    inset 0 2px 4px rgba(0, 0, 0, 0.35),
-    0 1px 2px rgba(0, 0, 0, 0.3);
-}
+.btn-secondary:hover:not(:disabled) { background: #1f221f; border-color: rgba(255, 255, 255, 0.18); }
+.btn-secondary:active:not(:disabled) { background: #121412; }
 
 .btn-primary:focus-visible,
 .btn-secondary:focus-visible {
@@ -150,17 +86,14 @@ body::after {
 /* ——— Inputs — recessed into the card instead of floating on it ——— */
 .field-input {
   width: 100%;
-  border-radius: var(--radius-control);
+  border-radius: 0.875rem;
   border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(0, 0, 0, 0.35);
+  background: #0e100f;
   padding: 0.75rem 1rem;
   font-size: 0.875rem;
   color: #f4f4f5;
   outline: none;
-  box-shadow: inset 0 1.5px 3px rgba(0, 0, 0, 0.35);
-  transition:
-    border-color 0.15s ease,
-    box-shadow 0.15s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .field-input::placeholder {
@@ -168,50 +101,22 @@ body::after {
 }
 
 .field-input:focus {
-  border-color: rgba(0, 229, 122, 0.55);
-  box-shadow:
-    inset 0 1.5px 3px rgba(0, 0, 0, 0.35),
-    0 0 0 3px rgba(0, 229, 122, 0.14);
+  border-color: rgba(0, 229, 122, 0.6);
+  box-shadow: 0 0 0 3px rgba(0, 229, 122, 0.12);
 }
 
-/* Restyle the wallet-adapter button to match .btn-primary */
+/* Wallet-adapter trigger: same flat pill as .btn-secondary (address) */
 .wallet-adapter-button-trigger {
-  color: #04170c !important;
-  background: linear-gradient(
-    180deg,
-    #45ffab 0%,
-    #00e57a 55%,
-    #00c065 100%
-  ) !important;
-  border: 1px solid #00a95c !important;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.45),
-    inset 0 -2px 3px rgba(0, 84, 44, 0.35),
-    0 1px 2px rgba(0, 0, 0, 0.6),
-    0 6px 20px -6px rgba(0, 229, 122, 0.45);
-  font-weight: 700 !important;
+  color: #f4f4f5 !important;
+  background: #161816 !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  font-weight: 600 !important;
   border-radius: var(--radius-control) !important;
-  height: 2.5rem !important;
+  height: 2.75rem !important;
   font-size: 0.875rem !important;
   font-family: var(--font-sans), system-ui, sans-serif !important;
-  transition:
-    transform 0.15s ease,
-    box-shadow 0.15s ease,
-    filter 0.15s ease !important;
 }
-
-.wallet-adapter-button-trigger:hover {
-  filter: brightness(1.06);
-  transform: translateY(-1px);
-}
-
-.wallet-adapter-button-trigger:active {
-  filter: brightness(0.97);
-  transform: translateY(0.5px);
-  box-shadow:
-    inset 0 2px 4px rgba(0, 60, 32, 0.45),
-    0 1px 2px rgba(0, 0, 0, 0.5);
-}
+.wallet-adapter-button-trigger:hover { background: #1f221f !important; }
 
 /* Wallet picker (wallet-adapter modal): our card, our controls */
 .wallet-adapter-modal {
@@ -340,9 +245,8 @@ body::after {
   transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
 }
 .card-hover:hover {
-  border-color: rgba(0, 229, 122, 0.35);
+  border-color: rgba(255, 255, 255, 0.2);
   transform: translateY(-2px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 16px 40px -20px rgba(0, 229, 122, 0.35);
 }
 .chip {
   display: inline-flex;
@@ -375,9 +279,9 @@ body::after {
 /* Wallet-adapter button: match the header's secondary buttons */
 .wallet-adapter-button-trigger,
 .wallet-adapter-button {
-  height: 2.5rem !important;
+  height: 2.75rem !important;
   border-radius: var(--radius-control) !important;
-  padding: 0 0.875rem !important;
+  padding: 0 1rem !important;
   font-size: 13px !important;
   font-family: inherit !important;
   font-weight: 600 !important;
@@ -397,9 +301,7 @@ body::after {
 /* ——— App shell: brand tile, left rail links ——— */
 .brand-tile {
   border-radius: 0.8rem;
-  border: 1px solid #00a95c;
-  background: linear-gradient(180deg, #45ffab 0%, #00e57a 55%, #00c065 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 2px 10px -2px rgba(0, 229, 122, 0.5);
+  background: #00e57a;
 }
 .side-link {
   display: flex;
