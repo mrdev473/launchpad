@@ -1,21 +1,36 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useState } from "react";
 import { useAccount, useConnect, useDisconnect, useSwitchChain } from "wagmi";
+import { MenuIcon, WalletMenu } from "@/components/wallet-menu";
 import { useActiveChain, type ChainKey } from "@/lib/chain-context";
 import { robinhood } from "@/lib/evm/chain";
-import { shortAddr } from "@/lib/format";
 
-const WalletMultiButton = dynamic(
-  () => import("@solana/wallet-adapter-react-ui").then((m) => m.WalletMultiButton),
-  { ssr: false, loading: () => <div className="h-10 w-[120px] rounded-xl bg-white/[0.04]" aria-hidden /> }
+const SolanaWalletButton = dynamic(
+  () => import("@/components/solana-wallet-button").then((m) => m.SolanaWalletButton),
+  { ssr: false, loading: () => <div className="h-11 w-[150px] rounded-[var(--radius-control)] bg-white/[0.04]" aria-hidden /> }
 );
+
+/** Copy-to-clipboard with a short "copied" state for the menu label. */
+export function useCopied(): [boolean, (text: string) => void] {
+  const [copied, setCopied] = useState(false);
+  return [
+    copied,
+    (text: string) => {
+      navigator.clipboard?.writeText(text).then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1500);
+      });
+    },
+  ];
+}
 
 /** One wallet button that follows the active chain: Solana wallet-adapter or the EVM wallet. */
 export function ConnectButton({ chain: forced }: { chain?: ChainKey }) {
   const { chain: active } = useActiveChain();
   const chain = forced ?? active;
-  if (chain === "solana") return <WalletMultiButton />;
+  if (chain === "solana") return <SolanaWalletButton />;
   return <EvmConnectButton />;
 }
 
@@ -47,10 +62,22 @@ export function EvmConnectButton({ className = "" }: { className?: string }) {
       </button>
     );
   }
+  return <EvmAccountMenu address={address ?? ""} onDisconnect={() => disconnect()} className={className} />;
+}
+
+function EvmAccountMenu({ address, onDisconnect, className }: { address: string; onDisconnect: () => void; className: string }) {
+  const { connector } = useAccount();
+  const [copied, copy] = useCopied();
   return (
-    <button type="button" onClick={() => disconnect()} className={`wallet-adapter-button ${className}`} title="Disconnect">
-      <span className="mr-1.5 inline-block size-2 rounded-full bg-accent" />
-      {shortAddr(address ?? "", 4)}
-    </button>
+    <WalletMenu
+      address={address}
+      icon={connector?.icon ?? null}
+      className={className}
+      items={[
+        { label: copied ? "Copied" : "Copy address", icon: copied ? MenuIcon.check : MenuIcon.copy, onClick: () => copy(address) },
+        { label: "History", icon: MenuIcon.history, href: "/history" },
+        { label: "Disconnect", icon: MenuIcon.logout, onClick: onDisconnect, danger: true },
+      ]}
+    />
   );
 }

@@ -48,10 +48,16 @@ export function RecentTrades({
         /* keep last */
       }
     };
-    const id = setInterval(load, 6_000);
+    const id = setInterval(load, 3_000);
+    const onTrade = () => {
+      load();
+      setTimeout(load, 2_500);
+    };
+    window.addEventListener("coinfast:trade", onTrade);
     return () => {
       cancelled = true;
       clearInterval(id);
+      window.removeEventListener("coinfast:trade", onTrade);
     };
   }, [mint]);
 
