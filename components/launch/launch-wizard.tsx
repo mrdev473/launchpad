@@ -9,6 +9,8 @@ import { formatEther, parseEther, type Hex } from "viem";
 import { useAccount, useBalance, usePublicClient, useReadContract, useWriteContract } from "wagmi";
 import { ChainMark } from "@/components/chain-mark";
 import { CoinLogo } from "@/components/coin-logo";
+import { QuotePicker } from "@/components/launch/quote-picker";
+import { SOL_QUOTE, type QuoteAsset } from "@/lib/quotes/list";
 import { EvmConnectButton } from "@/components/connect-button";
 import { useNetwork } from "@/components/solana-providers";
 import { useActiveChain, type ChainKey } from "@/lib/chain-context";
@@ -70,6 +72,7 @@ export function LaunchWizard() {
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const [logoDraft, setLogoDraft] = useState<CreateDraft["logo"]>(null);
   const [devBuy, setDevBuy] = useState("");
+  const [quote, setQuote] = useState<QuoteAsset>(SOL_QUOTE);
   const [solBalance, setSolBalance] = useState<number | null>(null);
   const [phase, setPhase] = useState<CurveLaunchPhase | EvmPhase | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -350,11 +353,12 @@ export function LaunchWizard() {
                     ]}
                   />
                 </Field>
-                <Field label="Paired asset" hint={isEvm ? "Trades against ETH on Uniswap from the first block." : `Graduates once the curve raises ${CURVE_GRADUATION_SOL} SOL.`}>
-                  <Select
-                    value={isEvm ? "eth" : "sol"}
-                    options={isEvm ? [{ id: "eth", label: "ETH", icon: <ChainMark chain="robinhood" /> }] : [{ id: "sol", label: "SOL", icon: <ChainMark chain="solana" /> }, { id: "more", label: "Stocks & more — coming soon", disabled: true }]}
-                  />
+                <Field label="Paired asset" hint={isEvm ? "Trades against ETH on Uniswap from the first block." : `Graduates once the curve raises ${CURVE_GRADUATION_SOL} ${quote.symbol}.`}>
+                  {isEvm ? (
+                    <Select value="eth" options={[{ id: "eth", label: "ETH", icon: <ChainMark chain="robinhood" /> }]} />
+                  ) : (
+                    <QuotePicker value={quote} onChange={setQuote} disabled={busy} />
+                  )}
                 </Field>
               </div>
               <div className="grid gap-5 sm:grid-cols-3">
@@ -521,7 +525,7 @@ export function LaunchWizard() {
           <p className="font-semibold">Details</p>
           <div className="mt-2 grid gap-1.5">
             <KV k="Chain" v={<span className="flex items-center gap-1.5"><ChainMark chain={chain} /> {isEvm ? "Robinhood" : "Solana"}</span>} />
-            <KV k="paired with" v={<span className="flex items-center gap-1.5"><ChainMark chain={chain} /> {payAsset}</span>} />
+            <KV k="paired with" v={<span className="flex items-center gap-1.5"><ChainMark chain={chain} /> {isEvm ? "ETH" : quote.symbol}</span>} />
             {isEvm ? <KV k="starting market cap" v={`${evmPreview?.startingMcapEth ?? 1} ETH`} /> : <KV k="graduates at" v={`${CURVE_GRADUATION_SOL} SOL`} />}
             {devBuyNum > 0 && <KV k="dev buy" v={`${devBuy} ${payAsset}`} />}
           </div>
