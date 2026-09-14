@@ -77,22 +77,12 @@ export function MyCoins() {
     return [...byMint.values()].sort((a, b) => b.createdAt - a.createdAt);
   }, [local, walletLaunches]);
 
-  if (coins.length === 0) return null;
+  if (coins.length === 0) {
+    return <p className="mt-10 rounded-xl border border-white/[0.08] bg-white/[0.02] px-5 py-8 text-center text-sm text-zinc-500">Nothing here yet. Connect the wallet you launched with, or launch your first coin.</p>;
+  }
 
   return (
-    <section id="my-coins" className="mx-auto mt-20 max-w-4xl">
-      <p className="font-mono text-xs uppercase tracking-[0.2em] text-zinc-500">
-        Your coins
-      </p>
-      <div className="mt-3 flex items-baseline justify-between gap-4">
-        <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
-          Your launches
-        </h2>
-        <p className="text-xs text-zinc-600">
-          Coins created in this browser, plus launches recorded for your
-          connected wallet.
-        </p>
-      </div>
+    <section id="my-coins" className="mt-8">
       <ul className="mt-6 grid gap-4 sm:grid-cols-2">
         {coins.map((t) => (
           <li

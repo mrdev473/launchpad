@@ -206,6 +206,7 @@ export function TradeBox({ mint, symbol, decimals, initial }: { mint: string; sy
       setAmount("");
       setPhase(null);
       refreshBalances();
+      window.dispatchEvent(new CustomEvent("coinfast:trade", { detail: { mint, sig } }));
     } catch (e) {
       setPhase(null);
       setError(friendlyTxError(e));

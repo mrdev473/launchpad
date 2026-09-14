@@ -30,7 +30,9 @@ export function PriceChart({
   const [candles, setCandles] = useState<Candle[]>(initial);
   const [empty, setEmpty] = useState(initial.length === 0);
   const containerRef = useRef<HTMLDivElement>(null);
-  const chartRef = useRef<{ chart: { remove(): void; timeScale(): { fitContent(): void }; applyOptions(o: object): void }; series: { setData(d: object[]): void; applyOptions(o: object): void } } | null>(null);
+  /** Fit the whole series only when the timeframe changes; later updates keep the user's view. */
+  const fitRef = useRef(true);
+  const chartRef = useRef<{ chart: { remove(): void; timeScale(): { fitContent(): void; applyOptions(o: object): void; setVisibleLogicalRange(r: { from: number; to: number }): void }; applyOptions(o: object): void }; series: { setData(d: object[]): void; applyOptions(o: object): void } } | null>(null);
 
   // Poll candles for the active timeframe.
   useEffect(() => {
@@ -48,10 +50,17 @@ export function PriceChart({
       }
     };
     load();
-    const id = setInterval(load, 15_000);
+    // 1s candles refresh every 2 s; the rest every 4 s. A trade from this page reloads at once.
+    const id = setInterval(load, tf === "1s" ? 2_000 : 4_000);
+    const onTrade = () => {
+      load();
+      setTimeout(load, 2_500);
+    };
+    window.addEventListener("coinfast:trade", onTrade);
     return () => {
       cancelled = true;
       clearInterval(id);
+      window.removeEventListener("coinfast:trade", onTrade);
     };
   }, [mint, tf]);
 
@@ -63,7 +72,12 @@ export function PriceChart({
     ref.series.setData(
       candles.map((c) => ({ time: c.time as never, open: c.open * k, high: c.high * k, low: c.low * k, close: c.close * k }))
     );
-    ref.chart.timeScale().fitContent();
+    ref.chart.timeScale().applyOptions({ secondsVisible: tf === "1s", rightOffset: 4, barSpacing: tf === "1s" ? 8 : 10, minBarSpacing: 3 });
+    if (fitRef.current && candles.length) {
+      fitRef.current = false;
+      if (candles.length > 60) ref.chart.timeScale().setVisibleLogicalRange({ from: candles.length - 60, to: candles.length + 4 });
+      else ref.chart.timeScale().fitContent();
+    }
   }
 
   // Create the chart once, on the client.
@@ -77,8 +91,8 @@ export function PriceChart({
         layout: { background: { type: ColorType.Solid, color: "transparent" }, textColor: "#9ca3af", fontFamily: "var(--font-geist-mono), monospace", fontSize: 11 },
         grid: { vertLines: { color: "rgba(255,255,255,0.05)" }, horzLines: { color: "rgba(255,255,255,0.05)" } },
         crosshair: { mode: CrosshairMode.Normal },
-        rightPriceScale: { borderColor: "rgba(255,255,255,0.1)" },
-        timeScale: { borderColor: "rgba(255,255,255,0.1)", timeVisible: true, secondsVisible: false },
+        timeScale: { borderColor: "rgba(255,255,255,0.1)", timeVisible: true, secondsVisible: false, rightOffset: 4, barSpacing: 10 },
+        rightPriceScale: { borderColor: "rgba(255,255,255,0.1)", scaleMargins: { top: 0.1, bottom: 0.1 } },
         autoSize: true,
         localization: { priceFormatter: (p: number) => fmtUsd(p, { compact: true }) },
       });
@@ -102,7 +116,7 @@ export function PriceChart({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(applyData, [candles, mode, quoteUsd, supply]);
+  useEffect(applyData, [candles, mode, quoteUsd, supply, tf]);
 
   return (
     <div className="card overflow-hidden">
@@ -112,7 +126,10 @@ export function PriceChart({
             <button
               key={t}
               type="button"
-              onClick={() => setTf(t)}
+              onClick={() => {
+                fitRef.current = true;
+                setTf(t);
+              }}
               className={`rounded-md px-2.5 py-1 font-mono text-xs transition-colors ${tf === t ? "bg-accent/15 text-accent" : "text-zinc-500 hover:text-zinc-200"}`}
             >
               {t}
