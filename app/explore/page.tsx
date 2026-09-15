@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import { CurrentMeta } from "@/components/current-meta";
-import { LaunchFeed } from "@/components/launch-feed";
 
 export const metadata: Metadata = {
   title: "Explore coins & the current meta — CoinFast",
   description:
-    "The current pump.fun meta — AI-clustered trending themes — plus every coin launched on CoinFast, live.",
+    "The current pump.fun meta — AI-clustered trending themes — and a shortcut to launch into them.",
 };
 
 export default function ExplorePage() {
@@ -22,14 +21,12 @@ export default function ExplorePage() {
               See what&rsquo;s <span className="text-accent">cooking.</span>
             </h1>
             <p className="mx-auto mt-4 max-w-lg text-base leading-relaxed text-zinc-400">
-              The themes pumping on pump.fun right now, and every coin blasted
-              off from CoinFast. Spot the trend, then launch your own into it.
+              The themes pumping on pump.fun right now. Spot the trend, then
+              launch your own into it.
             </p>
           </section>
 
           <CurrentMeta />
-
-          <LaunchFeed limit={12} viewAllHref="/launches" />
         </div>
       </main>
 
