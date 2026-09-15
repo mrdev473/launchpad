@@ -7,9 +7,13 @@ import { xIntentUrl } from "@/lib/share";
 import { ChainMark } from "@/components/chain-mark";
 import { CoinLogo } from "@/components/coin-logo";
 import { CopyButton } from "./copy-button";
+import { EvmTradeBox } from "./evm-trade-box";
+import { fetchEthPriceUsd } from "@/lib/evm/index";
+import type { Address } from "viem";
 
 /** Coin page for a Robinhood Chain coin: same shape as the Solana page, data from DexScreener. */
-export function EvmTokenPage({ launch }: { launch: Launch }) {
+export async function EvmTokenPage({ launch }: { launch: Launch }) {
+  const ethUsd = await fetchEthPriceUsd().catch(() => 0);
   const links: { label: string; href: string }[] = [];
   if (launch.twitter) links.push({ label: launch.twitter.replace(/^https?:\/\/(www\.)?(x|twitter)\.com\//i, "@").replace(/\/$/, ""), href: launch.twitter });
   if (launch.telegram) links.push({ label: "Telegram", href: launch.telegram });
@@ -91,11 +95,10 @@ export function EvmTokenPage({ launch }: { launch: Launch }) {
           </div>
 
           <aside className="lg:sticky lg:top-[84px] lg:self-start">
-            <div className="card p-4">
-              <p className="text-sm font-semibold">Trade ${launch.symbol}</p>
-              <p className="mt-1 text-xs leading-relaxed text-zinc-500">Trades on Uniswap on Robinhood Chain. Your wallet needs a little ETH on Robinhood Chain for gas.</p>
-              <a className="btn-primary mt-3 h-12 w-full text-[15px]" href={evmLinks.uniswapSwap(launch.mint)} target="_blank" rel="noopener noreferrer">Buy on Uniswap ↗</a>
-              <a className="btn-secondary mt-2 h-10 w-full text-sm" href={evmLinks.dexscreener(launch.mint)} target="_blank" rel="noopener noreferrer">DexScreener ↗</a>
+            <EvmTradeBox token={launch.mint as Address} symbol={launch.symbol} decimals={launch.decimals ?? 18} ethUsd={ethUsd} />
+            <div className="mt-2 flex gap-2">
+              <a className="btn-secondary h-9 flex-1 text-xs" href={evmLinks.uniswapSwap(launch.mint)} target="_blank" rel="noopener noreferrer">Uniswap ↗</a>
+              <a className="btn-secondary h-9 flex-1 text-xs" href={evmLinks.dexscreener(launch.mint)} target="_blank" rel="noopener noreferrer">DexScreener ↗</a>
             </div>
             <div className="card mt-3 p-4 text-sm">
               <div className="flex items-center gap-2">
