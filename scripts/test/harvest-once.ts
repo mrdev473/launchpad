@@ -20,6 +20,7 @@ async function main() {
   process.env.MIN_HARVEST_USD = "0.0001";
 
   // 1. Sell a slice of the launcher's coins into the Raydium pool (0.25% LP fee accrues to the locked position).
+  if (!process.argv.includes("--no-swap")) {
   const accs = await connection.getParsedTokenAccountsByOwner(launcher.publicKey, { mint: new PublicKey(coin) });
   const held = BigInt((accs.value[0]?.account.data as { parsed: { info: { tokenAmount: { amount: string } } } })?.parsed.info.tokenAmount.amount ?? "0");
   const amount = held / 4n;
@@ -28,6 +29,7 @@ async function main() {
   console.log("route", q.routePlan.map((r) => r.swapInfo.label), "out", q.outAmount);
   const sig = await signSendConfirmServer(connection, await jupiterSwapTx(q, launcher.publicKey.toBase58()), [launcher]);
   console.log("swap sig", sig);
+  }
 
   // 2. Wait for the position API to show an unclaimed fee.
   const { findLockedPositions, harvestLpFees } = await import("../../lib/jobs/harvest-lp");
