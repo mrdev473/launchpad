@@ -27,7 +27,7 @@ export function EvmTokenPage({ launch }: { launch: Launch }) {
           all coins
         </Link>
 
-        <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
           <div className="min-w-0">
             <div className="flex items-center gap-4">
               <CoinLogo src={launch.image} symbol={launch.symbol} mint={launch.mint} className="size-20 !rounded-2xl sm:size-24" ring="ring-1 ring-white/10" />

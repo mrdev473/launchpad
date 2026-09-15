@@ -83,7 +83,7 @@ export function MyCoins() {
 
   return (
     <section id="my-coins" className="mt-8">
-      <ul className="mt-6 grid gap-4 sm:grid-cols-2">
+      <ul className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
         {coins.map((t) => (
           <li
             key={t.mint}
