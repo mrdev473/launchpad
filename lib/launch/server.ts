@@ -310,32 +310,63 @@ export async function submitLaunch(id: string, signature: string): Promise<Submi
   }
 
   // ── Register the token ──────────────────────────────────────────────────
-  const snap = await provider.readPool(connection, poolId).catch(() => null);
+  await registerCurveToken({
+    mint, poolId, createSig, creator: row.creator, onchainCreator: launcherKp.publicKey.toBase58(), name: row.name, symbol: row.symbol, image: row.image,
+    description: row.description, website: row.website, twitter: row.twitter, telegram: row.telegram, quote,
+  });
+  await db
+    .update(schema.launches)
+    .set({ status: "done", transferSig, updatedAt: new Date() })
+    .where(eq(schema.launches.id, id));
+
+  return { ok: true, mint: mint.toBase58(), poolId: poolId.toBase58(), createSig, transferSig };
+}
+
+/** Insert the tokens row for a freshly created curve pool (idempotent by mint). */
+export async function registerCurveToken(p: {
+  mint: PublicKey;
+  poolId: PublicKey;
+  createSig: string;
+  creator: string;
+  onchainCreator: string;
+  name: string;
+  symbol: string;
+  image: string;
+  description?: string | null;
+  website?: string | null;
+  twitter?: string | null;
+  telegram?: string | null;
+  quote: { mint: string; decimals: number; symbol: string };
+}): Promise<void> {
+  const db = getDb();
+  const connection = serverConnection(NETWORK);
+  const provider = new LaunchLabProvider(NETWORK, LAUNCHLAB_PLATFORM_ID);
+  const snap = await provider.readPool(connection, p.poolId).catch(() => null);
   await db
     .insert(schema.tokens)
     .values({
-      mint: mint.toBase58(),
+      mint: p.mint.toBase58(),
       kind: "curve",
       provider: "launchlab",
       network: NETWORK,
-      creator: row.creator,
-      onchainCreator: launcherKp.publicKey.toBase58(),
-      name: row.name,
-      symbol: row.symbol,
-      image: row.image,
-      description: row.description,
+      creator: p.creator,
+      onchainCreator: p.onchainCreator,
+      name: p.name,
+      symbol: p.symbol,
+      image: p.image,
+      description: p.description ?? null,
       supply: snap ? uiAmount(snap.state.supply, snap.state.decimalsA).toString() : "1000000000",
       decimals: CURVE_TOKEN_DECIMALS,
-      website: row.website,
-      twitter: row.twitter,
-      telegram: row.telegram,
+      website: p.website ?? null,
+      twitter: p.twitter ?? null,
+      telegram: p.telegram ?? null,
       createdAt: new Date(),
-      poolId: poolId.toBase58(),
-      quoteMint: quote.mint,
-      quoteDecimals: quote.decimals,
-      quoteSymbol: quote.symbol,
+      poolId: p.poolId.toBase58(),
+      quoteMint: p.quote.mint,
+      quoteDecimals: p.quote.decimals,
+      quoteSymbol: p.quote.symbol,
       status: "live",
-      createdSig: createSig,
+      createdSig: p.createSig,
       virtualA: snap?.state.virtualA.toString(),
       virtualB: snap?.state.virtualB.toString(),
       realA: snap?.state.realA.toString(),
@@ -347,10 +378,4 @@ export async function submitLaunch(id: string, signature: string): Promise<Submi
       trades24h: 0,
     })
     .onConflictDoNothing({ target: schema.tokens.mint });
-  await db
-    .update(schema.launches)
-    .set({ status: "done", transferSig, updatedAt: new Date() })
-    .where(eq(schema.launches.id, id));
-
-  return { ok: true, mint: mint.toBase58(), poolId: poolId.toBase58(), createSig, transferSig };
 }
