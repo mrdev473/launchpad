@@ -60,6 +60,15 @@ describe("decodeTrade", () => {
     expect(t.amountA).toBe(2000000);
     expect(t.amountB).toBeCloseTo(0.05, 6);
   });
+  it("does not mistake a Jupiter-routed buy (InitializeAccount3 in logs) for the creation", () => {
+    const t = decodeTrade(tx("9LcMhn6nBotBotBotBotBotBotBotBotBotBotBotBot", [
+      { i: 1, mint: SOL, owner: AUTH, pre: 0.1985, post: 0.2015 },
+      { i: 2, mint: MINT, owner: "9LcMhn6nBotBotBotBotBotBotBotBotBotBotBotBot", pre: null, post: 340895 },
+      { i: 4, mint: MINT, owner: AUTH, pre: 992964664.25, post: 992623769.25 },
+    ], ["Program log: Instruction: InitializeAccount3", "Program log: Instruction: RouteV2", "Program log: Instruction: BuyExactIn"]), "sig3", id)!;
+    expect(t.owner).toBe("9LcMhn6nBotBotBotBotBotBotBotBotBotBotBotBot");
+    expect(t.side).toBe("buy");
+  });
   it("ignores transactions that do not touch the vaults", () => {
     expect(decodeTrade(tx(USER, [{ i: 1, mint: SOL, owner: USER, pre: 1, post: 2 }]), "x", id)).toBeNull();
   });

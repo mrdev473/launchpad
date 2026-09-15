@@ -66,7 +66,9 @@ export function decodeTrade(tx: ParsedTransactionWithMeta, signature: string, p:
   const amountA = traderA !== 0 ? Math.abs(traderA) : Math.abs(vaultA);
   const amountB = side === "buy" ? vaultB + feesB : Math.abs(vaultB);
   if (!(amountA > 0) || !(amountB > 0)) return null;
-  const created = (tx.meta.logMessages ?? []).some((l) => l.includes("Instruction: Initialize"));
+  // LaunchLab's pool creation logs "Instruction: InitializeV2" (or "Initialize"). Token-account
+  // setup in a Jupiter route logs "InitializeAccount3" — that is not a creation.
+  const created = (tx.meta.logMessages ?? []).some((l) => /Instruction: Initialize(V2)?$/.test(l.trim()));
   const owner = created || (p.launcher && signer === p.launcher) ? p.creator : signer;
   return { txid: signature, owner, blockTime: tx.blockTime ?? Math.floor(Date.now() / 1000), side, amountA, amountB };
 }
