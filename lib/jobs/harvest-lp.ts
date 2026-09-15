@@ -17,7 +17,7 @@
  */
 
 import { randomUUID } from "crypto";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import BN from "bn.js";
 import {
   Connection,
@@ -35,6 +35,7 @@ import {
   TOKEN_2022_PROGRAM_ID,
 } from "@solana/spl-token";
 import { getDb, schema } from "@/lib/db/client";
+import { findQuote } from "@/lib/quotes/list";
 import type { Network } from "@/lib/network";
 import { serverConnection } from "@/lib/server-rpc";
 import { loadServerKeypair } from "@/lib/server/keys";
@@ -111,6 +112,9 @@ export interface HarvestedPosition {
   nft: string;
   harvestSig: string;
   splitSig: string | null;
+  /** The pair's quote asset (SOL, USDC, …). */
+  quoteSymbol: string;
+  /** Quote received (UI units of the quote asset). */
   sol: number;
   coin: number;
   creatorSol: number;
@@ -194,22 +198,25 @@ export async function harvestLpFees(): Promise<HarvestStats> {
       try {
         // ── Pool + coin ────────────────────────────────────────────────────
         const { poolInfo, poolKeys } = await raydium.cpmm.getPoolInfoFromRpc(p.state.poolId);
-        const aIsSol = poolInfo.mintA.address === WSOL;
-        const bIsSol = poolInfo.mintB.address === WSOL;
-        if (!aIsSol && !bIsSol) {
-          stats.skipped++;
-          continue; // Phase 1: SOL pools only.
-        }
-        const coinInfo = aIsSol ? poolInfo.mintB : poolInfo.mintA;
-        const coinMint = new PublicKey(coinInfo.address);
-        const coinProgram = new PublicKey(coinInfo.programId);
-
-        // ── Link to our token row ──────────────────────────────────────────
-        const [row] = await db
+        // Our coin is whichever side we registered; otherwise the side that is
+        // not SOL or a known quote asset. The other side is the pair's quote.
+        const sides = [poolInfo.mintA, poolInfo.mintB];
+        const rows = await db
           .select({ mint: schema.tokens.mint, creator: schema.tokens.creator, dexPoolId: schema.tokens.dexPoolId, graduatedAt: schema.tokens.graduatedAt, status: schema.tokens.status })
           .from(schema.tokens)
-          .where(eq(schema.tokens.mint, coinInfo.address))
-          .limit(1);
+          .where(inArray(schema.tokens.mint, sides.map((m) => m.address)));
+        const row = rows[0];
+        const coinIsA = row ? row.mint === poolInfo.mintA.address : !(poolInfo.mintA.address === WSOL || Boolean(findQuote(poolInfo.mintA.address)));
+        const coinInfo = coinIsA ? poolInfo.mintA : poolInfo.mintB;
+        const quoteInfo = coinIsA ? poolInfo.mintB : poolInfo.mintA;
+        const quoteIsSol = quoteInfo.address === WSOL;
+        const quoteSymbol = quoteIsSol ? "SOL" : (findQuote(quoteInfo.address)?.symbol ?? quoteInfo.symbol ?? quoteInfo.address.slice(0, 4));
+        const coinMint = new PublicKey(coinInfo.address);
+        const coinProgram = new PublicKey(coinInfo.programId);
+        const quoteMint = new PublicKey(quoteInfo.address);
+        const quoteProgram = new PublicKey(quoteInfo.programId);
+
+        // ── Link to our token row ──────────────────────────────────────────
         if (row && (row.dexPoolId !== p.state.poolId || row.status !== "graduated")) {
           await db
             .update(schema.tokens)
@@ -235,71 +242,88 @@ export async function harvestLpFees(): Promise<HarvestStats> {
 
         // ── Harvest ────────────────────────────────────────────────────────
         const coinAta = getAssociatedTokenAddressSync(coinMint, harvest.publicKey, false, coinProgram);
+        const quoteAta = getAssociatedTokenAddressSync(quoteMint, harvest.publicKey, false, quoteProgram);
         const coinAtaExisted = Boolean(await connection.getAccountInfo(coinAta));
         const coinBefore = coinAtaExisted ? await tokenBalance(connection, coinAta) : 0n;
+        const quoteBefore = quoteIsSol ? 0n : await tokenBalance(connection, quoteAta);
         const { transaction, signers } = await raydium.cpmm.harvestLockLp({
           poolInfo,
           poolKeys,
           nftMint: new PublicKey(p.nft),
           lpFeeAmount: new BN(lpFeeAmount.toString()),
           txVersion: TxVersion.V0,
-          closeWsol: true,
+          closeWsol: quoteIsSol,
         });
         const harvestSig = await signSendConfirmServer(connection, transaction, [harvest, ...(signers ?? [])]);
 
-        // Exact SOL received: the wallet's balance change in that transaction,
-        // adding back the fee it paid and any rent it put into a new coin ATA.
-        const txInfo = await connection.getTransaction(harvestSig, { maxSupportedTransactionVersion: 0, commitment: "confirmed" });
-        let sol = 0n;
-        if (txInfo?.meta) {
-          const keys = txInfo.transaction.message.getAccountKeys({ accountKeysFromLookups: txInfo.meta.loadedAddresses ?? undefined });
-          const idx = keys.staticAccountKeys.findIndex((k) => k.equals(harvest.publicKey));
-          if (idx >= 0) sol = BigInt(txInfo.meta.postBalances[idx] - txInfo.meta.preBalances[idx] + txInfo.meta.fee);
+        // Quote received: for SOL the wallet's balance change in that
+        // transaction (adding back the fee it paid and any rent it put into a
+        // new coin ATA); for a token quote, the ATA delta.
+        let quoteReceived = 0n;
+        if (quoteIsSol) {
+          const txInfo = await connection.getTransaction(harvestSig, { maxSupportedTransactionVersion: 0, commitment: "confirmed" });
+          if (txInfo?.meta) {
+            const keys = txInfo.transaction.message.getAccountKeys({ accountKeysFromLookups: txInfo.meta.loadedAddresses ?? undefined });
+            const idx = keys.staticAccountKeys.findIndex((k) => k.equals(harvest.publicKey));
+            if (idx >= 0) quoteReceived = BigInt(txInfo.meta.postBalances[idx] - txInfo.meta.preBalances[idx] + txInfo.meta.fee);
+          }
+          if (!coinAtaExisted) quoteReceived += BigInt((await connection.getAccountInfo(coinAta))?.lamports ?? 0);
+          if (quoteReceived < 0n) quoteReceived = 0n;
+        } else {
+          quoteReceived = (await tokenBalance(connection, quoteAta)) - quoteBefore;
+          if (quoteReceived < 0n) quoteReceived = 0n;
         }
-        if (!coinAtaExisted) sol += BigInt((await connection.getAccountInfo(coinAta))?.lamports ?? 0);
-        if (sol < 0n) sol = 0n;
         const coin = (await tokenBalance(connection, coinAta)) - coinBefore;
+        const quoteUi = (raw: bigint) => Number(raw) / 10 ** quoteInfo.decimals;
+        // USD per raw quote unit, from the position API's total (both sides) when the quote is a token.
+        const quoteUsdEach = quoteIsSol ? stats.solUsd / LAMPORTS_PER_SOL : quoteReceived > 0n ? fee.usdValue / Number(quoteReceived) : 0;
 
         await db.insert(schema.feeClaims).values({
           id: randomUUID(),
           source: "cpmm_lp",
           network: NETWORK,
           wallet: harvest.publicKey.toBase58(),
-          quoteMint: WSOL,
-          amount: sol,
-          amountUsd: (Number(sol) / LAMPORTS_PER_SOL) * stats.solUsd,
+          quoteMint: quoteInfo.address,
+          amount: quoteReceived,
+          amountUsd: Number(quoteReceived) * quoteUsdEach,
           signature: harvestSig,
         });
 
         // ── Split: creator + treasury ──────────────────────────────────────
         const creator = row?.creator && row.creator !== harvest.publicKey.toBase58() ? new PublicKey(row.creator) : null;
-        const solSplit = splitFee(sol, creator ? GRADUATED_CREATOR_SHARE_BPS : 0);
+        const minCreatorQuote = quoteIsSol ? MIN_CREATOR_LAMPORTS : BigInt(Math.max(1, Math.round(0.1 / Math.max(quoteUsdEach, 1e-18)))); // ≥ $0.10
+        const quoteSplit = splitFee(quoteReceived, creator ? GRADUATED_CREATOR_SHARE_BPS : 0, minCreatorQuote);
         const coinSplit = splitFee(coin, creator ? GRADUATED_CREATOR_SHARE_BPS : 0, 1n);
         const { blockhash } = await connection.getLatestBlockhash("confirmed");
         const tx = new Transaction({ feePayer: harvest.publicKey, recentBlockhash: blockhash });
         const treasuryPk = new PublicKey(treasury);
-        if (solSplit.creator > 0n && creator) tx.add(SystemProgram.transfer({ fromPubkey: harvest.publicKey, toPubkey: creator, lamports: solSplit.creator }));
-        if (solSplit.treasury > 0n) tx.add(SystemProgram.transfer({ fromPubkey: harvest.publicKey, toPubkey: treasuryPk, lamports: solSplit.treasury }));
-        const sendCoin = (to: PublicKey, amount: bigint) => {
-          const ata = getAssociatedTokenAddressSync(coinMint, to, true, coinProgram);
-          tx.add(createAssociatedTokenAccountIdempotentInstruction(harvest.publicKey, ata, to, coinMint, coinProgram));
-          tx.add(createTransferCheckedInstruction(coinAta, coinMint, ata, harvest.publicKey, amount, coinInfo.decimals, [], coinProgram));
+        const sendToken = (mint: PublicKey, program: PublicKey, decimals: number, from: PublicKey, to: PublicKey, amount: bigint) => {
+          const ata = getAssociatedTokenAddressSync(mint, to, true, program);
+          tx.add(createAssociatedTokenAccountIdempotentInstruction(harvest.publicKey, ata, to, mint, program));
+          tx.add(createTransferCheckedInstruction(from, mint, ata, harvest.publicKey, amount, decimals, [], program));
         };
-        if (coinSplit.creator > 0n && creator) sendCoin(creator, coinSplit.creator);
-        if (coinSplit.treasury > 0n) sendCoin(treasuryPk, coinSplit.treasury);
+        if (quoteIsSol) {
+          if (quoteSplit.creator > 0n && creator) tx.add(SystemProgram.transfer({ fromPubkey: harvest.publicKey, toPubkey: creator, lamports: quoteSplit.creator }));
+          if (quoteSplit.treasury > 0n) tx.add(SystemProgram.transfer({ fromPubkey: harvest.publicKey, toPubkey: treasuryPk, lamports: quoteSplit.treasury }));
+        } else {
+          if (quoteSplit.creator > 0n && creator) sendToken(quoteMint, quoteProgram, quoteInfo.decimals, quoteAta, creator, quoteSplit.creator);
+          if (quoteSplit.treasury > 0n) sendToken(quoteMint, quoteProgram, quoteInfo.decimals, quoteAta, treasuryPk, quoteSplit.treasury);
+        }
+        if (coinSplit.creator > 0n && creator) sendToken(coinMint, coinProgram, coinInfo.decimals, coinAta, creator, coinSplit.creator);
+        if (coinSplit.treasury > 0n) sendToken(coinMint, coinProgram, coinInfo.decimals, coinAta, treasuryPk, coinSplit.treasury);
         let splitSig: string | null = null;
         if (tx.instructions.length) {
           splitSig = await signSendConfirmServer(connection, tx, [harvest]);
-          if (solSplit.treasury > 0n) {
+          if (quoteSplit.treasury > 0n) {
             await db.insert(schema.treasuryTransfers).values({
-              id: randomUUID(), network: NETWORK, fromWallet: harvest.publicKey.toBase58(), toWallet: treasury, mint: WSOL,
-              amount: solSplit.treasury, amountUsd: (Number(solSplit.treasury) / LAMPORTS_PER_SOL) * stats.solUsd, signature: splitSig, purpose: "lp_fees",
+              id: randomUUID(), network: NETWORK, fromWallet: harvest.publicKey.toBase58(), toWallet: treasury, mint: quoteInfo.address,
+              amount: quoteSplit.treasury, amountUsd: Number(quoteSplit.treasury) * quoteUsdEach, signature: splitSig, purpose: "lp_fees",
             });
           }
-          if (solSplit.creator > 0n && creator) {
+          if (quoteSplit.creator > 0n && creator) {
             await db.insert(schema.creatorPayouts).values({
-              id: randomUUID(), network: NETWORK, creator: creator.toBase58(), mint: coinInfo.address, amount: solSplit.creator,
-              amountUsd: (Number(solSplit.creator) / LAMPORTS_PER_SOL) * stats.solUsd, signature: splitSig,
+              id: randomUUID(), network: NETWORK, creator: creator.toBase58(), mint: coinInfo.address, amount: quoteSplit.creator,
+              amountUsd: Number(quoteSplit.creator) * quoteUsdEach, signature: splitSig,
               periodStart: row?.graduatedAt ?? new Date(started), periodEnd: new Date(),
             });
           }
@@ -311,9 +335,10 @@ export async function harvestLpFees(): Promise<HarvestStats> {
           nft: p.nft,
           harvestSig,
           splitSig,
-          sol: Number(sol) / LAMPORTS_PER_SOL,
+          quoteSymbol,
+          sol: quoteUi(quoteReceived),
           coin: Number(coin) / 10 ** coinInfo.decimals,
-          creatorSol: Number(solSplit.creator) / LAMPORTS_PER_SOL,
+          creatorSol: quoteUi(quoteSplit.creator),
           creatorCoin: Number(coinSplit.creator) / 10 ** coinInfo.decimals,
           usd: fee.usdValue,
         });

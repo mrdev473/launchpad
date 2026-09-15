@@ -42,6 +42,35 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (t: T) => Promise<R
   return out;
 }
 
+interface DexPair {
+  baseToken: { address: string };
+  priceUsd?: string;
+  marketCap?: number;
+  fdv?: number;
+  volume?: { h24?: number; h1?: number };
+  txns?: { h24?: { buys?: number; sells?: number }; h1?: { buys?: number; sells?: number } };
+  priceChange?: { h24?: number };
+  liquidity?: { usd?: number };
+}
+
+/** DexScreener market data for graduated coins (their curve state is frozen at graduation). */
+async function fetchDexStats(mints: string[]): Promise<Map<string, DexPair>> {
+  const out = new Map<string, DexPair>();
+  for (let i = 0; i < mints.length; i += 30) {
+    const chunk = mints.slice(i, i + 30);
+    const res = await fetch(`https://api.dexscreener.com/tokens/v1/solana/${chunk.join(",")}`, { cache: "no-store" }).catch(() => null);
+    if (!res?.ok) continue;
+    const pairs = (await res.json()) as DexPair[];
+    for (const p of pairs) {
+      const key = p.baseToken?.address;
+      if (!key) continue;
+      const prev = out.get(key);
+      if (!prev || (p.liquidity?.usd ?? 0) > (prev.liquidity?.usd ?? 0)) out.set(key, p);
+    }
+  }
+  return out;
+}
+
 export async function rollupCurveTokens(opts: { withHolders?: boolean } = {}): Promise<RollupStats> {
   const started = Date.now();
   const db = getDb();
@@ -61,6 +90,8 @@ export async function rollupCurveTokens(opts: { withHolders?: boolean } = {}): P
   const quoteMints = [...new Set([...snaps.values()].map((s) => s.quoteMint))].filter((m) => m !== SOL_MINT);
   const quotePrices = quoteMints.length ? await fetchQuotePricesUsd(quoteMints).catch(() => ({}) as Record<string, number>) : {};
   const usdOf = (quoteMint: string) => (quoteMint === SOL_MINT ? solUsd : quotePrices[quoteMint] ?? 0);
+  const graduatedMints = live.filter((r) => snaps.get(r.poolId!)?.state.status === 2).map((r) => r.mint);
+  const dex = graduatedMints.length ? await fetchDexStats(graduatedMints).catch(() => new Map<string, DexPair>()) : new Map<string, DexPair>();
 
   let updated = 0;
   let graduated = 0;
@@ -86,6 +117,20 @@ export async function rollupCurveTokens(opts: { withHolders?: boolean } = {}): P
         if (largest) holders = largest.value.filter((a) => a.address.toBase58() !== snap.vaultA && Number(a.amount) > 0).length;
       }
       if (status === "graduated" && r.status !== "graduated") graduated++;
+      // After graduation the pool on Raydium sets the price; DexScreener tracks it.
+      const d = status === "graduated" ? dex.get(r.mint) : undefined;
+      const dexStats = d
+        ? {
+            priceUsd: Number(d.priceUsd ?? 0) || price * quoteUsd,
+            marketCapUsd: d.marketCap ?? d.fdv ?? mcapQuote * quoteUsd,
+            volume24hUsd: d.volume?.h24 ?? vol.volumeSol * quoteUsd,
+            trades24h: (d.txns?.h24?.buys ?? 0) + (d.txns?.h24?.sells ?? 0) || vol.trades,
+            volume1hUsd: d.volume?.h1 ?? vol.volume1hSol * quoteUsd,
+            trades1h: (d.txns?.h1?.buys ?? 0) + (d.txns?.h1?.sells ?? 0) || vol.trades1h,
+            priceChange24hPct: d.priceChange?.h24 ?? t24.changePct,
+            liquidityUsd: d.liquidity?.usd ?? null,
+          }
+        : {};
       await db
         .update(schema.tokens)
         .set({
@@ -105,6 +150,7 @@ export async function rollupCurveTokens(opts: { withHolders?: boolean } = {}): P
           quoteMint: snap.quoteMint,
           quoteDecimals: s.decimalsB,
           quoteSymbol: quote.symbol,
+          ...dexStats,
           trades1h: vol.trades1h,
           priceChange24hPct: t24.changePct,
           sparkline: JSON.stringify(t24.sparkline),

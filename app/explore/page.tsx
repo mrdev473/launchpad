@@ -11,20 +11,9 @@ export default function ExplorePage() {
   return (
     <>
       <main className="relative flex-1">
-        <div
-          aria-hidden
-          className="hero-glow pointer-events-none absolute inset-x-0 top-0 h-[520px]"
-        />
-        <div className="relative mx-auto w-full max-w-6xl px-4 pb-24 sm:px-6">
-          <section className="pt-14 text-center sm:pt-20">
-            <h1 className="text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">
-              See what&rsquo;s <span className="text-accent">cooking.</span>
-            </h1>
-            <p className="mx-auto mt-4 max-w-lg text-base leading-relaxed text-zinc-400">
-              The themes pumping on pump.fun right now. Spot the trend, then
-              launch your own into it.
-            </p>
-          </section>
+        <div className="relative mx-auto w-full max-w-6xl px-4 pb-24 pt-6 sm:px-6 sm:pt-8">
+          <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">What&rsquo;s pumping right now</h1>
+          <p className="mt-1 text-zinc-500">Spot the trend, then launch your own into it.</p>
 
           <CurrentMeta />
         </div>
