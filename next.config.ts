@@ -17,9 +17,11 @@ const nextConfig: NextConfig = {
       { source: "/owner", destination: "/about", permanent: true }
     );
     // Every other host (coinblast.fun, www, *.vercel.app) → the canonical host.
+    // API routes are exempt: Vercel Cron calls the jobs on the deployment's own
+    // *.vercel.app address, and a redirect there drops the Authorization header.
     if (CANONICAL_HOST) {
       rules.push({
-        source: "/:path*",
+        source: "/:path((?!api/).*)",
         has: [{ type: "host", value: `(?!${CANONICAL_HOST.replace(/\./g, "\\.")}$).*` }],
         destination: `https://${CANONICAL_HOST}/:path*`,
         permanent: true,
