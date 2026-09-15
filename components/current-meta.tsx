@@ -95,7 +95,7 @@ export function CurrentMeta() {
       </div>
 
       {!data ? (
-        <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {[0, 1, 2].map((i) => (
             <div key={i} className="card animate-pulse p-4">
               <div className="aspect-[2/1] rounded-xl bg-white/[0.05]" />
@@ -107,7 +107,7 @@ export function CurrentMeta() {
       ) : (
         <>
           {top && (
-            <div className="card card-hover mt-6 grid gap-5 overflow-hidden p-4 sm:grid-cols-[minmax(0,320px)_1fr] sm:p-5">
+            <div className="card card-hover mt-6 grid grid-cols-1 gap-5 overflow-hidden p-4 sm:grid-cols-[minmax(0,320px)_1fr] sm:p-5">
               <Mosaic coins={top.examples} img={img} broke={broke} />
               <div className="flex min-w-0 flex-col">
                 <div className="flex items-center gap-2">
@@ -131,7 +131,7 @@ export function CurrentMeta() {
             </div>
           )}
 
-          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {rest.map((m, i) => (
               <div key={m.name} className="card card-hover flex flex-col p-4">
                 <div className="flex items-center justify-between">

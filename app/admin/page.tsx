@@ -321,7 +321,7 @@ export default async function AdminPage() {
             {wallets.length > 0 && (
               <div className="mt-5">
                 <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.15em] text-zinc-500">Hot wallets</p>
-                <div className="grid gap-2 sm:grid-cols-3">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                   {wallets.map((w) => {
                     const low = w.sol < w.low;
                     return (
@@ -339,7 +339,7 @@ export default async function AdminPage() {
                 </div>
               </div>
             )}
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <p className="mb-1.5 font-mono text-[10px] uppercase tracking-[0.15em] text-zinc-500">Recent claims</p>
                 {revenue.claims.length === 0 ? (
@@ -434,7 +434,7 @@ export default async function AdminPage() {
           <p className="text-sm text-zinc-600">Launch records unavailable.</p>
         ) : (
           <>
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <Funnel label="Today" w={funnel.today} />
               <Funnel label="7 days" w={funnel.week} />
               <Funnel label="All time" w={funnel.all} />

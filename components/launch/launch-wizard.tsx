@@ -297,7 +297,7 @@ export function LaunchWizard() {
   const canLaunch = isEvm ? evmReady : wallet.connected;
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-12">
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-12">
       {/* Form column */}
       <div className="min-w-0">
         <div className="grid grid-cols-3 gap-2" aria-label={`Step ${step + 1} of 3`}>
@@ -319,7 +319,7 @@ export function LaunchWizard() {
             <p className="mt-1 text-zinc-500">Launch a coin in seconds</p>
             <input ref={fileInputRef} type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="hidden" onChange={(e) => onPickLogo(e.target.files?.[0] ?? null)} />
             <div className="mt-6 grid gap-5">
-              <div className="grid gap-5 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <Field label="Name">
                   <input className="field-input h-12" placeholder="coin name" maxLength={32} autoFocus value={form.name} onChange={(e) => set("name", e.target.value)} />
                 </Field>
@@ -343,7 +343,7 @@ export function LaunchWizard() {
                   <span>{logoPreview ? "Change image" : "Choose image"}<span className="block text-xs text-zinc-600">PNG, JPG, WebP or GIF · square works best</span></span>
                 </button>
               </Field>
-              <div className="grid gap-5 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <Field label="Chain">
                   <Select
                     value={chain}
@@ -362,7 +362,7 @@ export function LaunchWizard() {
                   )}
                 </Field>
               </div>
-              <div className="grid gap-5 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
                 <Field label="X profile">
                   <input className="field-input h-12" placeholder="x.com/handle" value={form.twitter} onChange={(e) => set("twitter", e.target.value)} />
                 </Field>
@@ -491,8 +491,8 @@ export function LaunchWizard() {
             Back
           </button>
           {step < 2 ? (
-            <button type="button" disabled={step === 0 && !!detailsError} onClick={() => setStep((s) => s + 1)} className="btn-primary h-14 text-base">
-              {step === 0 && detailsError ? detailsError : "Continue"}
+            <button type="button" disabled={step === 0 && !!detailsError} onClick={() => setStep((s) => s + 1)} className="btn-primary h-14 min-w-0 px-3 text-base">
+              <span className="truncate">{step === 0 && detailsError ? detailsError : "Continue"}</span>
             </button>
           ) : canLaunch ? (
             <button type="button" disabled={busy || !logoFile || (isEvm && (launchesPaused || !feeQuote.data || Boolean(evmPreview?.error)))} onClick={isEvm ? launchRobinhood : launchSolana} className="btn-primary h-14 text-base">

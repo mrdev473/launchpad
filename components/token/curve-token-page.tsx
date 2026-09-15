@@ -48,7 +48,7 @@ export async function CurveTokenPage({ launch }: { launch: Launch }) {
           all coins
         </Link>
 
-        <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:grid-rows-[auto_1fr]">
           {/* Left */}
           <div className="min-w-0">
             <div className="flex items-center gap-4">
@@ -79,7 +79,18 @@ export async function CurveTokenPage({ launch }: { launch: Launch }) {
               <p className="mt-5 rounded-xl border border-warn/30 bg-warn/10 px-4 py-3 text-sm text-warn">Live data is temporarily unavailable — the coin still exists on-chain.</p>
             )}
 
-            <div className="card mt-4 p-5">
+          </div>
+
+          {/* Right (on phones: right after the chart) */}
+          <aside className="lg:sticky lg:top-[84px] lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:self-start">
+            {state && <TradeBox mint={launch.mint} symbol={launch.symbol} decimals={decimals} initial={state} />}
+            <div className="card mt-3 p-4 text-sm">
+              {state ? <CurveProgress initial={state} quoteSymbol={quoteSymbol} /> : null}
+            </div>
+          </aside>
+
+          <div className="min-w-0 lg:col-start-1 lg:row-start-2">
+            <div className="card p-5">
               <p className="font-mono text-[11px] uppercase tracking-[0.15em] text-zinc-500">About</p>
               {launch.description?.trim() && <p className="mt-2 text-sm leading-relaxed text-zinc-300">{launch.description}</p>}
               <div className="mt-3 flex flex-wrap gap-2">
@@ -97,14 +108,6 @@ export async function CurveTokenPage({ launch }: { launch: Launch }) {
               <HoldersTable holders={holders} creator={launch.creator} priceUsd={state?.priceUsd ?? 0} symbol={launch.symbol} network={launch.network} />
             </div>
           </div>
-
-          {/* Right */}
-          <aside className="lg:sticky lg:top-[84px] lg:self-start">
-            {state && <TradeBox mint={launch.mint} symbol={launch.symbol} decimals={decimals} initial={state} />}
-            <div className="card mt-3 p-4 text-sm">
-              {state ? <CurveProgress initial={state} quoteSymbol={quoteSymbol} /> : null}
-            </div>
-          </aside>
         </div>
       </div>
     </main>
