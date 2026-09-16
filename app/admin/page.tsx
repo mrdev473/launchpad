@@ -8,8 +8,10 @@ import { hotWallets, launchFunnel, volumeSummary } from "@/lib/admin-data";
 import { msAgo, sumDays } from "@/lib/admin/traffic";
 import { approxUsd, fmtAmount, othersLine } from "@/lib/admin/format";
 import { fmtUsd } from "@/lib/format";
+import { timeAgo } from "@/lib/time-ago";
 import { LiveTile } from "@/components/admin/live-tile";
-import { LaunchList } from "@/components/launch-list";
+import Link from "next/link";
+import { CoinLogo } from "@/components/coin-logo";
 import { FailedLaunches } from "@/components/admin/funnel";
 import { countProblems, HealthCard, readServices } from "@/components/admin/health";
 import { Card, Empty, PageHeader, Tile, Tiles } from "@/components/admin/ui";
@@ -64,7 +66,22 @@ export default async function OverviewPage() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card title="Recent launches">
-          {launches.length === 0 ? <Empty>No launches recorded yet.</Empty> : <LaunchList launches={launches.slice(0, 8)} />}
+          {launches.length === 0 ? (
+            <Empty>No launches recorded yet.</Empty>
+          ) : (
+            <ul className="divide-y divide-white/5 text-xs">
+              {launches.slice(0, 8).map((l) => (
+                <li key={l.mint}>
+                  <Link href={`/admin/coins/${l.mint}`} className="flex items-center gap-3 py-2 hover:text-accent">
+                    <CoinLogo src={l.image} symbol={l.symbol} mint={l.mint} className="size-7" />
+                    <span className="min-w-0 flex-1 truncate font-semibold text-zinc-200">{l.name}</span>
+                    <span className="font-mono text-zinc-500">${l.symbol}</span>
+                    <span className="w-10 shrink-0 text-right font-mono text-zinc-600">{timeAgo(l.createdAt)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
         </Card>
         <Card title="Needs attention">
           {!funnel ? <Empty>Launch records unavailable.</Empty> : <FailedLaunches items={attention.slice(0, 8)} />}

@@ -92,7 +92,7 @@ export function AdminShell({ children, badges, network }: { children: ReactNode;
             </Link>
             <LogoutButton />
           </div>
-          <nav className="flex gap-1 overflow-x-auto px-3 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">{links}</nav>
+          <nav className="flex gap-1 overflow-x-auto px-2 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">{links}</nav>
         </header>
         <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-6 sm:px-6 sm:py-8">{children}</main>
       </div>

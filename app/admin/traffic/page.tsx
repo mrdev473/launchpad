@@ -5,11 +5,14 @@ import { getLiveCount } from "@/lib/presence";
 import { countryName, flagEmoji, msAgo, sumCountries, sumDays, trafficByDay } from "@/lib/admin/traffic";
 import { LiveTile } from "@/components/admin/live-tile";
 import { DayChart } from "@/components/admin/day-chart";
-import { Card, Empty, PageHeader, SectionLabel, Tile, Tiles } from "@/components/admin/ui";
+import { Card, Empty, PageHeader, Tile, Tiles } from "@/components/admin/ui";
+import { RangeSwitch } from "@/components/admin/range-switch";
+import { parseRange } from "@/lib/admin/range";
 
 /** Who comes to the site, from where, and how many of them launch. */
-export default async function TrafficPage() {
+export default async function TrafficPage({ searchParams }: { searchParams: Promise<{ range?: string | string[] }> }) {
   if (!(await isAdmin())) return null;
+  const range = parseRange((await searchParams).range);
 
   const [stats, launches, liveNow] = await Promise.all([readStats(), readLaunches(), getLiveCount()]);
 
@@ -21,15 +24,17 @@ export default async function TrafficPage() {
   // more than once in the denominator.
   const conversion7d = week.uniques > 0 ? (launches7d / week.uniques) * 100 : null;
 
-  const days = trafficByDay(stats, 30);
-  const recent = days.slice(-14).reverse();
+  const days = trafficByDay(stats, range.days);
+  const recent = days.slice(-Math.min(range.days, 30)).reverse();
   const recentMax = Math.max(1, ...recent.map((d) => d.pageviews));
-  const countries = sumCountries(stats, 7).slice(0, 12);
+  const countries = sumCountries(stats, range.days).slice(0, 12);
   const countryMax = Math.max(1, ...countries.map(([, n]) => n));
 
   return (
     <>
-      <PageHeader title="Traffic" description="Visitors are counted once per day; counting started with the first deploy that had it." />
+      <PageHeader title="Traffic" description="Visitors are counted once per day; counting started with the first deploy that had it.">
+        <RangeSwitch current={range.id} path="/admin/traffic" />
+      </PageHeader>
 
       <Tiles>
         <LiveTile initial={liveNow} />
@@ -44,12 +49,12 @@ export default async function TrafficPage() {
         />
       </Tiles>
 
-      <Card title="Pageviews, last 30 days">
+      <Card title={`Pageviews, last ${range.days} days`}>
         <DayChart days={days.map((d) => d.day)} series={[{ label: "pageviews", color: "#00e57a", values: days.map((d) => d.pageviews) }]} format={(v) => `${Math.round(v)}`} height={100} />
       </Card>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Card title="Day by day, last 14 days">
+        <Card title={`Day by day, last ${recent.length} days`}>
           {month.pageviews === 0 ? (
             <Empty>No visits recorded yet.</Empty>
           ) : (
@@ -68,12 +73,11 @@ export default async function TrafficPage() {
             </div>
           )}
         </Card>
-        <Card title="Countries, last 7 days">
+        <Card title={`Countries, last ${range.days} days`}>
           {countries.length === 0 ? (
             <Empty>No country data yet.</Empty>
           ) : (
             <div className="space-y-1.5">
-              <SectionLabel>Unique visitors</SectionLabel>
               {countries.map(([code, count]) => (
                 <div key={code} className="flex items-center gap-3 text-xs">
                   <span className="w-36 shrink-0 truncate text-zinc-400">
