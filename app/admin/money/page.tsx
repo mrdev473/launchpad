@@ -10,6 +10,7 @@ import { timeAgo } from "@/lib/time-ago";
 import { DayChart } from "@/components/admin/day-chart";
 import { Card, Empty, ExtLink, PageHeader, Section, Tile, Tiles } from "@/components/admin/ui";
 import { RangeSwitch } from "@/components/admin/range-switch";
+import { ExportLink } from "@/components/admin/export-link";
 import { parseRange } from "@/lib/admin/range";
 
 function EarnedTile({ label, rows, sub }: { label: string; rows: Money[]; sub?: string }) {
@@ -74,7 +75,7 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
 
       <Section title="Vaults and payouts">
         <Tiles>
-          <Tile label="Swept to your wallet" value={fmtAmount(revenue.sweptSolLifetime, "SOL")} sub="lifetime" />
+          <Tile label="Swept to your wallet" value={fmtAmount(revenue.sweptSolLifetime, "SOL")} sub={[approxUsd(sumUsd(revenue.swept)), othersLine(revenue.swept)].filter(Boolean).join(" · ") || "lifetime"} />
           <Tile label="Waiting in fee vault" value={vaults ? fmtAmount(vaults.platformVaultSol, "SOL") : "—"} sub="claimed every 15 min" />
           <Tile label="Owed to creators" value={vaults ? fmtAmount(vaults.launcherCreatorVaultSol, "SOL") : "—"} sub="paid every 6 h" />
           <Tile
@@ -103,7 +104,7 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
       </Section>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <Card title="Recent claims">
+        <Card title="Recent claims" action={<ExportLink kind="claims" />}>
           {revenue.claims.length === 0 ? (
             <Empty>None yet.</Empty>
           ) : (
@@ -121,7 +122,7 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
             </ul>
           )}
         </Card>
-        <Card title="Creator payouts">
+        <Card title="Creator payouts" action={<ExportLink kind="payouts" />}>
           {revenue.creatorPayouts.length === 0 ? (
             <Empty>None yet.</Empty>
           ) : (
@@ -139,7 +140,7 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
             </ul>
           )}
         </Card>
-        <Card title="Sweeps to your wallet">
+        <Card title="Sweeps to your wallet" action={<ExportLink kind="sweeps" />}>
           {revenue.sweeps.length === 0 ? (
             <Empty>None yet.</Empty>
           ) : (
@@ -150,7 +151,7 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
                     {s.signature.slice(0, 8)}…
                   </ExtLink>
                   <span className="shrink-0 font-mono text-zinc-200">
-                    {fmtAmount(s.amountSol, "SOL")} <span className="text-zinc-600">{timeAgo(s.at)}</span>
+                    {fmtAmount(s.amount, s.symbol)} <span className="text-zinc-600">{timeAgo(s.at)}</span>
                   </span>
                 </li>
               ))}

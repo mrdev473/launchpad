@@ -3,6 +3,7 @@ import type { JobRun } from "@/lib/revenue";
 import { explorerUrl } from "@/lib/network";
 import { timeAgo } from "@/lib/time-ago";
 import { Card, ExtLink, Pill, SectionLabel } from "@/components/admin/ui";
+import { telegramConfigured } from "@/lib/alerts/telegram";
 
 export interface Services {
   blob: boolean;
@@ -10,6 +11,7 @@ export interface Services {
   ai: boolean;
   feeWallet: boolean;
   database: boolean;
+  telegram: boolean;
 }
 
 /** Reads service wiring from the environment; cheap, no network. */
@@ -20,6 +22,7 @@ export function readServices(): Services {
     ai: !!process.env.AI_GATEWAY_API_KEY || !!process.env.VERCEL || !!process.env.VERCEL_OIDC_TOKEN,
     feeWallet: !!process.env.NEXT_PUBLIC_FEE_WALLET,
     database: !!process.env.DATABASE_URL,
+    telegram: telegramConfigured(),
   };
 }
 
@@ -33,6 +36,7 @@ const JOB_LABEL: Record<string, string> = {
   "harvest-lp": "Harvest graduated pools",
   "evm-index": "Robinhood: index coins",
   "evm-market": "Robinhood: refresh prices",
+  alerts: "Alerts check",
 };
 
 /** How many problems the health card would show; drives the overview tile. */
@@ -48,6 +52,7 @@ export function HealthCard({ runs, wallets, services }: { runs: JobRun[]; wallet
     ["Pinata IPFS", services.pinata],
     ["AI Gateway", services.ai],
     ["Fee wallet", services.feeWallet],
+    ["Telegram alerts", services.telegram],
   ];
   return (
     <Card title="Health">

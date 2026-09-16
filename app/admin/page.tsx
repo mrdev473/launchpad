@@ -14,6 +14,7 @@ import Link from "next/link";
 import { CoinLogo } from "@/components/coin-logo";
 import { FailedLaunches } from "@/components/admin/funnel";
 import { countProblems, HealthCard, readServices } from "@/components/admin/health";
+import { AlertsCard } from "@/components/admin/alerts-card";
 import { Card, Empty, PageHeader, Tile, Tiles } from "@/components/admin/ui";
 
 /** Is everything fine? Today's numbers, health, and anything that needs a hand. */
@@ -63,6 +64,8 @@ export default async function OverviewPage() {
       </Tiles>
 
       <HealthCard runs={runs} wallets={wallets} services={services} />
+
+      <AlertsCard />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card title="Recent launches">

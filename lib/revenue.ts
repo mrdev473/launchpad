@@ -5,7 +5,6 @@
  */
 
 import { desc, eq, ne, sql } from "drizzle-orm";
-import { LAMPORTS_PER_SOL } from "@solana/web3.js";
 import { getDb, schema } from "@/lib/db/client";
 import { SOL_MINT } from "@/lib/quotes/list";
 import { quoteInfo, sortMoney, toUi } from "@/lib/quotes/lookup";
@@ -22,11 +21,13 @@ export type Windows = "day" | "week" | "month" | "lifetime";
 export interface RevenueSummary {
   /** Platform fees we keep (curve + graduated pools), per currency, SOL first. */
   earned: Record<Windows, Money[]>;
+  /** Swept to the treasury, lifetime, per currency. */
+  swept: Money[];
   sweptSolLifetime: number;
   /** Paid out to creators, lifetime, per currency. */
   creatorPaid: Money[];
   claims: { signature: string; source: string; symbol: string; amount: number; amountUsd: number | null; at: number }[];
-  sweeps: { signature: string; amountSol: number; at: number }[];
+  sweeps: { signature: string; symbol: string; amount: number; at: number }[];
   lastRuns: JobRun[];
   creatorPayouts: { creator: string; mint: string; symbol: string; amount: number; signature: string; at: number }[];
 }
@@ -61,7 +62,7 @@ export async function getRevenueSummary(): Promise<RevenueSummary> {
   const win = (d: Date) => sql<string>`coalesce(sum(${fc.amount}) filter (where ${fc.claimedAt} >= ${d}), 0)::text`;
   const winUsd = (d: Date) => sql<number>`coalesce(sum(${fc.amountUsd}) filter (where ${fc.claimedAt} >= ${d}), 0)`;
 
-  const [earnedRows, [swept], claims, sweeps, runs, paidRows, payouts] = await Promise.all([
+  const [earnedRows, sweptRows, claims, sweeps, runs, paidRows, payouts] = await Promise.all([
     // The creator vault claim is money that goes out again, not ours.
     db
       .select({
@@ -78,7 +79,10 @@ export async function getRevenueSummary(): Promise<RevenueSummary> {
       .from(fc)
       .where(ne(fc.source, "creator_curve"))
       .groupBy(fc.quoteMint),
-    db.select({ lamports: sql<string>`coalesce(sum(${schema.treasuryTransfers.amount}), 0)::text` }).from(schema.treasuryTransfers),
+    db
+      .select({ mint: schema.treasuryTransfers.mint, raw: sql<string>`coalesce(sum(${schema.treasuryTransfers.amount}), 0)::text`, usd: sql<number>`coalesce(sum(${schema.treasuryTransfers.amountUsd}), 0)` })
+      .from(schema.treasuryTransfers)
+      .groupBy(schema.treasuryTransfers.mint),
     db.select().from(fc).orderBy(desc(fc.claimedAt)).limit(12),
     db.select().from(schema.treasuryTransfers).orderBy(desc(schema.treasuryTransfers.createdAt)).limit(10),
     db.select().from(schema.jobRuns).orderBy(desc(schema.jobRuns.startedAt)).limit(40),
@@ -114,9 +118,17 @@ export async function getRevenueSummary(): Promise<RevenueSummary> {
   const earned: Record<Windows, Money[]> = { day: perWindow("day"), week: perWindow("week"), month: perWindow("month"), lifetime: perWindow("lifetime") };
   for (const w of Object.keys(earned) as Windows[]) if (!earned[w].some((m) => m.symbol === "SOL")) earned[w].unshift({ symbol: "SOL", amount: 0, usd: 0 });
 
+  const swept = sortMoney(
+    sweptRows.map((r) => {
+      const q = quoteInfo(r.mint);
+      return { symbol: q.symbol, amount: toUi(r.raw, q.decimals), usd: Number(r.usd) };
+    })
+  );
+
   return {
     earned,
-    sweptSolLifetime: Number(swept.lamports) / LAMPORTS_PER_SOL,
+    swept,
+    sweptSolLifetime: solOf(swept).amount,
     creatorPaid: sortMoney(
       paidRows.map((r) => {
         const q = quoteInfo(r.quoteMint ?? SOL_MINT);
@@ -127,7 +139,10 @@ export async function getRevenueSummary(): Promise<RevenueSummary> {
       const q = quoteInfo(c.quoteMint);
       return { signature: c.signature, source: c.source, symbol: q.symbol, amount: toUi(c.amount, q.decimals), amountUsd: c.amountUsd, at: c.claimedAt.getTime() };
     }),
-    sweeps: sweeps.map((s) => ({ signature: s.signature, amountSol: Number(s.amount) / LAMPORTS_PER_SOL, at: s.createdAt.getTime() })),
+    sweeps: sweeps.map((s) => {
+      const q = quoteInfo(s.mint);
+      return { signature: s.signature, symbol: q.symbol, amount: toUi(s.amount, q.decimals), at: s.createdAt.getTime() };
+    }),
     lastRuns: runs.map((r) => ({ job: r.job, ok: r.ok, at: r.startedAt.getTime(), error: r.error, stats: r.stats })),
     creatorPayouts: payouts.map((p) => {
       const q = quoteInfo(p.quoteMint ?? SOL_MINT);

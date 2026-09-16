@@ -64,6 +64,13 @@
       "when": 1789390594725,
       "tag": "0008_mute_thunderball",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1789556593024,
+      "tag": "0009_admin_alerts",
+      "breakpoints": true
     }
   ]
 }

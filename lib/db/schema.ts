@@ -276,3 +276,21 @@ export const reports = pgTable(
   },
   (t) => [index("reports_created_at_idx").on(t.createdAt)]
 );
+
+/**
+ * Admin alerts sent to Telegram. One row per condition key ("job-failed:claim-fees",
+ * "wallet-low:Claimer", "launch-stuck:<id>", "report:<id>"). Active while
+ * resolved_at is null; the alerts job sends once when a key appears, reminds
+ * daily while it stays, and sends a recovery message when it clears.
+ */
+export const alerts = pgTable(
+  "alerts",
+  {
+    key: text("key").primaryKey(),
+    message: text("message").notNull(),
+    firstSeenAt: timestamp("first_seen_at", { withTimezone: true }).notNull().defaultNow(),
+    lastSentAt: timestamp("last_sent_at", { withTimezone: true }),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+  },
+  (t) => [index("alerts_resolved_idx").on(t.resolvedAt)]
+);
