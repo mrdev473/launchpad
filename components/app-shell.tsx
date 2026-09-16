@@ -64,6 +64,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 
+  // The admin has its own frame (see components/admin/shell.tsx).
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) return <>{children}</>;
+
   return (
     <div className="flex min-h-full">
       {/* Left rail */}

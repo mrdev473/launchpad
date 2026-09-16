@@ -4,10 +4,11 @@ import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { AdminCoin } from "@/lib/admin-data";
 import { fmtNum, fmtUsd, shortAddr } from "@/lib/format";
+import { fmtAmount } from "@/lib/admin/format";
 import { timeAgo } from "@/lib/time-ago";
 import { CoinLogo } from "@/components/coin-logo";
 
-type Key = "createdAt" | "marketCapUsd" | "volume1hUsd" | "volume24hUsd" | "holders" | "progressBps" | "ourFeesSolEst";
+type Key = "createdAt" | "marketCapUsd" | "volume1hUsd" | "volume24hUsd" | "holders" | "progressBps" | "ourFeesEst";
 
 const COLUMNS: { key: Key; label: string }[] = [
   { key: "marketCapUsd", label: "Mcap" },
@@ -15,7 +16,7 @@ const COLUMNS: { key: Key; label: string }[] = [
   { key: "volume24hUsd", label: "Vol 24h" },
   { key: "holders", label: "Holders" },
   { key: "progressBps", label: "Curve" },
-  { key: "ourFeesSolEst", label: "Our fees ≈" },
+  { key: "ourFeesEst", label: "Our fees ≈" },
   { key: "createdAt", label: "Age" },
 ];
 
@@ -93,7 +94,7 @@ export function CoinsTable({ coins }: { coins: AdminCoin[] }) {
                       <CoinLogo src={c.image} symbol={c.symbol} mint={c.mint} className="size-6" />
                       <span className="min-w-0">
                         <span className="block truncate font-semibold text-zinc-200">{c.name}</span>
-                        <span className="block font-mono text-[10px] text-zinc-500">${c.symbol} · {shortAddr(c.mint)}</span>
+                        <span className="block font-mono text-[10px] text-zinc-500">${c.symbol} · {shortAddr(c.mint)}{c.quoteSymbol !== "SOL" ? ` · ${c.quoteSymbol} pair` : ""}</span>
                       </span>
                     </a>
                   </td>
@@ -109,8 +110,8 @@ export function CoinsTable({ coins }: { coins: AdminCoin[] }) {
                   </td>
                   <td className="py-2 pr-2 text-right font-mono tabular-nums text-zinc-300">{c.holders ?? 0}</td>
                   <td className="py-2 pr-2 text-right font-mono tabular-nums text-zinc-300">{c.status === "graduated" ? "100%" : `${pct < 1 && pct > 0 ? "<1" : pct.toFixed(0)}%`}</td>
-                  <td className="py-2 pr-2 text-right font-mono tabular-nums text-zinc-300" title={`creator paid ${c.creatorPaidSol.toFixed(4)} SOL`}>
-                    {c.ourFeesSolEst > 0 ? `${c.ourFeesSolEst.toFixed(4)} SOL` : "—"}
+                  <td className="py-2 pr-2 text-right font-mono tabular-nums text-zinc-300" title={`creator paid ${fmtAmount(c.creatorPaid, c.quoteSymbol)}`}>
+                    {c.ourFeesEst > 0 ? fmtAmount(c.ourFeesEst, c.quoteSymbol) : "—"}
                   </td>
                   <td className="py-2 pr-2 text-right font-mono tabular-nums text-zinc-500">{timeAgo(c.createdAt)}</td>
                   <td className="py-2 pr-2 font-mono text-zinc-500">{shortAddr(c.creator)}</td>
