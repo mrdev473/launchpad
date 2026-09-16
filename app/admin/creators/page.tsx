@@ -5,6 +5,7 @@ import { fmtUsd, shortAddr } from "@/lib/format";
 import { explorerUrl } from "@/lib/network";
 import { timeAgo } from "@/lib/time-ago";
 import { Card, Empty, ExtLink, PageHeader, Table, Tile, Tiles } from "@/components/admin/ui";
+import { ExportLink } from "@/components/admin/export-link";
 
 /** Who launches coins here and what they have earned. */
 export default async function CreatorsPage() {
@@ -27,7 +28,7 @@ export default async function CreatorsPage() {
         <Tile label="Coins per creator" value={creators.length ? (creators.reduce((s, c) => s + c.coins, 0) / creators.length).toFixed(1) : "—"} />
       </Tiles>
 
-      <Card title="All creators">
+      <Card title="All creators" action={<ExportLink kind="creators" />}>
         {creators.length === 0 ? (
           <Empty>No creators yet.</Empty>
         ) : (

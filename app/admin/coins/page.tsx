@@ -6,6 +6,7 @@ import { CoinsTable } from "@/components/admin/coins-table";
 import { FailedLaunches, FunnelColumn } from "@/components/admin/funnel";
 import { Card, Empty, PageHeader, SectionLabel, Tile, Tiles } from "@/components/admin/ui";
 import { RangeSwitch } from "@/components/admin/range-switch";
+import { ExportLink } from "@/components/admin/export-link";
 import { parseRange } from "@/lib/admin/range";
 
 /** Every coin, how launches are trending, and where launches get stuck. */
@@ -36,11 +37,11 @@ export default async function CoinsPage({ searchParams }: { searchParams: Promis
         <DayChart days={launchDays.map((d) => d.day)} series={[{ label: "launches", color: "#00e57a", values: launchDays.map((d) => d.count) }]} format={(v) => `${Math.round(v)}`} height={80} />
       </Card>
 
-      <Card title="All coins">
+      <Card title="All coins" action={<ExportLink kind="coins" />}>
         <CoinsTable coins={coins} />
       </Card>
 
-      <Card title="Launch funnel">
+      <Card title="Launch funnel" action={<ExportLink kind="launches" label="CSV, every launch attempt" />}>
         {!funnel ? (
           <Empty>Launch records unavailable.</Empty>
         ) : (
