@@ -43,13 +43,26 @@ const TONE: Record<Tone, string> = {
 };
 
 /** One number with a label above and a short note below. */
-export function Tile({ label, value, sub, tone = "neutral", title }: { label: string; value: ReactNode; sub?: ReactNode; tone?: Tone; title?: string }) {
+export function Tile({ label, value, sub, tone = "neutral", title }: { label: ReactNode; value: ReactNode; sub?: ReactNode; tone?: Tone; title?: string }) {
   return (
-    <div className="min-w-0 rounded-xl border border-white/10 bg-white/[0.03] p-4 sm:p-5" title={title}>
+    <div className="flex min-w-0 flex-col rounded-xl border border-white/10 bg-white/[0.03] p-4 sm:p-5" title={title}>
       <p className="text-xs text-zinc-500">{label}</p>
-      <p className={`mt-1 truncate text-2xl font-bold tabular-nums ${TONE[tone]}`}>{value}</p>
-      {sub ? <p className="mt-0.5 truncate text-xs text-zinc-600">{sub}</p> : null}
+      <p className={`mt-1.5 break-words text-xl font-bold leading-tight tabular-nums sm:text-2xl ${TONE[tone]}`}>{value}</p>
+      {sub ? <p className="mt-1 text-xs leading-snug text-zinc-600">{sub}</p> : null}
     </div>
+  );
+}
+
+/** A titled group of tiles or lists that is not boxed itself — boxes inside boxes look cramped. */
+export function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+  return (
+    <section>
+      <div className="mb-3 flex items-center justify-between gap-3 px-1">
+        <h2 className="font-mono text-xs uppercase tracking-[0.2em] text-zinc-500">{title}</h2>
+        {action}
+      </div>
+      {children}
+    </section>
   );
 }
 

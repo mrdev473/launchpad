@@ -5,12 +5,15 @@ import { DayChart } from "@/components/admin/day-chart";
 import { CoinsTable } from "@/components/admin/coins-table";
 import { FailedLaunches, FunnelColumn } from "@/components/admin/funnel";
 import { Card, Empty, PageHeader, SectionLabel, Tile, Tiles } from "@/components/admin/ui";
+import { RangeSwitch } from "@/components/admin/range-switch";
+import { parseRange } from "@/lib/admin/range";
 
 /** Every coin, how launches are trending, and where launches get stuck. */
-export default async function CoinsPage() {
+export default async function CoinsPage({ searchParams }: { searchParams: Promise<{ range?: string | string[] }> }) {
   if (!(await isAdmin())) return null;
+  const range = parseRange((await searchParams).range);
 
-  const [coins, launchDays, funnel] = await Promise.all([adminCoins().catch(() => []), launchesByDay(30).catch(() => []), launchFunnel().catch(() => null)]);
+  const [coins, launchDays, funnel] = await Promise.all([adminCoins().catch(() => []), launchesByDay(range.days).catch(() => []), launchFunnel().catch(() => null)]);
 
   const weekAgo = msAgo(7);
   const live = coins.filter((c) => c.status === "live" && !c.flagged).length;
@@ -29,8 +32,7 @@ export default async function CoinsPage() {
         <Tile label="Graduated" value={graduated} sub={hidden ? `${hidden} hidden` : undefined} tone={graduated > 0 ? "good" : "neutral"} />
       </Tiles>
 
-      <Card title="Launches">
-        <SectionLabel>Launches per day, last 30 days</SectionLabel>
+      <Card title={`Launches per day, last ${range.days} days`} action={<RangeSwitch current={range.id} path="/admin/coins" />}>
         <DayChart days={launchDays.map((d) => d.day)} series={[{ label: "launches", color: "#00e57a", values: launchDays.map((d) => d.count) }]} format={(v) => `${Math.round(v)}`} height={80} />
       </Card>
 

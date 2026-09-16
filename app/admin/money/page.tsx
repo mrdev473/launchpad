@@ -8,7 +8,9 @@ import { fmtUsd, shortAddr } from "@/lib/format";
 import { explorerUrl } from "@/lib/network";
 import { timeAgo } from "@/lib/time-ago";
 import { DayChart } from "@/components/admin/day-chart";
-import { Card, Empty, ExtLink, PageHeader, SectionLabel, Tile, Tiles } from "@/components/admin/ui";
+import { Card, Empty, ExtLink, PageHeader, Section, Tile, Tiles } from "@/components/admin/ui";
+import { RangeSwitch } from "@/components/admin/range-switch";
+import { parseRange } from "@/lib/admin/range";
 
 function EarnedTile({ label, rows, sub }: { label: string; rows: Money[]; sub?: string }) {
   const sol = solOf(rows);
@@ -17,13 +19,14 @@ function EarnedTile({ label, rows, sub }: { label: string; rows: Money[]; sub?: 
 }
 
 /** Where the money is: earned, waiting in vaults, owed and paid to creators, volume. */
-export default async function MoneyPage() {
+export default async function MoneyPage({ searchParams }: { searchParams: Promise<{ range?: string | string[] }> }) {
   if (!(await isAdmin())) return null;
+  const range = parseRange((await searchParams).range);
 
   const [revenue, vaults, byDay, volume, poolFees] = await Promise.all([
     getRevenueSummary().catch(() => null),
     readVaults(serverConnection("mainnet-beta")).catch(() => null),
-    revenueByDay(30).catch(() => []),
+    revenueByDay(range.days).catch(() => []),
     volumeSummary().catch(() => null),
     unclaimedPoolFees().catch(() => null),
   ]);
@@ -45,15 +48,17 @@ export default async function MoneyPage() {
     <>
       <PageHeader title="Money" description="Platform fees we keep, shown per currency. SOL first, other pairs underneath." />
 
-      <Card title="Earned">
+      <Section title="Earned">
         <Tiles>
           <EarnedTile label="Last 24 hours" rows={revenue.earned.day} sub="platform fees claimed" />
           <EarnedTile label="Last 7 days" rows={revenue.earned.week} />
           <EarnedTile label="Last 30 days" rows={revenue.earned.month} />
           <EarnedTile label="Lifetime" rows={revenue.earned.lifetime} />
         </Tiles>
-        <div className="mt-5">
-          <SectionLabel>Fees per day in SOL, last 30 days</SectionLabel>
+      </Section>
+
+      <Card title={`Fees per day in SOL, last ${range.days} days`} action={<RangeSwitch current={range.id} path="/admin/money" />}>
+        <div>
           <DayChart
             days={byDay.map((d) => d.day)}
             series={[
@@ -67,7 +72,7 @@ export default async function MoneyPage() {
         </div>
       </Card>
 
-      <Card title="Vaults and payouts">
+      <Section title="Vaults and payouts">
         <Tiles>
           <Tile label="Swept to your wallet" value={fmtAmount(revenue.sweptSolLifetime, "SOL")} sub="lifetime" />
           <Tile label="Waiting in fee vault" value={vaults ? fmtAmount(vaults.platformVaultSol, "SOL") : "—"} sub="claimed every 15 min" />
@@ -87,15 +92,15 @@ export default async function MoneyPage() {
             sub={poolFees ? `fees waiting in ${poolFees.positions} locked pool${poolFees.positions === 1 ? "" : "s"}` : "no harvest wallet configured"}
           />
         </Tiles>
-      </Card>
+      </Section>
 
-      <Card title="Volume traded">
+      <Section title="Volume traded">
         <Tiles cols={3}>
           <Tile label="Last 24 hours" value={volume ? fmtUsd(volume.dayUsd, { compact: true }) : "—"} sub="sum of every coin's 24h" />
           <Tile label="Last 7 days" value={volume ? fmtUsd(volume.week.usd, { compact: true }) : "—"} sub={volume ? `implied by fees · ${volume.week.sol.toFixed(1)} SOL on SOL curves` : undefined} />
           <Tile label="Lifetime" value={volume ? fmtUsd(volume.lifetime.usd, { compact: true }) : "—"} sub={volume ? `implied by fees · ${volume.lifetime.sol.toFixed(1)} SOL on SOL curves` : undefined} />
         </Tiles>
-      </Card>
+      </Section>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Card title="Recent claims">

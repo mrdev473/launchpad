@@ -1,16 +1,25 @@
 "use client";
 
 import { useState } from "react";
-import type { Report, ReportStatus } from "@/lib/reports";
+import type { Report, ReportCategory, ReportStatus } from "@/lib/reports";
 import { timeAgo } from "@/lib/time-ago";
 
 type Filter = "all" | "open" | "resolved";
+type Kind = "all" | ReportCategory;
 
 export function ReportList({ initial }: { initial: Report[] }) {
   const [reports, setReports] = useState(initial);
   const [filter, setFilter] = useState<Filter>("open");
+  const [kind, setKind] = useState<Kind>("all");
+  const [q, setQ] = useState("");
 
-  const visible = reports.filter((r) => filter === "all" || r.status === filter);
+  const term = q.trim().toLowerCase();
+  const visible = reports.filter(
+    (r) =>
+      (filter === "all" || r.status === filter) &&
+      (kind === "all" || r.category === kind) &&
+      (!term || [r.message, r.email ?? "", r.wallet ?? ""].some((v) => v.toLowerCase().includes(term)))
+  );
   const openCount = reports.filter((r) => r.status === "open").length;
 
   async function setStatus(id: string, status: ReportStatus) {
@@ -38,22 +47,37 @@ export function ReportList({ initial }: { initial: Report[] }) {
 
   return (
     <div>
-      <div className="mb-3 flex gap-1">
-        {(["open", "resolved", "all"] as const).map((f) => (
-          <button
-            key={f}
-            type="button"
-            className={tabCls(filter === f)}
-            onClick={() => setFilter(f)}
-          >
-            {f === "open" ? `Open (${openCount})` : f[0].toUpperCase() + f.slice(1)}
-          </button>
-        ))}
+      <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-1">
+          {(["open", "resolved", "all"] as const).map((f) => (
+            <button
+              key={f}
+              type="button"
+              className={tabCls(filter === f)}
+              onClick={() => setFilter(f)}
+            >
+              {f === "open" ? `Open (${openCount})` : f[0].toUpperCase() + f.slice(1)}
+            </button>
+          ))}
+          <span className="mx-1 hidden h-4 w-px bg-white/10 sm:block" />
+          {(["all", "bug", "question"] as const).map((k) => (
+            <button key={k} type="button" className={`chip !px-3 !py-1 text-xs ${kind === k ? "chip-active" : ""}`} onClick={() => setKind(k)}>
+              {k === "all" ? "Bugs + questions" : k === "bug" ? "Bugs" : "Questions"}
+            </button>
+          ))}
+        </div>
+        <input
+          type="search"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Search messages, email or wallet"
+          className="field-input h-9 w-full !rounded-full !py-0 text-xs sm:w-64"
+        />
       </div>
 
       {visible.length === 0 ? (
         <p className="py-8 text-center text-sm text-zinc-600">
-          {filter === "open" ? "No open reports — all clear. 🎉" : "Nothing here."}
+          {filter === "open" && kind === "all" && !term ? "No open reports — all clear. 🎉" : "Nothing matches."}
         </p>
       ) : (
         <ul className="divide-y divide-white/5">

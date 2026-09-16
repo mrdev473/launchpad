@@ -228,6 +228,78 @@ export async function launchesByDay(days = 30): Promise<{ day: string; count: nu
   });
 }
 
+export interface AdminCoinDetail extends AdminCoin {
+  description: string | null;
+  website: string | null;
+  twitter: string | null;
+  telegram: string | null;
+  poolId: string | null;
+  dexPoolId: string | null;
+  createdSig: string | null;
+  graduatedAt: number | null;
+  priceUsd: number | null;
+  raisedQuote: number | null;
+  trades1h: number | null;
+  lastTradeAt: number | null;
+  flagReason: string | null;
+  quoteDecimals: number;
+  /** The wizard record that created this coin, when there is one. */
+  launch: { id: string; status: string; costSol: number; paymentSig: string | null; createSig: string | null; error: string | null; at: number } | null;
+  /** Payouts to the creator for this coin, newest first, in the quote currency. */
+  payouts: { amount: number; amountUsd: number | null; signature: string; at: number }[];
+}
+
+/** Everything the admin knows about one coin. Null when the mint is not ours. */
+export async function adminCoinDetail(mint: string): Promise<AdminCoinDetail | null> {
+  const db = getDb();
+  const [row] = await db.select().from(schema.tokens).where(eq(schema.tokens.mint, mint)).limit(1);
+  if (!row) return null;
+  const [[launch], payouts] = await Promise.all([
+    db.select().from(schema.launches).where(eq(schema.launches.mint, mint)).orderBy(desc(schema.launches.createdAt)).limit(1),
+    db.select().from(schema.creatorPayouts).where(eq(schema.creatorPayouts.mint, mint)).orderBy(desc(schema.creatorPayouts.createdAt)).limit(50),
+  ]);
+  const q = quoteInfo(row.quoteMint);
+  const decimals = row.quoteDecimals ?? q.decimals;
+  const creatorPaid = payouts.reduce((s, p) => s + toUi(p.amount, decimals), 0);
+  return {
+    mint: row.mint,
+    name: row.name,
+    symbol: row.symbol,
+    image: row.image,
+    creator: row.creator,
+    createdAt: row.createdAt.getTime(),
+    status: row.status ?? "live",
+    flagged: row.flagged,
+    marketCapUsd: row.marketCapUsd,
+    volume1hUsd: row.volume1hUsd,
+    volume24hUsd: row.volume24hUsd,
+    trades24h: row.trades24h,
+    holders: row.holders,
+    progressBps: row.progressBps,
+    quoteSymbol: row.quoteSymbol ?? q.symbol,
+    quoteDecimals: decimals,
+    creatorPaid,
+    ourFeesEst: creatorPaid * 2,
+    description: row.description,
+    website: row.website,
+    twitter: row.twitter,
+    telegram: row.telegram,
+    poolId: row.poolId,
+    dexPoolId: row.dexPoolId,
+    createdSig: row.createdSig,
+    graduatedAt: row.graduatedAt?.getTime() ?? null,
+    priceUsd: row.priceUsd,
+    raisedQuote: row.raisedQuote,
+    trades1h: row.trades1h,
+    lastTradeAt: row.lastTradeAt?.getTime() ?? null,
+    flagReason: row.flagReason,
+    launch: launch
+      ? { id: launch.id, status: launch.status, costSol: Number(launch.costLamports) / LAMPORTS_PER_SOL, paymentSig: launch.paymentSig, createSig: launch.createSig, error: launch.error, at: launch.createdAt.getTime() }
+      : null,
+    payouts: payouts.map((p) => ({ amount: toUi(p.amount, decimals), amountUsd: p.amountUsd, signature: p.signature, at: p.createdAt.getTime() })),
+  };
+}
+
 // ── Creators ──────────────────────────────────────────────────────────────
 
 export interface AdminCreator {
