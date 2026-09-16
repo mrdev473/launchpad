@@ -9,6 +9,8 @@ import { getDb, schema } from "@/lib/db/client";
 import { findLockedPositions } from "@/lib/jobs/harvest-lp";
 import { loadServerKeypair } from "@/lib/server/keys";
 import { serverConnection } from "@/lib/server-rpc";
+import { SOL_MINT } from "@/lib/quotes/list";
+import { quoteInfo, toUi } from "@/lib/quotes/lookup";
 
 const DAY_MS = 86_400_000;
 /** Platform take on the curve, as a fraction of traded SOL (0.50%). */
@@ -16,16 +18,18 @@ const PLATFORM_FEE_FRACTION = Number(process.env.NEXT_PUBLIC_LAUNCHLAB_PLATFORM_
 
 export interface DaySeries {
   day: string;
-  /** Platform fee claimed from curves (SOL). */
+  /** Platform fee claimed from SOL curves (SOL). */
   curveSol: number;
-  /** Locked-pool fees harvested after graduation (SOL). */
+  /** Locked-pool fees harvested after graduation, SOL pools only (SOL). */
   lpSol: number;
-  /** Paid out to creators (SOL). */
+  /** Paid out to creators of SOL coins (SOL). */
   creatorSol: number;
+  /** Everything we kept that day, every currency, in dollars at claim time. */
   usd: number;
 }
 
-/** Fees per UTC day for the last `days` days, oldest first (zero-filled). */
+/** Fees per UTC day for the last `days` days, oldest first (zero-filled).
+ *  SOL columns only count SOL-quoted claims; other currencies only feed `usd`. */
 export async function revenueByDay(days = 30): Promise<DaySeries[]> {
   const db = getDb();
   const since = new Date(Date.now() - days * DAY_MS);
@@ -34,19 +38,21 @@ export async function revenueByDay(days = 30): Promise<DaySeries[]> {
       .select({
         day: sql<string>`to_char(date_trunc('day', ${schema.feeClaims.claimedAt}), 'YYYY-MM-DD')`,
         source: schema.feeClaims.source,
+        quoteMint: schema.feeClaims.quoteMint,
         lamports: sql<string>`sum(${schema.feeClaims.amount})::text`,
         usd: sql<number>`coalesce(sum(${schema.feeClaims.amountUsd}), 0)`,
       })
       .from(schema.feeClaims)
       .where(gte(schema.feeClaims.claimedAt, since))
-      .groupBy(sql`1`, schema.feeClaims.source),
+      .groupBy(sql`1`, schema.feeClaims.source, schema.feeClaims.quoteMint),
     db
       .select({
         day: sql<string>`to_char(date_trunc('day', ${schema.creatorPayouts.createdAt}), 'YYYY-MM-DD')`,
         lamports: sql<string>`sum(${schema.creatorPayouts.amount})::text`,
       })
       .from(schema.creatorPayouts)
-      .where(gte(schema.creatorPayouts.createdAt, since))
+      .leftJoin(schema.tokens, eq(schema.tokens.mint, schema.creatorPayouts.mint))
+      .where(and(gte(schema.creatorPayouts.createdAt, since), sql`coalesce(${schema.tokens.quoteMint}, ${SOL_MINT}) = ${SOL_MINT}`))
       .groupBy(sql`1`),
   ]);
   const map = new Map<string, DaySeries>();
@@ -57,12 +63,13 @@ export async function revenueByDay(days = 30): Promise<DaySeries[]> {
   for (const c of claims) {
     const d = map.get(c.day);
     if (!d) continue;
-    const sol = Number(c.lamports) / LAMPORTS_PER_SOL;
     // The creator vault claim is money that goes out again, not ours.
     if (c.source === "creator_curve") continue;
+    d.usd += Number(c.usd);
+    if (c.quoteMint !== SOL_MINT) continue;
+    const sol = Number(c.lamports) / LAMPORTS_PER_SOL;
     if (c.source === "cpmm_lp") d.lpSol += sol;
     else d.curveSol += sol;
-    d.usd += Number(c.usd);
   }
   for (const p of payouts) {
     const d = map.get(p.day);
@@ -73,24 +80,31 @@ export async function revenueByDay(days = 30): Promise<DaySeries[]> {
 
 export interface VolumeSummary {
   /** Sum of every coin's rolling 24h volume (USD). */
-  day: number;
-  /** Implied from platform fees claimed in the window (SOL). */
-  weekSolImplied: number;
-  lifetimeSolImplied: number;
+  dayUsd: number;
+  /** Implied from platform fees claimed in the window: dollars across every currency, SOL from SOL curves only. */
+  week: { usd: number; sol: number };
+  lifetime: { usd: number; sol: number };
 }
 
 /** Traded volume: 24h from the rollups; 7d / lifetime implied by fees (fee ÷ 0.50%). */
 export async function volumeSummary(): Promise<VolumeSummary> {
   const db = getDb();
   const since = new Date(Date.now() - 7 * DAY_MS);
-  const curveFee = and(eq(schema.feeClaims.source, "curve_platform"));
+  const fc = schema.feeClaims;
+  const curveFee = eq(fc.source, "curve_platform");
+  const solOnly = eq(fc.quoteMint, SOL_MINT);
+  const pick = {
+    lamports: sql<string>`coalesce(sum(${fc.amount}) filter (where ${solOnly}), 0)::text`,
+    usd: sql<number>`coalesce(sum(${fc.amountUsd}), 0)`,
+  };
   const [[day], [week], [life]] = await Promise.all([
     db.select({ usd: sql<number>`coalesce(sum(${schema.tokens.volume24hUsd}), 0)` }).from(schema.tokens).where(and(eq(schema.tokens.kind, "curve"), eq(schema.tokens.flagged, false))),
-    db.select({ lamports: sql<string>`coalesce(sum(${schema.feeClaims.amount}), 0)::text` }).from(schema.feeClaims).where(and(curveFee, gte(schema.feeClaims.claimedAt, since))),
-    db.select({ lamports: sql<string>`coalesce(sum(${schema.feeClaims.amount}), 0)::text` }).from(schema.feeClaims).where(curveFee),
+    db.select(pick).from(fc).where(and(curveFee, gte(fc.claimedAt, since))),
+    db.select(pick).from(fc).where(curveFee),
   ]);
-  const implied = (lamports: string) => (Number(lamports) / LAMPORTS_PER_SOL) / (PLATFORM_FEE_FRACTION || 0.005);
-  return { day: Number(day.usd), weekSolImplied: implied(week.lamports), lifetimeSolImplied: implied(life.lamports) };
+  const frac = PLATFORM_FEE_FRACTION || 0.005;
+  const implied = (r: { lamports: string; usd: number }) => ({ sol: Number(r.lamports) / LAMPORTS_PER_SOL / frac, usd: Number(r.usd) / frac });
+  return { dayUsd: Number(day.usd), week: implied(week), lifetime: implied(life) };
 }
 
 export interface HotWallet {
@@ -154,10 +168,12 @@ export interface AdminCoin {
   trades24h: number | null;
   holders: number | null;
   progressBps: number | null;
-  /** Paid to this coin's creator so far (SOL). */
-  creatorPaidSol: number;
-  /** Our take, estimated as twice the creator's (0.50% vs 0.25%). */
-  ourFeesSolEst: number;
+  /** The coin's quote currency (SOL, USDC, AAPLx, …). */
+  quoteSymbol: string;
+  /** Paid to this coin's creator so far, in the quote currency. */
+  creatorPaid: number;
+  /** Our take, estimated as twice the creator's (0.50% vs 0.25%), in the quote currency. */
+  ourFeesEst: number;
 }
 
 /** Every curve coin (hidden ones included) with the numbers that matter. */
@@ -170,9 +186,10 @@ export async function adminCoins(): Promise<AdminCoin[]> {
       .from(schema.creatorPayouts)
       .groupBy(schema.creatorPayouts.mint),
   ]);
-  const paidBy = new Map(paid.map((p) => [p.mint, Number(p.lamports) / LAMPORTS_PER_SOL]));
+  const paidBy = new Map(paid.map((p) => [p.mint, p.lamports]));
   return rows.map((r) => {
-    const creatorPaidSol = paidBy.get(r.mint) ?? 0;
+    const q = quoteInfo(r.quoteMint);
+    const creatorPaid = toUi(paidBy.get(r.mint), r.quoteDecimals ?? q.decimals);
     return {
       mint: r.mint,
       name: r.name,
@@ -188,8 +205,9 @@ export async function adminCoins(): Promise<AdminCoin[]> {
       trades24h: r.trades24h,
       holders: r.holders,
       progressBps: r.progressBps,
-      creatorPaidSol,
-      ourFeesSolEst: creatorPaidSol * 2,
+      quoteSymbol: r.quoteSymbol ?? q.symbol,
+      creatorPaid,
+      ourFeesEst: creatorPaid * 2,
     };
   });
 }
@@ -215,8 +233,10 @@ export async function launchesByDay(days = 30): Promise<{ day: string; count: nu
 export interface AdminCreator {
   creator: string;
   coins: number;
-  /** Paid out so far (SOL). */
+  /** Paid out so far in SOL (SOL coins only). */
   paidSol: number;
+  /** Paid out so far across every currency, in dollars at payout time. */
+  paidUsd: number;
   lastPaidAt: number | null;
   /** Earned but under the payout minimum, carried to the next run (SOL). */
   carriedSol: number;
@@ -234,23 +254,30 @@ export async function adminCreators(): Promise<AdminCreator[]> {
       .where(eq(schema.tokens.kind, "curve"))
       .groupBy(schema.tokens.creator),
     db
-      .select({ creator: schema.creatorPayouts.creator, lamports: sql<string>`sum(${schema.creatorPayouts.amount})::text`, last: sql<Date>`max(${schema.creatorPayouts.createdAt})` })
+      .select({
+        creator: schema.creatorPayouts.creator,
+        solLamports: sql<string>`coalesce(sum(${schema.creatorPayouts.amount}) filter (where coalesce(${schema.tokens.quoteMint}, ${SOL_MINT}) = ${SOL_MINT}), 0)::text`,
+        usd: sql<number>`coalesce(sum(${schema.creatorPayouts.amountUsd}), 0)`,
+        last: sql<Date>`max(${schema.creatorPayouts.createdAt})`,
+      })
       .from(schema.creatorPayouts)
+      .leftJoin(schema.tokens, eq(schema.tokens.mint, schema.creatorPayouts.mint))
       .groupBy(schema.creatorPayouts.creator),
     db.select().from(schema.creatorBalances),
   ]);
-  const paidBy = new Map(paid.map((p) => [p.creator, { sol: Number(p.lamports) / LAMPORTS_PER_SOL, last: new Date(p.last).getTime() }]));
+  const paidBy = new Map(paid.map((p) => [p.creator, { sol: Number(p.solLamports) / LAMPORTS_PER_SOL, usd: Number(p.usd), last: new Date(p.last).getTime() }]));
   const carriedBy = new Map(carried.map((c) => [c.creator, Number(c.accrued) / LAMPORTS_PER_SOL]));
   return coins
     .map((c) => ({
       creator: c.creator,
       coins: c.coins,
       paidSol: paidBy.get(c.creator)?.sol ?? 0,
+      paidUsd: paidBy.get(c.creator)?.usd ?? 0,
       lastPaidAt: paidBy.get(c.creator)?.last ?? null,
       carriedSol: carriedBy.get(c.creator) ?? 0,
       volume24hUsd: Number(c.vol),
     }))
-    .sort((a, b) => b.paidSol + b.carriedSol - (a.paidSol + a.carriedSol) || b.volume24hUsd - a.volume24hUsd);
+    .sort((a, b) => b.paidUsd - a.paidUsd || b.paidSol + b.carriedSol - (a.paidSol + a.carriedSol) || b.volume24hUsd - a.volume24hUsd);
 }
 
 // ── Launch funnel ─────────────────────────────────────────────────────────
