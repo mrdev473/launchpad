@@ -5,10 +5,7 @@
   --color-pos: #00d18c;
   --color-warn: #ffbd2e;
   --color-danger: #ff5f56;
-  --color-ink: #050605;
-  /* One corner radius for every control: buttons, chips, inputs, the wallet
-     button — the rounded square of the header icon buttons. */
-  --radius-control: 9999px;
+  --color-ink: #070908;
 }
 
 @theme inline {
@@ -22,22 +19,36 @@ html {
 
 body {
   font-family: var(--font-sans), system-ui, sans-serif;
-  background: #050605;
+  background: #070908;
 }
 
+/* Faint film grain over everything — kills the flat, too-clean look */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0.03;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
 
 ::selection {
   background: rgba(0, 229, 122, 0.35);
 }
 
 /* Soft green glow that sits behind the hero form */
-.hero-glow { background: none; }
+.hero-glow {
+  background: radial-gradient(
+    ellipse 60% 45% at 50% 0%,
+    rgba(0, 229, 122, 0.12),
+    transparent 70%
+  );
+}
 
 /* ——— Buttons ———
-   Primary: candy-green button with a top bevel, bottom shading and a glow that
-   answers hover/press. Secondary: glassy dark button with the same physics.
-   Every control on the site shares one corner radius (--radius-control),
-   the rounded square of the header icon buttons. */
+   Primary: candy-green pill with a top bevel, bottom shading and a glow that
+   answers hover/press. Secondary: glassy dark pill with the same physics. */
 
 .btn-primary,
 .btn-secondary {
@@ -45,37 +56,85 @@ body {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  border-radius: var(--radius-control);
+  border-radius: 9999px;
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
   user-select: none;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    filter 0.15s ease,
+    background-color 0.15s ease,
+    border-color 0.15s ease;
 }
 
 .btn-primary {
   color: #04170c;
-  background: #00e57a;
-  border: 1px solid transparent;
-  transition: filter 0.15s ease, background-color 0.15s ease;
+  background: linear-gradient(180deg, #45ffab 0%, #00e57a 55%, #00c065 100%);
+  border: 1px solid #00a95c;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -2px 3px rgba(0, 84, 44, 0.35),
+    0 1px 2px rgba(0, 0, 0, 0.6),
+    0 6px 20px -6px rgba(0, 229, 122, 0.45);
 }
-.btn-primary:hover:not(:disabled) { background: #33ff9a; }
-.btn-primary:active:not(:disabled) { background: #00c968; }
+
+.btn-primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -2px 3px rgba(0, 84, 44, 0.35),
+    0 2px 4px rgba(0, 0, 0, 0.6),
+    0 10px 28px -6px rgba(0, 229, 122, 0.55);
+}
+
+.btn-primary:active:not(:disabled) {
+  filter: brightness(0.97);
+  transform: translateY(0.5px);
+  box-shadow:
+    inset 0 2px 4px rgba(0, 60, 32, 0.45),
+    0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
 .btn-primary:disabled {
   cursor: not-allowed;
   color: #6b7280;
   background: rgba(255, 255, 255, 0.06);
   border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: none;
 }
 
 .btn-secondary {
-  color: #f4f4f5;
-  font-weight: 600;
-  background: #161816;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  color: #e4e4e7;
+  font-weight: 500;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.09),
+    rgba(255, 255, 255, 0.035)
+  );
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 1px 2px rgba(0, 0, 0, 0.45);
 }
-.btn-secondary:hover:not(:disabled) { background: #1f221f; border-color: rgba(255, 255, 255, 0.18); }
-.btn-secondary:active:not(:disabled) { background: #121412; }
+
+.btn-secondary:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.22);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.13),
+    rgba(255, 255, 255, 0.06)
+  );
+}
+
+.btn-secondary:active:not(:disabled) {
+  transform: translateY(0.5px);
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.35),
+    0 1px 2px rgba(0, 0, 0, 0.3);
+}
 
 .btn-primary:focus-visible,
 .btn-secondary:focus-visible {
@@ -86,14 +145,17 @@ body {
 /* ——— Inputs — recessed into the card instead of floating on it ——— */
 .field-input {
   width: 100%;
-  border-radius: 0.875rem;
+  border-radius: 0.625rem;
   border: 1px solid rgba(255, 255, 255, 0.1);
-  background: #0e100f;
+  background: rgba(0, 0, 0, 0.35);
   padding: 0.75rem 1rem;
   font-size: 0.875rem;
   color: #f4f4f5;
   outline: none;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  box-shadow: inset 0 1.5px 3px rgba(0, 0, 0, 0.35);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .field-input::placeholder {
@@ -101,221 +163,57 @@ body {
 }
 
 .field-input:focus {
-  border-color: rgba(0, 229, 122, 0.6);
-  box-shadow: 0 0 0 3px rgba(0, 229, 122, 0.12);
+  border-color: rgba(0, 229, 122, 0.55);
+  box-shadow:
+    inset 0 1.5px 3px rgba(0, 0, 0, 0.35),
+    0 0 0 3px rgba(0, 229, 122, 0.14);
 }
 
-/* Wallet-adapter trigger: same flat pill as .btn-secondary (address) */
+/* Restyle the wallet-adapter button to match .btn-primary */
 .wallet-adapter-button-trigger {
-  color: #f4f4f5 !important;
-  background: #161816 !important;
-  border: 1px solid rgba(255, 255, 255, 0.1) !important;
-  font-weight: 600 !important;
-  border-radius: var(--radius-control) !important;
-  height: 2.75rem !important;
+  color: #04170c !important;
+  background: linear-gradient(
+    180deg,
+    #45ffab 0%,
+    #00e57a 55%,
+    #00c065 100%
+  ) !important;
+  border: 1px solid #00a95c !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -2px 3px rgba(0, 84, 44, 0.35),
+    0 1px 2px rgba(0, 0, 0, 0.6),
+    0 6px 20px -6px rgba(0, 229, 122, 0.45);
+  font-weight: 700 !important;
+  border-radius: 9999px !important;
+  height: 2.5rem !important;
   font-size: 0.875rem !important;
   font-family: var(--font-sans), system-ui, sans-serif !important;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    filter 0.15s ease !important;
 }
-.wallet-adapter-button-trigger:hover { background: #1f221f !important; }
 
-/* Wallet picker (wallet-adapter modal): our card, our controls */
-.wallet-adapter-modal {
-  background: rgba(3, 5, 4, 0.7) !important;
-  backdrop-filter: blur(6px);
+.wallet-adapter-button-trigger:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
 }
-.wallet-adapter-modal-container { padding: 1rem !important; }
+
+.wallet-adapter-button-trigger:active {
+  filter: brightness(0.97);
+  transform: translateY(0.5px);
+  box-shadow:
+    inset 0 2px 4px rgba(0, 60, 32, 0.45),
+    0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
 .wallet-adapter-modal-wrapper {
-  max-width: 400px !important;
-  padding: 1.5rem 1.25rem 1.25rem !important;
-  background: linear-gradient(180deg, #0d110e 0%, #090b0a 100%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.1) !important;
-  border-radius: 1rem !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 24px 60px -24px rgba(0, 0, 0, 0.9) !important;
-  font-family: var(--font-sans), system-ui, sans-serif !important;
+  background: #0d120e !important;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 0.75rem !important;
 }
+
 .wallet-adapter-modal-title {
-  margin: 0 0 1rem !important;
-  padding: 0 2rem 0 0 !important;
-  font-size: 1.125rem !important;
-  font-weight: 700 !important;
-  line-height: 1.3 !important;
-  letter-spacing: -0.01em;
-  text-align: left !important;
   color: #fafafa !important;
-  /* The library's own title text is hidden; ours goes in its place. */
-  font-size: 0 !important;
 }
-.wallet-adapter-modal-title::before {
-  content: "Connect your wallet";
-  font-size: 1.125rem;
-}
-.wallet-adapter-modal-button-close {
-  top: 1.1rem !important;
-  right: 1rem !important;
-  width: 2rem !important;
-  height: 2rem !important;
-  padding: 0 !important;
-  display: grid !important;
-  place-items: center !important;
-  border-radius: 0.5rem !important;
-  border: 1px solid rgba(255, 255, 255, 0.1) !important;
-  background: rgba(255, 255, 255, 0.03) !important;
-}
-.wallet-adapter-modal-button-close:hover { background: rgba(255, 255, 255, 0.08) !important; }
-.wallet-adapter-modal-button-close svg { width: 12px; height: 12px; fill: #a1a1aa !important; }
-.wallet-adapter-modal-list { margin: 0 !important; display: grid; gap: 0.5rem; }
-.wallet-adapter-modal-list li { margin: 0 !important; }
-.wallet-adapter-modal-list .wallet-adapter-button {
-  width: 100%;
-  height: 3.25rem !important;
-  padding: 0 0.875rem !important;
-  border-radius: var(--radius-control) !important;
-  border: 1px solid rgba(255, 255, 255, 0.1) !important;
-  background: rgba(255, 255, 255, 0.03) !important;
-  color: #f4f4f5 !important;
-  font-size: 0.9375rem !important;
-  font-weight: 600 !important;
-  font-family: var(--font-sans), system-ui, sans-serif !important;
-  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.1s ease;
-}
-.wallet-adapter-modal-list .wallet-adapter-button:hover {
-  border-color: rgba(0, 229, 122, 0.45) !important;
-  background: rgba(0, 229, 122, 0.06) !important;
-}
-.wallet-adapter-modal-list .wallet-adapter-button:active { transform: scale(0.99); }
-.wallet-adapter-modal-list .wallet-adapter-button-start-icon {
-  width: 28px !important;
-  height: 28px !important;
-  margin-right: 0.75rem !important;
-  border-radius: 0.5rem;
-}
-/* "Detected" badge */
-.wallet-adapter-modal-list .wallet-adapter-button span {
-  margin-left: auto;
-  padding: 0.15rem 0.5rem;
-  border-radius: 0.375rem;
-  background: rgba(0, 229, 122, 0.12);
-  color: #00e57a;
-  font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: 0.625rem !important;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  opacity: 1 !important;
-}
-.wallet-adapter-modal-list-more {
-  margin: 0.5rem 0 0 !important;
-  padding: 0.5rem 0 0 !important;
-  color: #a1a1aa !important;
-  font-size: 0.8125rem !important;
-  font-family: var(--font-sans), system-ui, sans-serif !important;
-}
-.wallet-adapter-modal-list-more:hover { color: #fafafa !important; }
-.wallet-adapter-modal-list-more svg { fill: currentColor !important; }
-/* No-wallet state */
-.wallet-adapter-modal-middle { padding: 0.5rem 0 0 !important; }
-.wallet-adapter-modal-middle-button {
-  margin-top: 1rem !important;
-  height: 2.75rem !important;
-  border-radius: var(--radius-control) !important;
-  background: linear-gradient(180deg, #45ffab 0%, #00e57a 55%, #00c065 100%) !important;
-  border: 1px solid #00a95c !important;
-  color: #04170c !important;
-  font-weight: 700 !important;
-  font-family: var(--font-sans), system-ui, sans-serif !important;
-}
-.wallet-adapter-modal-wrapper::after {
-  content: "Phantom is the easiest choice if you're new. Your keys never leave your wallet.";
-  display: block;
-  margin-top: 1rem;
-  padding-top: 0.875rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
-  color: #71717a;
-  font-size: 0.75rem;
-  line-height: 1.5;
-}
-
-/* ——— Surfaces & chips (redesign) ——— */
-.card {
-  border-radius: 1rem;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: #0c0e0d;
-}
-.card-hover {
-  transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
-}
-.card-hover:hover {
-  border-color: rgba(255, 255, 255, 0.2);
-  transform: translateY(-2px);
-}
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  border-radius: var(--radius-control);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(255, 255, 255, 0.03);
-  padding: 0.375rem 0.75rem;
-  font-size: 0.75rem;
-  color: #a1a1aa;
-  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
-}
-.chip:hover { color: #f4f4f5; border-color: rgba(255, 255, 255, 0.2); }
-.chip-active { color: #00e57a; border-color: rgba(0, 229, 122, 0.4); background: rgba(0, 229, 122, 0.1); }
-.icon-btn {
-  place-items: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: var(--radius-control);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(255, 255, 255, 0.03);
-  color: #d4d4d8;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
-}
-.icon-btn:hover { border-color: rgba(255, 255, 255, 0.25); background: rgba(255, 255, 255, 0.06); }
-@keyframes dash { to { stroke-dashoffset: -60; } }
-.hero-line { stroke-dasharray: 8 8; animation: dash 3s linear infinite; }
-
-/* Wallet-adapter button: match the header's secondary buttons */
-.wallet-adapter-button-trigger,
-.wallet-adapter-button {
-  height: 2.75rem !important;
-  border-radius: var(--radius-control) !important;
-  padding: 0 1rem !important;
-  font-size: 13px !important;
-  font-family: inherit !important;
-  font-weight: 600 !important;
-  line-height: 1 !important;
-  white-space: nowrap;
-  background: rgba(255, 255, 255, 0.04) !important;
-  border: 1px solid rgba(255, 255, 255, 0.12) !important;
-  color: #e4e4e7 !important;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
-}
-.wallet-adapter-button:not([disabled]):hover {
-  background: rgba(255, 255, 255, 0.08) !important;
-  border-color: rgba(0, 229, 122, 0.4) !important;
-}
-.wallet-adapter-button-start-icon { width: 18px; height: 18px; margin-right: 6px; }
-
-/* ——— App shell: brand tile, left rail links ——— */
-.brand-tile {
-  border-radius: 0.8rem;
-  background: #00e57a;
-}
-.side-link {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.25rem;
-  width: 72px;
-  padding: 0.35rem 0;
-  border-radius: 0.75rem;
-  color: #a1a1aa;
-  transition: color 0.15s ease, background-color 0.15s ease;
-}
-.side-link:hover { color: #fafafa; }
-.side-link-active { color: #fafafa; }
-.side-link-active > span:first-child:not(.bg-accent) { background: rgba(255, 255, 255, 0.08); }
-.side-link-primary { color: #fafafa; }
-@media (prefers-reduced-motion: reduce) { .hero-line { animation: none; } }

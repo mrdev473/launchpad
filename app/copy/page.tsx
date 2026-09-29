@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { CopyCoins } from "@/components/copy-coins";
 
 export const metadata: Metadata = {
-  title: "Copy trending coins — CoinFast",
+  title: "Copy trending coins — CoinBlast",
   description:
     "Live trending memecoins from pump.fun and bonk.fun. Copy any token — same name, ticker and image — and launch your own version in one signature.",
 };
@@ -40,7 +40,7 @@ export default function CopyPage() {
 
       <footer className="border-t border-white/[0.07] py-8 text-center text-xs leading-relaxed text-zinc-600">
         <p className="mx-auto max-w-2xl px-4">
-          CoinFast is a token-creation tool, not financial advice. Copied
+          CoinBlast is a token-creation tool, not financial advice. Copied
           coins are new, independent tokens — not the originals.
         </p>
       </footer>

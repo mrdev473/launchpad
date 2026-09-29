@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import { getLaunch } from "@/lib/launches";
 
-export const alt = "Coin launched on CoinFast";
+export const alt = "Coin launched on CoinBlast";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -170,7 +170,7 @@ export default async function Image({
           <div style={{ display: "flex" }}>
             <span>Launched on</span>
             <span style={{ color: "#fafafa", fontWeight: 700, marginLeft: 8 }}>
-              CoinFast.fun
+              CoinBlast.fun
             </span>
           </div>
         </div>

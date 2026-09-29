@@ -11,10 +11,7 @@ import { rpcEndpoint, type Network } from "@/lib/network";
  * makes server calls pass the same allowlist. (Set RPC_MAINNET_SERVER /
  * RPC_DEVNET_SERVER to dedicated unrestricted keys to bypass this instead.)
  */
-/** Sent as the Origin header to the origin-restricted Helius key. Stays on
- *  the old host until coinfast.fun is added to the key's allowed origins;
- *  override with HELIUS_ORIGIN once that is done. */
-export const SITE_ORIGIN = process.env.HELIUS_ORIGIN || "https://www.coinblast.fun";
+const SITE_ORIGIN = "https://www.coinblast.fun";
 
 export function serverConnection(network: Network): Connection {
   const serverUrl =

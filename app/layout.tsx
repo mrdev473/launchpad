@@ -2,9 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { SolanaProviders } from "@/components/solana-providers";
-import { AppShell } from "@/components/app-shell";
-import { EvmProviders } from "@/components/evm-providers";
-import { ChainProvider } from "@/lib/chain-context";
+import { SiteHeader } from "@/components/site-header";
 import { TrackBeacon } from "@/components/track-beacon";
 
 const geistSans = Geist({
@@ -18,23 +16,23 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://coinfast.fun"),
-  title: "CoinFast — Launch a meme coin in a minute. Free.",
+  metadataBase: new URL("https://coinblast.fun"),
+  title: "CoinBlast — Blast your Solana meme coin into orbit",
   description:
-    "Free meme coin launches on Solana. Your coin trades the second it's live, liquidity is locked, and you earn 0.25% of every trade. More chains coming.",
+    "Cook your coin, blast it off. Launch a Solana token in under a minute for ~0.02 SOL. Non-custodial: connect your wallet, sign one transaction, done.",
   openGraph: {
-    title: "CoinFast — Launch a meme coin in a minute. Free.",
+    title: "CoinBlast — Blast your Solana meme coin into orbit",
     description:
-      "Free launch. Locked liquidity. You earn 0.25% of every trade.",
-    url: "https://coinfast.fun",
-    siteName: "CoinFast",
+      "Three fields, one signature, full supply in your wallet. No code. No custody. No rug.",
+    url: "https://coinblast.fun",
+    siteName: "CoinBlast",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "CoinFast — Launch a meme coin in a minute. Free.",
+    title: "CoinBlast — Blast your Solana meme coin into orbit",
     description:
-      "Free launch. Locked liquidity. You earn 0.25% of every trade.",
+      "Three fields, one signature, full supply in your wallet. No code. No custody. No rug.",
   },
 };
 
@@ -47,11 +45,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col bg-ink text-zinc-100">
         <TrackBeacon />
         <SolanaProviders>
-          <EvmProviders>
-            <ChainProvider>
-              <AppShell>{children}</AppShell>
-            </ChainProvider>
-          </EvmProviders>
+          <SiteHeader />
+          {children}
         </SolanaProviders>
       </body>
     </html>

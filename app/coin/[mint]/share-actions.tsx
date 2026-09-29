@@ -1,9 +1,19 @@
 "use client";
 
-import { coinShareUrl, xIntentUrl } from "@/lib/share";
-export { coinShareUrl, xIntentUrl };
-
 import { useState } from "react";
+
+/** Canonical share URL — always the production domain so shared links work
+ *  regardless of where the page was rendered. */
+export function coinShareUrl(mint: string): string {
+  return `https://coinblast.fun/coin/${mint}`;
+}
+
+export function xIntentUrl(symbol: string, mint: string): string {
+  const text = `$${symbol.toUpperCase()} just launched on CoinBlast 🚀`;
+  return `https://x.com/intent/post?text=${encodeURIComponent(
+    text
+  )}&url=${encodeURIComponent(coinShareUrl(mint))}`;
+}
 
 export function ShareActions({
   mint,

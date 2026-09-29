@@ -14,10 +14,9 @@ function candidateUrls(url: URL): string[] {
   const match = /\/ipfs\/(.+)$/.exec(url.pathname);
   if (!match) return [url.href];
   const path = match[1] + url.search;
-  // Pinata's gateway answers fastest for pump.fun content; public ipfs.io is the slow fallback.
   return [
-    `https://pump.mypinata.cloud/ipfs/${path}`,
     url.href,
+    `https://pump.mypinata.cloud/ipfs/${path}`,
     `https://ipfs.io/ipfs/${path}`,
   ].filter((u, i, arr) => arr.indexOf(u) === i);
 }

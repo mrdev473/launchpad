@@ -1,11 +1,13 @@
 /**
  * User-submitted bug reports and questions, shown on the /admin dashboard.
- * Stored in Postgres (`reports` table).
+ * Same zero-database pattern as the launch registry: one JSON array in
+ * Vercel Blob (local file in dev). Read-modify-write is racy under heavy
+ * concurrency — fine at current report volume.
  */
 
 import { randomUUID } from "crypto";
-import { desc, eq } from "drizzle-orm";
-import { getDb, schema } from "@/lib/db/client";
+import { mkdir, readFile, writeFile } from "fs/promises";
+import path from "path";
 
 export type ReportCategory = "bug" | "question";
 export type ReportStatus = "open" | "resolved";
@@ -16,33 +18,45 @@ export interface Report {
   message: string;
   email?: string;
   wallet?: string;
-  /** Epoch ms. */
   createdAt: number;
   status: ReportStatus;
 }
 
 export const MAX_REPORTS = 500;
 
-function toReport(row: typeof schema.reports.$inferSelect): Report {
-  return {
-    id: row.id,
-    category: row.category as ReportCategory,
-    message: row.message,
-    email: row.email ?? undefined,
-    wallet: row.wallet ?? undefined,
-    createdAt: row.createdAt.getTime(),
-    status: row.status as ReportStatus,
-  };
+const LOCAL_PATH = path.join(process.cwd(), ".uploads", "reports.json");
+const BLOB_PATH = "reports/reports.json";
+
+/** Newest first — maintained by addReport's unshift. */
+export async function readReports(): Promise<Report[]> {
+  try {
+    if (process.env.BLOB_READ_WRITE_TOKEN) {
+      const { list } = await import("@vercel/blob");
+      const { blobs } = await list({ prefix: BLOB_PATH, limit: 1 });
+      if (!blobs.length) return [];
+      const res = await fetch(blobs[0].url, { cache: "no-store" });
+      return (await res.json()) as Report[];
+    }
+    return JSON.parse(await readFile(LOCAL_PATH, "utf8")) as Report[];
+  } catch {
+    return [];
+  }
 }
 
-/** Newest first, at most MAX_REPORTS. */
-export async function readReports(): Promise<Report[]> {
-  const rows = await getDb()
-    .select()
-    .from(schema.reports)
-    .orderBy(desc(schema.reports.createdAt))
-    .limit(MAX_REPORTS);
-  return rows.map(toReport);
+async function writeReports(reports: Report[]): Promise<void> {
+  const json = JSON.stringify(reports);
+  if (process.env.BLOB_READ_WRITE_TOKEN) {
+    const { put } = await import("@vercel/blob");
+    await put(BLOB_PATH, json, {
+      access: "public",
+      contentType: "application/json",
+      addRandomSuffix: false,
+      allowOverwrite: true,
+    });
+    return;
+  }
+  await mkdir(path.dirname(LOCAL_PATH), { recursive: true });
+  await writeFile(LOCAL_PATH, json);
 }
 
 export async function addReport(
@@ -54,15 +68,9 @@ export async function addReport(
     createdAt: Date.now(),
     status: "open",
   };
-  await getDb().insert(schema.reports).values({
-    id: full.id,
-    category: full.category,
-    message: full.message,
-    email: full.email ?? null,
-    wallet: full.wallet ?? null,
-    status: full.status,
-    createdAt: new Date(full.createdAt),
-  });
+  const reports = await readReports();
+  reports.unshift(full);
+  await writeReports(reports.slice(0, MAX_REPORTS));
   return full;
 }
 
@@ -71,10 +79,10 @@ export async function setReportStatus(
   id: string,
   status: ReportStatus
 ): Promise<boolean> {
-  const updated = await getDb()
-    .update(schema.reports)
-    .set({ status })
-    .where(eq(schema.reports.id, id))
-    .returning({ id: schema.reports.id });
-  return updated.length > 0;
+  const reports = await readReports();
+  const report = reports.find((r) => r.id === id);
+  if (!report) return false;
+  report.status = status;
+  await writeReports(reports);
+  return true;
 }

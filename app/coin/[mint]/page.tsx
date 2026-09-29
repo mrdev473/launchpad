@@ -3,25 +3,20 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PublicKey } from "@solana/web3.js";
-import { EvmTokenPage } from "@/components/token/evm-token-page";
-import { isEvmAddress } from "@/lib/evm/chain";
 import { enrichLaunch, getLaunch, type Launch } from "@/lib/launches";
 import { explorerUrl } from "@/lib/network";
 import { ShareActions } from "./share-actions";
-import { CurveTokenPage } from "@/components/token/curve-token-page";
 
 /** Deduped across generateMetadata and the page render. Only coins launched
- *  through CoinFast (i.e. present in the registry) get a page. */
+ *  through CoinBlast (i.e. present in the registry) get a page. */
 const loadCoin = cache(async (mint: string): Promise<Launch | null> => {
   try {
-    if (!isEvmAddress(mint)) new PublicKey(mint);
+    new PublicKey(mint);
   } catch {
     return null;
   }
   const launch = await getLaunch(mint);
-  if (!launch) return null;
-  // On-chain enrichment is Solana-only; Robinhood rows are complete from the indexer.
-  return launch.chain === "robinhood" ? launch : enrichLaunch(launch);
+  return launch ? enrichLaunch(launch) : null;
 });
 
 export async function generateMetadata(
@@ -29,11 +24,11 @@ export async function generateMetadata(
 ): Promise<Metadata> {
   const { mint } = await props.params;
   const launch = await loadCoin(mint);
-  if (!launch) return { title: "Coin not found — CoinFast" };
-  const title = `${launch.name} ($${launch.symbol}) — CoinFast`;
+  if (!launch) return { title: "Coin not found — CoinBlast" };
+  const title = `${launch.name} ($${launch.symbol}) — CoinBlast`;
   const description =
     launch.description?.trim() ||
-    `${launch.name} launched on CoinFast, the Solana meme coin launchpad.`;
+    `${launch.name} launched on CoinBlast, the Solana meme coin launchpad.`;
   return {
     title,
     description,
@@ -41,7 +36,7 @@ export async function generateMetadata(
       title,
       description,
       url: `/coin/${mint}`,
-      siteName: "CoinFast",
+      siteName: "CoinBlast",
       type: "website",
     },
     twitter: { card: "summary_large_image", title, description },
@@ -56,35 +51,12 @@ function formatSupply(supply: string): string {
   }
 }
 
-/** DexScreener lists a coin only once it has a pool somewhere. Cached 5 min. */
-async function dexScreenerHasPair(mint: string): Promise<boolean> {
-  try {
-    const res = await fetch(`https://api.dexscreener.com/latest/dex/tokens/${mint}`, { next: { revalidate: 300 } });
-    if (!res.ok) return false;
-    const data = (await res.json()) as { pairs?: unknown[] | null };
-    return Array.isArray(data.pairs) && data.pairs.length > 0;
-  } catch {
-    return false;
-  }
-}
-
 export default async function CoinPage(props: PageProps<"/coin/[mint]">) {
   const { mint } = await props.params;
   const launch = await loadCoin(mint);
   if (!launch) notFound();
 
-  if (launch.chain === "robinhood") {
-    return <EvmTokenPage launch={launch} />;
-  }
-  if (launch.kind === "curve" && launch.poolId) {
-    return <CurveTokenPage launch={launch} />;
-  }
-
   const mainnet = launch.network === "mainnet-beta";
-
-  // Coins from the old mint tool only have a chart once someone made a pool.
-
-  const hasChart = mainnet && (await dexScreenerHasPair(launch.mint));
   const socials: [string, string][] = [
     ["Website", launch.website ?? ""],
     ["Twitter / X", launch.twitter ?? ""],
@@ -101,7 +73,7 @@ export default async function CoinPage(props: PageProps<"/coin/[mint]">) {
         <div className="relative mx-auto w-full max-w-2xl px-4 pb-24 sm:px-6">
           <section className="pt-14 text-center sm:pt-20">
             <p className="font-mono text-xs uppercase tracking-[0.2em] text-zinc-500">
-              Launched on CoinFast
+              Launched on CoinBlast
             </p>
 
             <div className="mt-8 rounded-2xl border border-white/[0.08] bg-gradient-to-b from-[#0d110e] to-[#090b0a] p-8 shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_24px_60px_-24px_rgba(0,0,0,0.9)]">
@@ -168,26 +140,20 @@ export default async function CoinPage(props: PageProps<"/coin/[mint]">) {
                   <>
                     <a
                       className="btn-secondary px-4 py-2 text-sm"
-                      href={
-                        launch.kind === "curve"
-                          ? `https://raydium.io/launchpad/token/?mint=${launch.mint}`
-                          : `https://raydium.io/swap/?inputMint=sol&outputMint=${launch.mint}`
-                      }
+                      href={`https://raydium.io/swap/?inputMint=sol&outputMint=${launch.mint}`}
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      {launch.kind === "curve" ? "Trade on Raydium ↗" : "Buy on Raydium ↗"}
+                      Buy on Raydium ↗
                     </a>
-                    {hasChart && (
-                      <a
-                        className="btn-secondary px-4 py-2 text-sm"
-                        href={`https://dexscreener.com/solana/${launch.mint}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        Chart ↗
-                      </a>
-                    )}
+                    <a
+                      className="btn-secondary px-4 py-2 text-sm"
+                      href={`https://dexscreener.com/solana/${launch.mint}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Chart ↗
+                    </a>
                   </>
                 )}
                 {socials.map(([label, href]) => (
@@ -208,7 +174,7 @@ export default async function CoinPage(props: PageProps<"/coin/[mint]">) {
               Want a coin of your own?
             </p>
             <div className="mt-3">
-              <Link href="/create#create" className="btn-primary h-11 px-7 text-sm">
+              <Link href="/#create" className="btn-primary h-11 px-7 text-sm">
                 Launch yours in 60 seconds
               </Link>
             </div>
@@ -218,7 +184,7 @@ export default async function CoinPage(props: PageProps<"/coin/[mint]">) {
 
       <footer className="border-t border-white/[0.07] py-8 text-center text-xs leading-relaxed text-zinc-600">
         <p className="mx-auto max-w-2xl px-4">
-          CoinFast is a token-creation tool, not financial advice. A token
+          CoinBlast is a token-creation tool, not financial advice. A token
           listing here is not an endorsement. Trading crypto is risky — do your
           own research.
         </p>

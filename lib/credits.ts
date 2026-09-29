@@ -1,23 +1,23 @@
 /**
- * AI-generation credits, keyed by wallet address, in Postgres (`credits` and
- * `credit_deposits`).
+ * AI-generation credits, keyed by wallet address. Same zero-database pattern
+ * as the launch registry: one JSON object in Vercel Blob (local file in dev).
  *
  * Deposits are verified on-chain before crediting: the transaction must be a
  * successful transfer of the exact deposit amount to the fee wallet, signed
  * by the claiming wallet, and carry the CREDITS_MEMO marker (so unrelated
- * historic transfers — e.g. launch fees — can never be claimed). The deposit
- * signature is the primary key of `credit_deposits`, so a signature can only
- * ever be claimed once, even under concurrent requests.
+ * historic transfers — e.g. launch fees — can never be claimed). Each
+ * signature is stored and can only be claimed once.
  *
- * Balance changes are single atomic UPDATEs, so spending and refunding can
- * never over- or under-count under concurrency.
+ * Known limitation: read-modify-write on one blob is racy under heavy
+ * concurrency; worst case a credit is over- or under-counted by one. Fine at
+ * current scale — revisit if generation volume grows.
  */
 
-import { and, count, eq, gte, sql, sum } from "drizzle-orm";
+import { mkdir, readFile, writeFile } from "fs/promises";
+import path from "path";
 import { LAMPORTS_PER_SOL, PublicKey } from "@solana/web3.js";
 import { type Network } from "@/lib/network";
 import { serverConnection } from "@/lib/server-rpc";
-import { getDb, schema } from "@/lib/db/client";
 import {
   CREDITS_MEMO,
   CREDITS_PER_DEPOSIT,
@@ -25,18 +25,56 @@ import {
   MEMO_PROGRAM_ID,
 } from "@/lib/credits-config";
 
+interface CreditEntry {
+  credits: number;
+  /** Claimed deposit signatures — replay protection. */
+  deposits: string[];
+}
+
+type CreditsStore = Record<string, CreditEntry>;
+
+const LOCAL_PATH = path.join(process.cwd(), ".uploads", "credits.json");
+const BLOB_PATH = "credits/credits.json";
+
 /** The site runs on one fixed network (env-configured), and money must never
  *  trust a client-supplied network — devnet SOL is free. */
 export const CREDITS_NETWORK: Network =
   process.env.NEXT_PUBLIC_NETWORK === "devnet" ? "devnet" : "mainnet-beta";
 
+async function readStore(): Promise<CreditsStore> {
+  try {
+    if (process.env.BLOB_READ_WRITE_TOKEN) {
+      const { list } = await import("@vercel/blob");
+      const { blobs } = await list({ prefix: BLOB_PATH, limit: 1 });
+      if (!blobs.length) return {};
+      const res = await fetch(blobs[0].url, { cache: "no-store" });
+      return (await res.json()) as CreditsStore;
+    }
+    return JSON.parse(await readFile(LOCAL_PATH, "utf8")) as CreditsStore;
+  } catch {
+    return {};
+  }
+}
+
+async function writeStore(store: CreditsStore): Promise<void> {
+  const json = JSON.stringify(store);
+  if (process.env.BLOB_READ_WRITE_TOKEN) {
+    const { put } = await import("@vercel/blob");
+    await put(BLOB_PATH, json, {
+      access: "public",
+      contentType: "application/json",
+      addRandomSuffix: false,
+      allowOverwrite: true,
+    });
+    return;
+  }
+  await mkdir(path.dirname(LOCAL_PATH), { recursive: true });
+  await writeFile(LOCAL_PATH, json);
+}
+
 export async function getCreditBalance(wallet: string): Promise<number> {
-  const [row] = await getDb()
-    .select({ credits: schema.credits.credits })
-    .from(schema.credits)
-    .where(eq(schema.credits.wallet, wallet))
-    .limit(1);
-  return row?.credits ?? 0;
+  const store = await readStore();
+  return store[wallet]?.credits ?? 0;
 }
 
 export interface CreditsSummary {
@@ -49,43 +87,33 @@ export interface CreditsSummary {
 
 /** Aggregate view for the /admin dashboard. */
 export async function getCreditsSummary(): Promise<CreditsSummary> {
-  const db = getDb();
-  const [[balances], [deposits]] = await Promise.all([
-    db
-      .select({ wallets: count(), totalCredits: sum(schema.credits.credits) })
-      .from(schema.credits),
-    db.select({ totalDeposits: count() }).from(schema.creditDeposits),
-  ]);
+  const store = await readStore();
+  const entries = Object.values(store);
   return {
-    wallets: balances.wallets,
-    totalCredits: Number(balances.totalCredits ?? 0),
-    totalDeposits: deposits.totalDeposits,
+    wallets: entries.length,
+    totalCredits: entries.reduce((sum, e) => sum + e.credits, 0),
+    totalDeposits: entries.reduce((sum, e) => sum + e.deposits.length, 0),
   };
 }
 
 /** Take one credit. Returns the remaining balance, or null when the wallet
  *  has none (nothing is spent in that case). */
 export async function spendCredit(wallet: string): Promise<number | null> {
-  const [row] = await getDb()
-    .update(schema.credits)
-    .set({
-      credits: sql`${schema.credits.credits} - 1`,
-      updatedAt: new Date(),
-    })
-    .where(and(eq(schema.credits.wallet, wallet), gte(schema.credits.credits, 1)))
-    .returning({ credits: schema.credits.credits });
-  return row ? row.credits : null;
+  const store = await readStore();
+  const entry = store[wallet];
+  if (!entry || entry.credits < 1) return null;
+  entry.credits -= 1;
+  await writeStore(store);
+  return entry.credits;
 }
 
 /** Give a credit back (generation failed after it was taken). */
 export async function refundCredit(wallet: string): Promise<void> {
-  await getDb()
-    .update(schema.credits)
-    .set({
-      credits: sql`${schema.credits.credits} + 1`,
-      updatedAt: new Date(),
-    })
-    .where(eq(schema.credits.wallet, wallet));
+  const store = await readStore();
+  const entry = store[wallet];
+  if (!entry) return;
+  entry.credits += 1;
+  await writeStore(store);
 }
 
 export type ClaimResult =
@@ -115,13 +143,8 @@ export async function claimDeposit(
     return { ok: false, status: 400, error: "Invalid address" };
   }
 
-  const db = getDb();
-  const [existing] = await db
-    .select({ signature: schema.creditDeposits.signature })
-    .from(schema.creditDeposits)
-    .where(eq(schema.creditDeposits.signature, signature))
-    .limit(1);
-  if (existing) {
+  const store = await readStore();
+  if (Object.values(store).some((e) => e.deposits.includes(signature))) {
     return { ok: false, status: 409, error: "Deposit already claimed" };
   }
 
@@ -180,39 +203,9 @@ export async function claimDeposit(
     return { ok: false, status: 422, error: "Deposit amount too low" };
   }
 
-  // Record the deposit and credit the wallet atomically. The signature's
-  // primary key makes a concurrent double-claim fail here instead of
-  // crediting twice.
-  try {
-    return await db.transaction(async (trx) => {
-      await trx.insert(schema.creditDeposits).values({
-        signature,
-        wallet,
-        lamports: BigInt(received),
-      });
-      const [row] = await trx
-        .insert(schema.credits)
-        .values({ wallet, credits: CREDITS_PER_DEPOSIT })
-        .onConflictDoUpdate({
-          target: schema.credits.wallet,
-          set: {
-            credits: sql`${schema.credits.credits} + ${CREDITS_PER_DEPOSIT}`,
-            updatedAt: new Date(),
-          },
-        })
-        .returning({ credits: schema.credits.credits });
-      return { ok: true as const, credits: row.credits };
-    });
-  } catch (err) {
-    if (isUniqueViolation(err)) {
-      return { ok: false, status: 409, error: "Deposit already claimed" };
-    }
-    throw err;
-  }
-}
-
-function isUniqueViolation(err: unknown): boolean {
-  // node-postgres surfaces the SQLSTATE on `code`; Drizzle wraps it in `cause`.
-  const e = err as { code?: string; cause?: { code?: string } } | null;
-  return e?.code === "23505" || e?.cause?.code === "23505";
+  const entry = (store[wallet] ??= { credits: 0, deposits: [] });
+  entry.credits += CREDITS_PER_DEPOSIT;
+  entry.deposits.push(signature);
+  await writeStore(store);
+  return { ok: true, credits: entry.credits };
 }

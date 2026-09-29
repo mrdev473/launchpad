@@ -49,7 +49,7 @@ export function LaunchFeed({
           <span className="absolute inline-flex size-2 animate-ping rounded-full bg-accent opacity-75" />
           <span className="relative inline-flex size-2 rounded-full bg-accent" />
         </span>
-        Launched on CoinFast
+        Launched on CoinBlast
       </h2>
       <LaunchList launches={launches} />
       {viewAllHref && total > launches.length && (

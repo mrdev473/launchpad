@@ -34,17 +34,7 @@ export function MyCoins() {
   const { network } = useNetwork();
   const { publicKey } = useWallet();
   const [local, setLocal] = useState<MyToken[]>([]);
-  // Keyed by owner so a disconnect/switch derives an empty list without a
-  // reset in the effect (stale results for another wallet are ignored).
-  const [walletFetch, setWalletFetch] = useState<{
-    owner: string;
-    launches: Launch[];
-  } | null>(null);
-  const owner = publicKey?.toBase58() ?? null;
-  const walletLaunches = useMemo(
-    () => (owner && walletFetch?.owner === owner ? walletFetch.launches : []),
-    [owner, walletFetch]
-  );
+  const [walletLaunches, setWalletLaunches] = useState<Launch[]>([]);
   const [copied, setCopied] = useState<string | null>(null);
   const [brokenImages, setBrokenImages] = useState<string[]>([]);
 
@@ -58,12 +48,15 @@ export function MyCoins() {
   }, [network]);
 
   useEffect(() => {
-    if (!owner) return;
-    fetch(`/api/launches?creator=${owner}&network=${network}`)
+    if (!publicKey) {
+      setWalletLaunches([]);
+      return;
+    }
+    fetch(`/api/launches?creator=${publicKey.toBase58()}&network=${network}`)
       .then((r) => r.json())
-      .then((d) => setWalletFetch({ owner, launches: d.launches ?? [] }))
+      .then((d) => setWalletLaunches(d.launches ?? []))
       .catch(() => {});
-  }, [owner, network]);
+  }, [publicKey, network]);
 
   const coins = useMemo<OwnedCoin[]>(() => {
     const byMint = new Map<string, OwnedCoin>();
@@ -77,13 +70,23 @@ export function MyCoins() {
     return [...byMint.values()].sort((a, b) => b.createdAt - a.createdAt);
   }, [local, walletLaunches]);
 
-  if (coins.length === 0) {
-    return <p className="mt-10 rounded-xl border border-white/[0.08] bg-white/[0.02] px-5 py-8 text-center text-sm text-zinc-500">Nothing here yet. Connect the wallet you launched with, or launch your first coin.</p>;
-  }
+  if (coins.length === 0) return null;
 
   return (
-    <section id="my-coins" className="mt-8">
-      <ul className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+    <section id="my-coins" className="mx-auto mt-20 max-w-4xl">
+      <p className="font-mono text-xs uppercase tracking-[0.2em] text-zinc-500">
+        Your coins
+      </p>
+      <div className="mt-3 flex items-baseline justify-between gap-4">
+        <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+          Your launches
+        </h2>
+        <p className="text-xs text-zinc-600">
+          Coins created in this browser, plus launches recorded for your
+          connected wallet.
+        </p>
+      </div>
+      <ul className="mt-6 grid gap-4 sm:grid-cols-2">
         {coins.map((t) => (
           <li
             key={t.mint}
@@ -94,7 +97,7 @@ export function MyCoins() {
                 type="button"
                 onClick={() => removeMyToken(t.mint)}
                 title="Remove from this list (the coin itself is unaffected)"
-                className="absolute right-3 top-3 hidden size-6 place-items-center rounded-lg text-zinc-600 transition-colors hover:bg-white/10 hover:text-zinc-300 group-hover:grid"
+                className="absolute right-3 top-3 hidden size-6 place-items-center rounded-full text-zinc-600 transition-colors hover:bg-white/10 hover:text-zinc-300 group-hover:grid"
               >
                 ✕
               </button>
@@ -157,6 +160,18 @@ export function MyCoins() {
                 rel="noopener noreferrer"
               >
                 Solscan ↗
+              </a>
+              <a
+                className="btn-secondary px-3 py-1.5 text-xs"
+                href={`/liquidity?mint=${t.mint}`}
+              >
+                Create pool
+              </a>
+              <a
+                className="btn-secondary px-3 py-1.5 text-xs"
+                href={`/liquidity?tab=withdraw&mint=${t.mint}`}
+              >
+                Withdraw liquidity
               </a>
             </div>
           </li>

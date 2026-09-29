@@ -8,10 +8,9 @@ import {
 import { serverConnection } from "@/lib/server-rpc";
 import {
   MAX_STORED,
-  getLaunch,
-  getLaunchesByCreator,
-  insertLaunch,
-  listLaunches,
+  PER_CREATOR,
+  readLaunches,
+  writeLaunches,
   type Launch,
 } from "@/lib/launches";
 
@@ -26,11 +25,7 @@ export type { Launch } from "@/lib/launches";
  */
 export async function GET(req: NextRequest) {
   const params = req.nextUrl.searchParams;
-  const networkParam = params.get("network");
-  const network =
-    networkParam === "devnet" || networkParam === "mainnet-beta"
-      ? networkParam
-      : null;
+  const network = params.get("network");
 
   if (params.get("scope") === "all") {
     const limit = Math.min(Math.max(Number(params.get("limit")) || 12, 1), 100);
@@ -38,9 +33,14 @@ export async function GET(req: NextRequest) {
       Math.max(Math.trunc(Number(params.get("offset")) || 0), 0),
       MAX_STORED
     );
-    const { launches, total } = await listLaunches({ network, limit, offset });
+    const launches = (await readLaunches()).filter(
+      (l) => !network || l.network === network
+    );
     return NextResponse.json(
-      { launches, total },
+      {
+        launches: launches.slice(offset, offset + limit),
+        total: launches.length,
+      },
       {
         headers: {
           "Cache-Control": "public, s-maxage=30, stale-while-revalidate=60",
@@ -53,8 +53,15 @@ export async function GET(req: NextRequest) {
   if (!creator) {
     return NextResponse.json({ launches: [] });
   }
+  const launches = await readLaunches();
   return NextResponse.json(
-    { launches: await getLaunchesByCreator(creator, network) },
+    {
+      launches: launches
+        .filter(
+          (l) => l.creator === creator && (!network || l.network === network)
+        )
+        .slice(0, PER_CREATOR),
+    },
     { headers: { "Cache-Control": "no-store" } }
   );
 }
@@ -149,10 +156,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Could not verify mint" }, { status: 502 });
   }
 
-  if (await getLaunch(mint)) {
+  const launches = await readLaunches();
+  if (launches.some((l) => l.mint === mint)) {
     return NextResponse.json({ ok: true });
   }
-  await insertLaunch({
+  launches.unshift({
     mint,
     creator,
     name: name.trim(),
@@ -167,5 +175,6 @@ export async function POST(req: NextRequest) {
     twitter: optionalUrl(body.twitter),
     telegram: optionalUrl(body.telegram),
   });
+  await writeLaunches(launches.slice(0, MAX_STORED));
   return NextResponse.json({ ok: true });
 }

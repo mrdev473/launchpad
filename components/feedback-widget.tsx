@@ -81,7 +81,7 @@ export function FeedbackWidget() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="btn-secondary fixed bottom-24 right-4 z-40 h-10 px-4 text-sm shadow-lg shadow-black/40 lg:bottom-5 lg:right-5"
+        className="btn-secondary fixed bottom-5 right-5 z-50 h-10 px-4 text-sm shadow-lg shadow-black/40"
       >
         🐛 Bug / question
       </button>

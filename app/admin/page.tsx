@@ -1,95 +1,312 @@
+import type { Metadata } from "next";
 import { isAdmin } from "@/lib/admin-auth";
-import { readLaunches } from "@/lib/launches";
+import { MAX_STORED, readLaunches } from "@/lib/launches";
 import { readReports } from "@/lib/reports";
-import { readStats } from "@/lib/stats";
+import { readStats, type StatsStore } from "@/lib/stats";
+import { getCreditsSummary } from "@/lib/credits";
 import { getLiveCount } from "@/lib/presence";
-import { getRevenueSummary, latestPerJob, solOf, sumUsd } from "@/lib/revenue";
-import { hotWallets, launchFunnel, volumeSummary } from "@/lib/admin-data";
-import { msAgo, sumDays } from "@/lib/admin/traffic";
-import { approxUsd, fmtAmount, othersLine } from "@/lib/admin/format";
-import { fmtUsd } from "@/lib/format";
-import { timeAgo } from "@/lib/time-ago";
+import { DEPOSIT_SOL } from "@/lib/credits-config";
+import { AdminLogin } from "@/components/admin/admin-login";
+import { LogoutButton } from "@/components/admin/logout-button";
 import { LiveTile } from "@/components/admin/live-tile";
-import Link from "next/link";
-import { CoinLogo } from "@/components/coin-logo";
-import { FailedLaunches } from "@/components/admin/funnel";
-import { countProblems, HealthCard, readServices } from "@/components/admin/health";
-import { AlertsCard } from "@/components/admin/alerts-card";
-import { Card, Empty, PageHeader, Tile, Tiles } from "@/components/admin/ui";
+import { ReportList } from "@/components/admin/report-list";
+import { LaunchList } from "@/components/launch-list";
 
-/** Is everything fine? Today's numbers, health, and anything that needs a hand. */
-export default async function OverviewPage() {
-  // Pages render in parallel with the layout, so each one refuses strangers itself.
-  if (!(await isAdmin())) return null;
+export const metadata: Metadata = {
+  title: "Admin — CoinBlast",
+  robots: { index: false, follow: false },
+};
 
-  const [launches, reports, stats, liveNow, revenue, wallets, volume, funnel] = await Promise.all([
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** UTC day key, offset days back from today. */
+function dayKey(daysAgo: number): string {
+  return new Date(Date.now() - daysAgo * DAY_MS).toISOString().slice(0, 10);
+}
+
+function sumDays(stats: StatsStore, days: number) {
+  let pageviews = 0;
+  let uniques = 0;
+  for (let i = 0; i < days; i++) {
+    const day = stats[dayKey(i)];
+    if (!day) continue;
+    pageviews += day.pageviews;
+    uniques += day.visitors.length;
+  }
+  return { pageviews, uniques };
+}
+
+/** Sums per-country unique visitors over the last `days` days, sorted desc. */
+function sumCountries(stats: StatsStore, days: number): [string, number][] {
+  const totals: Record<string, number> = {};
+  for (let i = 0; i < days; i++) {
+    const day = stats[dayKey(i)];
+    for (const [code, count] of Object.entries(day?.countries ?? {})) {
+      totals[code] = (totals[code] ?? 0) + count;
+    }
+  }
+  return Object.entries(totals).sort((a, b) => b[1] - a[1]);
+}
+
+/** "NL" → 🇳🇱 via regional-indicator codepoints. */
+function flagEmoji(code: string): string {
+  return String.fromCodePoint(
+    ...[...code].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65)
+  );
+}
+
+const REGION_NAMES = new Intl.DisplayNames(["en"], { type: "region" });
+
+function countryName(code: string): string {
+  try {
+    return REGION_NAMES.of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
+function Card({
+  title,
+  children,
+}: {
+  title?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="rounded-xl border border-white/10 bg-white/[0.03] p-6">
+      {title && (
+        <h2 className="mb-4 font-mono text-xs uppercase tracking-[0.2em] text-zinc-500">
+          {title}
+        </h2>
+      )}
+      {children}
+    </section>
+  );
+}
+
+function Tile({
+  label,
+  value,
+  sub,
+  accent,
+}: {
+  label: string;
+  value: string | number;
+  sub?: string;
+  accent?: boolean;
+}) {
+  return (
+    <div className="rounded-xl border border-white/10 bg-white/[0.03] p-5">
+      <p className="text-xs text-zinc-500">{label}</p>
+      <p
+        className={`mt-1 text-2xl font-bold tabular-nums ${
+          accent ? "text-accent" : ""
+        }`}
+      >
+        {value}
+      </p>
+      {sub && <p className="mt-0.5 text-xs text-zinc-600">{sub}</p>}
+    </div>
+  );
+}
+
+function HealthDot({ ok, label }: { ok: boolean; label: string }) {
+  return (
+    <span className="flex items-center gap-1.5 text-xs text-zinc-400">
+      <span className={ok ? "text-accent" : "text-red-400"}>
+        {ok ? "✓" : "✗"}
+      </span>
+      {label}
+    </span>
+  );
+}
+
+export default async function AdminPage() {
+  if (!(await isAdmin())) {
+    return (
+      <main className="flex-1 px-4">
+        <AdminLogin />
+      </main>
+    );
+  }
+
+  const [launches, reports, stats, credits, liveNow] = await Promise.all([
     readLaunches(),
     readReports(),
     readStats(),
+    getCreditsSummary(),
     getLiveCount(),
-    getRevenueSummary().catch(() => null),
-    hotWallets().catch(() => []),
-    volumeSummary().catch(() => null),
-    launchFunnel().catch(() => null),
   ]);
 
   const today = sumDays(stats, 1);
-  const dayAgo = msAgo(1);
-  const launchesToday = launches.filter((l) => l.createdAt >= dayAgo).length;
+  const week = sumDays(stats, 7);
+  const weekAgo = Date.now() - 7 * DAY_MS;
+  const launches7d = launches.filter((l) => l.createdAt >= weekAgo).length;
+  // Approximate: visitor hashes rotate daily, so a multi-day visitor counts
+  // more than once in the denominator.
+  const conversion7d =
+    week.uniques > 0 ? (launches7d / week.uniques) * 100 : null;
   const openReports = reports.filter((r) => r.status === "open").length;
-  const earnedToday = revenue?.earned.day ?? [];
-  const services = readServices();
-  const runs = revenue ? latestPerJob(revenue.lastRuns) : [];
-  const problems = countProblems(runs, wallets, services);
-  const attention = funnel?.failed.filter((f) => f.status !== "refunded" && !(f.status === "failed" && f.refundSig)) ?? [];
+
+  const chartDays = Array.from({ length: 14 }, (_, i) => {
+    const key = dayKey(13 - i);
+    const day = stats[key];
+    return {
+      key,
+      pageviews: day?.pageviews ?? 0,
+      uniques: day?.visitors.length ?? 0,
+    };
+  });
+  const chartMax = Math.max(1, ...chartDays.map((d) => d.pageviews));
+
+  const countries = sumCountries(stats, 7).slice(0, 12);
+  const countryMax = Math.max(1, ...countries.map(([, n]) => n));
+
+  const health = {
+    blob: !!process.env.BLOB_READ_WRITE_TOKEN,
+    pinata: !!process.env.PINATA_JWT,
+    ai:
+      !!process.env.AI_GATEWAY_API_KEY ||
+      !!process.env.VERCEL ||
+      !!process.env.VERCEL_OIDC_TOKEN,
+    feeWallet: !!process.env.NEXT_PUBLIC_FEE_WALLET,
+    network:
+      process.env.NEXT_PUBLIC_NETWORK === "devnet" ? "devnet" : "mainnet",
+  };
 
   return (
-    <>
-      <PageHeader title="Overview" description="Today at a glance. Every number links to its own page in the menu." />
-
-      <Tiles>
-        <LiveTile initial={liveNow} />
-        <Tile label="Visitors today" value={today.uniques} sub={`${today.pageviews} pageviews`} />
-        <Tile label="Launches today" value={launchesToday} sub={`${launches.length} all time`} />
-        <Tile
-          label="Earned today"
-          value={revenue ? fmtAmount(solOf(earnedToday).amount, "SOL") : "—"}
-          sub={revenue ? [approxUsd(sumUsd(earnedToday)), othersLine(earnedToday)].filter(Boolean).join(" · ") || "platform fees claimed" : "revenue tables unavailable"}
-          tone={solOf(earnedToday).amount > 0 ? "good" : "neutral"}
-        />
-        <Tile label="Volume, 24h" value={volume ? fmtUsd(volume.dayUsd, { compact: true }) : "—"} sub="sum of every coin's 24h" />
-        <Tile label="Open reports" value={openReports} sub={`${reports.length} total`} tone={openReports > 0 ? "good" : "neutral"} />
-        <Tile label="Needs attention" value={attention.length} sub="failed or stuck launches" tone={attention.length > 0 ? "warn" : "neutral"} />
-        <Tile label="Problems" value={problems} sub="failed jobs, low wallets, missing services" tone={problems > 0 ? "bad" : "good"} />
-      </Tiles>
-
-      <HealthCard runs={runs} wallets={wallets} services={services} />
-
-      <AlertsCard />
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Card title="Recent launches">
-          {launches.length === 0 ? (
-            <Empty>No launches recorded yet.</Empty>
-          ) : (
-            <ul className="divide-y divide-white/5 text-xs">
-              {launches.slice(0, 8).map((l) => (
-                <li key={l.mint}>
-                  <Link href={`/admin/coins/${l.mint}`} className="flex items-center gap-3 py-2 hover:text-accent">
-                    <CoinLogo src={l.image} symbol={l.symbol} mint={l.mint} className="size-7" />
-                    <span className="min-w-0 flex-1 truncate font-semibold text-zinc-200">{l.name}</span>
-                    <span className="font-mono text-zinc-500">${l.symbol}</span>
-                    <span className="w-10 shrink-0 text-right font-mono text-zinc-600">{timeAgo(l.createdAt)}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-        <Card title="Needs attention">
-          {!funnel ? <Empty>Launch records unavailable.</Empty> : <FailedLaunches items={attention.slice(0, 8)} />}
-        </Card>
+    <main className="mx-auto w-full max-w-4xl flex-1 space-y-6 px-4 py-10">
+      <div className="flex items-center justify-between">
+        <h1 className="text-xl font-bold tracking-tight">Admin</h1>
+        <LogoutButton />
       </div>
-    </>
+
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <LiveTile initial={liveNow} />
+        <Tile
+          label="Visitors today"
+          value={today.uniques}
+          sub={`${today.pageviews} pageviews`}
+        />
+        <Tile
+          label="Visitors, 7 days"
+          value={week.uniques}
+          sub={`${week.pageviews} pageviews`}
+        />
+        <Tile
+          label="Tokens launched"
+          value={launches.length}
+          sub={
+            launches.length >= MAX_STORED
+              ? `registry caps at ${MAX_STORED}`
+              : "all time"
+          }
+        />
+        <Tile label="Launches, 7 days" value={launches7d} />
+        <Tile
+          label="Conversion, 7 days"
+          value={conversion7d === null ? "—" : `${conversion7d.toFixed(1)}%`}
+          accent={conversion7d !== null && conversion7d > 0}
+          sub={
+            conversion7d === null
+              ? "no visitors recorded yet"
+              : `${launches7d} launches / ${week.uniques} visitors`
+          }
+        />
+        <Tile
+          label="Open reports"
+          value={openReports}
+          accent={openReports > 0}
+          sub={`${reports.length} total`}
+        />
+        <Tile
+          label="AI credits outstanding"
+          value={credits.totalCredits}
+          sub={`${credits.totalDeposits} deposits · ${(
+            credits.totalDeposits * DEPOSIT_SOL
+          ).toFixed(2)} SOL revenue`}
+        />
+      </div>
+
+      <Card title="Traffic — last 14 days">
+        {week.pageviews === 0 && sumDays(stats, 14).pageviews === 0 ? (
+          <p className="text-sm text-zinc-600">
+            No visits recorded yet — counting starts with this deploy.
+          </p>
+        ) : (
+          <div className="space-y-1.5">
+            {chartDays.map((d) => (
+              <div key={d.key} className="flex items-center gap-3 text-xs">
+                <span className="w-20 shrink-0 font-mono text-zinc-600">
+                  {d.key.slice(5)}
+                </span>
+                <div className="h-4 flex-1 overflow-hidden rounded bg-white/[0.04]">
+                  <div
+                    className="h-full rounded bg-accent/40"
+                    style={{ width: `${(d.pageviews / chartMax) * 100}%` }}
+                  />
+                </div>
+                <span className="w-28 shrink-0 text-right tabular-nums text-zinc-500">
+                  {d.uniques} uniq · {d.pageviews} views
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+
+      <Card title="Countries — last 7 days">
+        {countries.length === 0 ? (
+          <p className="text-sm text-zinc-600">
+            No country data yet — counting starts with this deploy.
+          </p>
+        ) : (
+          <div className="space-y-1.5">
+            {countries.map(([code, count]) => (
+              <div key={code} className="flex items-center gap-3 text-xs">
+                <span className="w-36 shrink-0 truncate text-zinc-400">
+                  {flagEmoji(code)}{" "}
+                  <span className="text-zinc-500">{countryName(code)}</span>
+                </span>
+                <div className="h-4 flex-1 overflow-hidden rounded bg-white/[0.04]">
+                  <div
+                    className="h-full rounded bg-accent/40"
+                    style={{ width: `${(count / countryMax) * 100}%` }}
+                  />
+                </div>
+                <span className="w-16 shrink-0 text-right tabular-nums text-zinc-500">
+                  {count}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+
+      <Card title="Bug reports & questions">
+        <ReportList initial={reports} />
+      </Card>
+
+      <Card title="Recent launches">
+        {launches.length === 0 ? (
+          <p className="text-sm text-zinc-600">No launches recorded yet.</p>
+        ) : (
+          <LaunchList launches={launches.slice(0, 20)} />
+        )}
+      </Card>
+
+      <footer className="flex flex-wrap items-center gap-x-5 gap-y-2 px-1 pb-4">
+        <HealthDot ok={health.blob} label="Blob storage" />
+        <HealthDot ok={health.pinata} label="Pinata IPFS" />
+        <HealthDot ok={health.ai} label="AI Gateway" />
+        <HealthDot ok={health.feeWallet} label="Fee wallet" />
+        <span className="rounded border border-white/10 px-1.5 py-0.5 text-[10px] uppercase text-zinc-500">
+          {health.network}
+        </span>
+        <span className="text-xs text-zinc-600">
+          data store: {health.blob ? "Vercel Blob" : "local file"}
+        </span>
+      </footer>
+    </main>
   );
 }

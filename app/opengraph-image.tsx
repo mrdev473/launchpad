@@ -1,8 +1,11 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "CoinFast — Launch a meme coin in a minute. Free.";
+export const alt = "CoinBlast — Blast your Solana meme coin into orbit";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
+
+const burst =
+  "M12 1L13.99 7.2L19.78 4.22L16.8 10.01L23 12L16.8 13.99L19.78 19.78L13.99 16.8L12 23L10.01 16.8L4.22 19.78L7.2 13.99L1 12L7.2 10.01L4.22 4.22L10.01 7.2Z";
 
 export default function Image() {
   return new ImageResponse(
@@ -35,28 +38,22 @@ export default function Image() {
               boxShadow: "0 12px 60px -10px rgba(0,229,122,0.6)",
             }}
           >
-            <svg width="84" height="84" viewBox="0 0 24 24">
-              <g transform="rotate(45 12 12)">
-                <path fill="#04170c" d="M12 1.6c2.6 2 4 5.1 4 8.9v3.6H8v-3.6c0-3.8 1.4-6.9 4-8.9z" />
-                <path fill="#04170c" d="M8 9.8 4.6 14.6h3.4zM16 9.8l3.4 4.8H16z" />
-                <path fill="#04170c" d="M9.4 14.1h5.2l-.8 2.2h-3.6z" />
-                <circle cx="12" cy="8.6" r="1.9" fill="#45ffab" stroke="#04170c" strokeWidth="1.2" />
-                <path fill="#04170c" d="M10.3 16.9h3.4L12 22.4z" />
-                <path fill="#45ffab" d="M11.1 17.1h1.8L12 20.4z" />
-              </g>
+            <svg width="82" height="82" viewBox="0 0 24 24">
+              <path fill="#04170c" d={burst} />
+              <circle cx="12" cy="12" r="4.25" fill="#45ffab" stroke="#04170c" strokeWidth="1.4" />
             </svg>
           </div>
           <div style={{ display: "flex", fontSize: 104, fontWeight: 800, letterSpacing: -4 }}>
             <span style={{ color: "#fafafa" }}>Coin</span>
-            <span style={{ color: "#00e57a" }}>Fast</span>
+            <span style={{ color: "#00e57a" }}>Blast</span>
             <span style={{ color: "#52525b", fontWeight: 600 }}>.fun</span>
           </div>
         </div>
         <div style={{ marginTop: 44, fontSize: 40, fontWeight: 700, color: "#fafafa" }}>
-          Launch a meme coin in a minute. Free.
+          Cook your coin. Blast it off.
         </div>
         <div style={{ marginTop: 20, fontSize: 27, color: "#a1a1aa" }}>
-          Bonding-curve launches on Solana · locked liquidity · creators earn 0.25% of every trade
+          Solana meme coins in 60 seconds · ~0.02 SOL · no code · no custody · no rug
         </div>
       </div>
     ),

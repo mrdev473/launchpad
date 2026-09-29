@@ -1,7 +1,7 @@
 /**
  * Bridge between the "Current meta" cards on the Explore page and the token
  * creator on the homepage: a CTA click stashes the prefill in sessionStorage
- * before navigating to /create, where TokenCreator consumes it on mount.
+ * before navigating to /#create, where TokenCreator consumes it on mount.
  */
 
 const META_PREFILL_KEY = "coinblast:meta-prefill:v1";

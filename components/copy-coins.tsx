@@ -130,7 +130,7 @@ export function CopyCoins() {
       showSocials: false,
       logo,
     } satisfies CreateDraft);
-    router.push("/create#create");
+    router.push("/#create");
   }, [router]);
 
   const switchTab = (t: CopyTab) => {
@@ -201,7 +201,7 @@ export function CopyCoins() {
         </p>
       )}
 
-      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="mt-6 grid gap-4 sm:grid-cols-2">
         {state === "loading"
           ? [0, 1, 2, 3].map((i) => (
               <div

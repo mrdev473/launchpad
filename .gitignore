@@ -42,11 +42,3 @@ next-env.d.ts
 scripts/.devnet-test-keypair.json
 .uploads/
 .env*.local
-
-# Agent skills auto-installed by the Neon Marketplace integration
-.agents/
-.claude/skills/neon*
-skills-lock.json
-
-# Server-side keypairs (never commit)
-keys/
