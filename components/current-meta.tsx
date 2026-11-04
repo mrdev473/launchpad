@@ -7,12 +7,13 @@ import type { Meta, MetaResponse } from "@/lib/meta";
 import { timeAgo } from "@/lib/time-ago";
 
 function formatMarketCap(usd: number): string {
+  if (!Number.isFinite(usd)) return "";
   if (usd >= 1_000_000) return `$${(usd / 1_000_000).toFixed(1)}M`;
   if (usd >= 1_000) return `$${(usd / 1_000).toFixed(1)}k`;
   return `$${Math.round(usd)}`;
 }
 
-const STORAGE_KEY = "coinblast:current-meta";
+const STORAGE_KEY = "coinblast:current-meta-v2";
 
 // Read once per page load — useSyncExternalStore needs a stable snapshot, and
 // re-parsing JSON every render would return a fresh object each time.
@@ -23,7 +24,9 @@ function readStoredMeta(): MetaResponse | null {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       const parsed = raw ? (JSON.parse(raw) as MetaResponse) : null;
-      storedMeta = parsed?.metas?.length ? parsed : null;
+      // Never show a stale snapshot as "live" — drop anything older than a day.
+      const fresh = Date.now() - (parsed?.generatedAt ?? 0) < 24 * 60 * 60 * 1000;
+      storedMeta = parsed?.metas?.length && fresh ? parsed : null;
     } catch {
       storedMeta = null;
     }
@@ -35,7 +38,7 @@ function readStoredMeta(): MetaResponse | null {
 const noSubscription = () => () => {};
 
 /**
- * Trending pump.fun themes, AI-clustered server-side from recent launches.
+ * Trending pump.fun / bonk.fun themes, AI-clustered server-side from recent launches.
  * Shows the last known result (kept in localStorage) while a fresh one is
  * fetched — a cold server cache can take a while to recompute. Hides itself
  * only when there is no data at all (first visit + no key / upstream down).
@@ -81,7 +84,7 @@ export function CurrentMeta() {
           <span className="absolute inline-flex size-2 animate-ping rounded-full bg-accent opacity-75" />
           <span className="relative inline-flex size-2 rounded-full bg-accent" />
         </span>
-        Live from pump.fun
+        Live from pump.fun &amp; bonk.fun
       </p>
       <div className="mt-3 flex items-baseline justify-between gap-4">
         <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
@@ -89,7 +92,7 @@ export function CurrentMeta() {
         </h2>
         {data && (
           <p className="shrink-0 text-xs text-zinc-600">
-            AI-clustered from the last ~1,000 launches · updated{" "}
+            AI-clustered from trending &amp; new launches · updated{" "}
             {timeAgo(data.generatedAt)} ago
           </p>
         )}
@@ -136,7 +139,11 @@ export function CurrentMeta() {
                   {m.examples.map((coin) => (
                     <li key={coin.mint}>
                       <a
-                        href={`https://pump.fun/coin/${coin.mint}`}
+                        href={
+                          coin.mint.endsWith("bonk")
+                            ? `https://letsbonk.fun/token/${coin.mint}`
+                            : `https://pump.fun/coin/${coin.mint}`
+                        }
                         target="_blank"
                         rel="noopener noreferrer"
                         className="flex items-center gap-2 text-sm transition-colors hover:text-zinc-200"

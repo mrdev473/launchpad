@@ -7,6 +7,7 @@
 import { unstable_cache } from "next/cache";
 import { generateObject } from "ai";
 import { z } from "zod";
+import { fetchPumpCoinsFromDex } from "@/lib/dexscreener";
 
 export interface MetaCoin {
   mint: string;
@@ -41,37 +42,71 @@ interface PumpCoin {
   nsfw: boolean;
 }
 
-const PUMP_API = "https://frontend-api-v3.pump.fun/coins";
-const PAGE_SIZE = 70;
-// ~1000 launches ≈ the past half hour on pump.fun — a much steadier trend
-// window than a few minutes' worth.
-const PAGES = 15;
-const MAX_COINS = 1000;
+const MAX_COINS = 400;
 
-async function fetchCoinPage(offset: number): Promise<PumpCoin[]> {
-  const url =
-    `${PUMP_API}?offset=${offset}&limit=${PAGE_SIZE}` +
-    `&sort=created_timestamp&order=DESC&includeNsfw=false`;
-  const res = await fetch(url, {
-    // The outer unstable_cache is the single caching layer.
-    cache: "no-store",
-    headers: {
-      accept: "application/json",
-      "user-agent":
-        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
-    },
-    signal: AbortSignal.timeout(10_000),
-  });
-  if (!res.ok) throw new Error(`pump.fun ${res.status} at offset ${offset}`);
-  const json: unknown = await res.json();
-  if (!Array.isArray(json)) throw new Error("pump.fun returned a non-array");
-  return json as PumpCoin[];
+const LAUNCHLAB_API = "https://launch-mint-v1.raydium.io/get/list";
+/** bonk.fun's platform id on Raydium LaunchLab. */
+const BONK_PLATFORM_ID = "FfYek5vEz23cMkWsdJwG2oa6EphsvXSHrGpdALN4g6W1";
+
+interface BonkRow {
+  mint: string;
+  name: string;
+  symbol: string;
+  description: string | null;
+  imgUrl: string | null;
+  marketCap: number;
 }
 
+async function fetchBonk(sort: "new" | "lastTrade"): Promise<PumpCoin[]> {
+  const url =
+    `${LAUNCHLAB_API}?sort=${sort}&size=100&includeNsfw=false` +
+    `&platformId=${BONK_PLATFORM_ID}`;
+  const res = await fetch(url, {
+    cache: "no-store",
+    headers: { accept: "application/json" },
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!res.ok) throw new Error(`launchlab ${res.status}`);
+  const json = (await res.json()) as { data?: { rows?: BonkRow[] } };
+  return (json?.data?.rows ?? []).map((r) => ({
+    mint: r.mint,
+    name: r.name ?? "",
+    symbol: r.symbol ?? "",
+    description: r.description,
+    image_uri: r.imgUrl,
+    usd_market_cap: r.marketCap ?? 0,
+    reply_count: 0,
+    is_currently_live: false,
+    nsfw: false,
+  }));
+}
+
+/**
+ * Recent meme-coin activity: trending + new pump.fun coins (via DexScreener —
+ * pump.fun's own API blocks server requests) plus new and active bonk.fun
+ * coins. Any single source may fail; only all-failed is an error.
+ */
 async function fetchRecentCoins(): Promise<PumpCoin[]> {
-  const pages = await Promise.all(
-    Array.from({ length: PAGES }, (_, i) => fetchCoinPage(i * PAGE_SIZE))
-  );
+  const pump = async (tab: "trending" | "new"): Promise<PumpCoin[]> =>
+    (await fetchPumpCoinsFromDex(tab)).map((c) => ({
+      mint: c.mint,
+      name: c.name,
+      symbol: c.symbol,
+      description: c.description,
+      image_uri: c.image,
+      usd_market_cap: c.marketCapUsd,
+      reply_count: 0,
+      is_currently_live: false,
+      nsfw: false,
+    }));
+  const settled = await Promise.allSettled([
+    pump("trending"),
+    pump("new"),
+    fetchBonk("lastTrade"),
+    fetchBonk("new"),
+  ]);
+  const pages = settled.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
+  if (pages.length === 0) throw new Error("all coin sources failed");
   const seen = new Set<string>();
   const coins: PumpCoin[] = [];
   for (const coin of pages.flat()) {
@@ -96,7 +131,7 @@ const analysisSchema = z.object({
     .max(5),
 });
 
-const SYSTEM_PROMPT = `You are a crypto meme-coin trend analyst. You receive the most recently launched pump.fun coins, one per line:
+const SYSTEM_PROMPT = `You are a crypto meme-coin trend analyst. You receive trending and recently launched Solana meme coins (pump.fun and bonk.fun), one per line:
 #index | name | symbol | description | market cap | reply count | LIVE flag
 
 Identify the 3-5 dominant "metas" — recurring themes or narratives (e.g. a viral animal, a news event, an AI-agent trend, a celebrity). Weight metas by traction (market cap, reply count, livestreams), not raw counts: a theme with 5 high-cap active coins beats one with 20 dead ones. Ignore generic, no-theme launches. A real meta is many DIFFERENT coins riding the same theme — a batch of identical copies of one coin (shown as copies:N) is a single spam campaign, not a meta, unless the copied coin itself has serious traction.
@@ -220,6 +255,6 @@ export const getCurrentMeta = unstable_cache(
     const metas = await analyzeCoins(coins);
     return { metas, generatedAt: Date.now() };
   },
-  ["current-meta-v4"],
+  ["current-meta-v5"],
   { revalidate: 300, tags: ["current-meta"] }
 );

@@ -4,6 +4,7 @@
  */
 
 import { unstable_cache } from "next/cache";
+import { fetchPumpCoinsFromDex } from "@/lib/dexscreener";
 
 export type CopyPlatform = "pump" | "bonk";
 export type CopyTab = "trending" | "new";
@@ -39,64 +40,23 @@ const FETCH_HEADERS = {
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
 };
 
-const PUMP_API = "https://frontend-api-v3.pump.fun/coins";
-
-interface PumpRow {
-  mint: string;
-  name: string;
-  symbol: string;
-  description: string | null;
-  image_uri: string | null;
-  usd_market_cap: number;
-  created_timestamp: number;
-  last_trade_timestamp: number;
-  reply_count: number;
-  nsfw: boolean;
-  website: string | null;
-  twitter: string | null;
-  telegram: string | null;
-}
-
 async function fetchPump(tab: CopyTab): Promise<CopyCoin[]> {
-  const sort = tab === "trending" ? "last_trade_timestamp" : "created_timestamp";
-  const pages = await Promise.all(
-    [0, 70, 140].map(async (offset) => {
-      const url =
-        `${PUMP_API}?offset=${offset}&limit=70&sort=${sort}` +
-        `&order=DESC&includeNsfw=false`;
-      const res = await fetch(url, {
-        cache: "no-store",
-        headers: FETCH_HEADERS,
-        signal: AbortSignal.timeout(10_000),
-      });
-      if (!res.ok) throw new Error(`pump.fun ${res.status}`);
-      const json: unknown = await res.json();
-      if (!Array.isArray(json)) throw new Error("pump.fun non-array");
-      return json as PumpRow[];
-    })
-  );
-  const seen = new Set<string>();
-  const coins: CopyCoin[] = [];
-  for (const row of pages.flat()) {
-    if (!row?.mint || row.nsfw || seen.has(row.mint)) continue;
-    seen.add(row.mint);
-    coins.push({
-      platform: "pump",
-      mint: row.mint,
-      name: row.name ?? "",
-      symbol: row.symbol ?? "",
-      description: row.description ?? "",
-      image: row.image_uri ?? "",
-      marketCapUsd: row.usd_market_cap ?? 0,
-      createdAt: row.created_timestamp ?? 0,
-      lastTradeAt: row.last_trade_timestamp ?? 0,
-      replyCount: row.reply_count ?? 0,
-      website: row.website || undefined,
-      twitter: row.twitter || undefined,
-      telegram: row.telegram || undefined,
-    });
-  }
-  return coins;
+  const coins = await fetchPumpCoinsFromDex(tab);
+  return coins.map((c) => ({
+    platform: "pump" as const,
+    mint: c.mint,
+    name: c.name,
+    symbol: c.symbol,
+    description: c.description,
+    image: c.image,
+    marketCapUsd: c.marketCapUsd,
+    createdAt: c.createdAt,
+    lastTradeAt: 0,
+    replyCount: 0,
+    website: c.website,
+    twitter: c.twitter,
+    telegram: c.telegram,
+  }));
 }
 
 const LAUNCHLAB_API = "https://launch-mint-v1.raydium.io/get/list";
@@ -169,6 +129,6 @@ export const getCopyCoins = unstable_cache(
     }
     return { coins: coins.slice(0, MAX_COINS), updatedAt: Date.now() };
   },
-  ["copy-coins-v1"],
+  ["copy-coins-v2"],
   { revalidate: 30, tags: ["copy-coins"] }
 );

@@ -22,7 +22,7 @@ export default function ExplorePage() {
               See what&rsquo;s <span className="text-accent">cooking.</span>
             </h1>
             <p className="mx-auto mt-4 max-w-lg text-base leading-relaxed text-zinc-400">
-              The themes pumping on pump.fun right now, and every coin blasted
+              The themes pumping on pump.fun and bonk.fun right now, and every coin blasted
               off from CoinBlast. Spot the trend, then launch your own into it.
             </p>
           </section>
