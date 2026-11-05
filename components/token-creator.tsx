@@ -117,12 +117,16 @@ export function TokenCreator() {
       clearDraft(CREATE_DRAFT_KEY);
       return;
     }
-    // Never overwrite a stored draft with a pristine, untouched form.
+    // An emptied form (or "Clear form") drops the stored draft, so a refresh
+    // shows a blank form instead of bringing the old one back.
     const pristine =
       wizardStep === 0 &&
       !logoDraft &&
       JSON.stringify(form) === JSON.stringify(INITIAL_FORM);
-    if (pristine) return;
+    if (pristine) {
+      clearDraft(CREATE_DRAFT_KEY);
+      return;
+    }
     const t = setTimeout(() => {
       saveDraft(CREATE_DRAFT_KEY, {
         form,
@@ -166,6 +170,7 @@ export function TokenCreator() {
     phase.step === "confirming";
 
   const onPickLogo = (file: File | null) => {
+    if (fileInputRef.current) fileInputRef.current.value = "";
     setLogoFile(file);
     if (logoPreview) URL.revokeObjectURL(logoPreview);
     setLogoPreview(file ? URL.createObjectURL(file) : null);
@@ -494,25 +499,38 @@ export function TokenCreator() {
               </Field>
             </div>
             <Field label="Logo">
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="flex h-24 w-full items-center justify-center gap-3 rounded-xl border border-dashed border-white/20 bg-black/25 text-sm text-zinc-400 shadow-[inset_0_1.5px_3px_rgba(0,0,0,0.3)] transition-colors hover:border-accent/50 hover:bg-accent/[0.04] hover:text-zinc-200"
-              >
-                {logoPreview ? (
-                  <>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={logoPreview}
-                      alt="Logo preview"
-                      className="size-16 rounded-full object-cover"
-                    />
-                    <span>Change logo</span>
-                  </>
-                ) : (
-                  <span>Click to upload — PNG, JPG, WebP or GIF</span>
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="flex h-24 w-full items-center justify-center gap-3 rounded-xl border border-dashed border-white/20 bg-black/25 text-sm text-zinc-400 shadow-[inset_0_1.5px_3px_rgba(0,0,0,0.3)] transition-colors hover:border-accent/50 hover:bg-accent/[0.04] hover:text-zinc-200"
+                >
+                  {logoPreview ? (
+                    <>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={logoPreview}
+                        alt="Logo preview"
+                        className="size-16 rounded-full object-cover"
+                      />
+                      <span>Change logo</span>
+                    </>
+                  ) : (
+                    <span>Click to upload — PNG, JPG, WebP or GIF</span>
+                  )}
+                </button>
+                {logoPreview && (
+                  <button
+                    type="button"
+                    onClick={() => onPickLogo(null)}
+                    aria-label="Remove logo"
+                    title="Remove logo"
+                    className="absolute right-2 top-2 grid size-7 place-items-center rounded-full border border-white/15 bg-black/60 text-sm text-zinc-300 transition-colors hover:border-red-400/60 hover:text-red-300"
+                  >
+                    ✕
+                  </button>
                 )}
-              </button>
+              </div>
             </Field>
             <button
               type="button"
@@ -522,6 +540,20 @@ export function TokenCreator() {
             >
               {step1Error ?? "Continue →"}
             </button>
+            {(JSON.stringify(form) !== JSON.stringify(INITIAL_FORM) ||
+              logoPreview) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setForm(INITIAL_FORM);
+                  setShowSocials(false);
+                  onPickLogo(null);
+                }}
+                className="justify-self-center text-xs text-zinc-500 underline-offset-4 transition-colors hover:text-zinc-300 hover:underline"
+              >
+                Clear form
+              </button>
+            )}
           </div>
         )}
 
