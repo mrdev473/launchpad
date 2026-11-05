@@ -75,6 +75,42 @@ async function loadRaydium(
   });
 }
 
+/**
+ * Priority fee so the transaction actually lands when Solana is busy — without
+ * one, validators skip it and the blockhash expires ("block height exceeded").
+ * Uses the 75th percentile of recent fees paid for the accounts involved,
+ * clamped so it never costs more than ~0.001 SOL at the given unit limit.
+ */
+const MIN_MICRO_LAMPORTS = 100_000;
+const MAX_MICRO_LAMPORTS = 3_000_000;
+
+async function priorityFee(
+  connection: Connection,
+  units: number,
+  accounts: PublicKey[] = []
+) {
+  let microLamports = MIN_MICRO_LAMPORTS;
+  try {
+    const recent = await connection.getRecentPrioritizationFees({
+      lockedWritableAccounts: accounts,
+    });
+    const fees = recent
+      .map((f) => f.prioritizationFee)
+      .filter((f) => f > 0)
+      .sort((a, b) => a - b);
+    if (fees.length) {
+      const p75 = fees[Math.floor(fees.length * 0.75)];
+      microLamports = Math.min(
+        MAX_MICRO_LAMPORTS,
+        Math.max(MIN_MICRO_LAMPORTS, Math.ceil(p75 * 1.2))
+      );
+    }
+  } catch {
+    // RPC without this method: fall back to the floor fee.
+  }
+  return { units, microLamports };
+}
+
 /** The platform fee as the SDK's tip config: a transfer inside the same tx. */
 function feeTip(fee?: { recipient: PublicKey; sol: number }) {
   if (!fee || fee.sol <= 0) return undefined;
@@ -105,18 +141,54 @@ async function sendAndConfirm(p: {
     );
   }
 
+  const blockhash = p.transaction.message.recentBlockhash;
   const sig = await p.sendTransaction(p.transaction);
-  const latest = await p.connection.getLatestBlockhash();
-  const result = await p.connection.confirmTransaction(
-    { signature: sig, ...latest },
-    "confirmed"
-  );
-  if (result.value.err) {
-    throw new Error(
-      `${p.errorLabel} — ${explainTransactionFailure(result.value.err)}`
-    );
-  }
+  await waitForConfirmation(p.connection, sig, blockhash, p.errorLabel);
   return sig;
+}
+
+/**
+ * Polls until the signature is confirmed, or until the transaction's OWN
+ * blockhash has expired (then it can never land). Checking against a fresh
+ * blockhash instead — as before — could report "expired" for a transaction
+ * that was still valid, or wait on the wrong window.
+ */
+async function waitForConfirmation(
+  connection: Connection,
+  sig: string,
+  blockhash: string,
+  errorLabel: string
+): Promise<void> {
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  for (;;) {
+    const { value } = await connection.getSignatureStatuses([sig]);
+    const status = value[0];
+    if (status?.err) {
+      throw new Error(`${errorLabel} — ${explainTransactionFailure(status.err)}`);
+    }
+    if (
+      status?.confirmationStatus === "confirmed" ||
+      status?.confirmationStatus === "finalized"
+    ) {
+      return;
+    }
+    const valid = await connection
+      .isBlockhashValid(blockhash, { commitment: "confirmed" })
+      .then((r) => r.value)
+      .catch(() => true);
+    if (!valid) {
+      // One last look: it may have landed in the final valid block.
+      await sleep(2_000);
+      const last = (await connection.getSignatureStatuses([sig])).value[0];
+      if (last && !last.err && last.confirmationStatus) return;
+      throw new Error(
+        `${errorLabel} — Solana was too busy and the transaction didn't get ` +
+          `through in time. Nothing was sent and your funds haven't moved. ` +
+          `Please try again.`
+      );
+    }
+    await sleep(2_000);
+  }
 }
 
 /**
@@ -193,6 +265,7 @@ export async function createCpmmPool(
     ownerInfo: { useSOLBalance: true },
     txVersion: TxVersion.V0,
     txTipConfig: feeTip(p.fee),
+    computeBudgetConfig: await priorityFee(p.connection, 400_000),
   });
 
   const poolSig = await sendAndConfirm({
@@ -322,6 +395,9 @@ export async function withdrawCpmmLiquidity(
     closeWsol: true,
     txVersion: TxVersion.V0,
     txTipConfig: feeTip(p.fee),
+    computeBudgetConfig: await priorityFee(p.connection, 300_000, [
+      new PublicKey(p.poolId),
+    ]),
   });
 
   const txId = await sendAndConfirm({
