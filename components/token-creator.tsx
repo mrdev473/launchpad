@@ -272,12 +272,14 @@ export function TokenCreator() {
         throw new Error(explainSimulationError(sim.value.err, sim.value.logs));
 
       let signature: string;
+      let rawTx: Buffer | null = null;
       if (signTransaction) {
         // Phantom's multi-signer guidance: the wallet must sign before any
         // other signer, so the mint keypair signs after, never before.
         const signed = await signTransaction(transaction);
         signed.partialSign(mintKeypair);
-        signature = await connection.sendRawTransaction(signed.serialize());
+        rawTx = signed.serialize();
+        signature = await connection.sendRawTransaction(rawTx);
       } else {
         // Wallets without signTransaction (some mobile ones) can only take
         // pre-signed extra signers.
@@ -287,10 +289,24 @@ export function TokenCreator() {
       }
 
       setPhase({ step: "confirming", signature });
-      const result = await connection.confirmTransaction(
-        { signature, blockhash, lastValidBlockHeight },
-        "confirmed"
-      );
+      // Re-send the signed bytes every 2s until it confirms: a single send can
+      // be dropped on a busy network. Re-sending the same signature is safe —
+      // it can only land once.
+      const resend = rawTx
+        ? setInterval(() => {
+            connection
+              .sendRawTransaction(rawTx!, { skipPreflight: true })
+              .catch(() => {});
+          }, 2_000)
+        : null;
+      const result = await connection
+        .confirmTransaction(
+          { signature, blockhash, lastValidBlockHeight },
+          "confirmed"
+        )
+        .finally(() => {
+          if (resend) clearInterval(resend);
+        });
       if (result.value.err)
         throw new Error(explainTransactionFailure(result.value.err));
 

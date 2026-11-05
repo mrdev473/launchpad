@@ -1,4 +1,5 @@
 import {
+  ComputeBudgetProgram,
   Connection,
   Keypair,
   PublicKey,
@@ -28,6 +29,7 @@ import {
   pack,
   type TokenMetadata,
 } from "@solana/spl-token-metadata";
+import { priorityFee } from "./priority-fee";
 
 export interface CreateTokenParams {
   /** Wallet that pays fees, receives the supply, and holds authorities. */
@@ -64,6 +66,49 @@ export interface CreateTokenResult {
  * mint authority. The caller signs with the payer wallet plus mintKeypair.
  */
 export async function buildCreateTokenTransaction(
+  connection: Connection,
+  params: CreateTokenParams
+): Promise<CreateTokenResult> {
+  // Solana caps a transaction at 1232 bytes, and the on-chain metadata copy
+  // of a long description can exceed it. The full description always lives
+  // in the off-chain metadata JSON (what wallets and DexScreener read), so
+  // shorten only the on-chain copy until the transaction fits.
+  let current = params;
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const result = await buildOnce(connection, current);
+    const overflow = measureSize(result.transaction, params.payer) - TX_SIZE_LIMIT;
+    if (overflow <= 0) return result;
+    const meta = current.additionalMetadata ?? [];
+    const idx = meta.findIndex(([k]) => k === "description");
+    if (idx < 0 || !meta[idx][1]) return result;
+    const desc = meta[idx][1];
+    const keep = Math.max(0, desc.length - overflow - 4);
+    const trimmed = keep > 0 ? `${desc.slice(0, keep).trimEnd()}…` : "";
+    const next = [...meta];
+    if (trimmed) next[idx] = ["description", trimmed];
+    else next.splice(idx, 1);
+    current = { ...current, additionalMetadata: next };
+  }
+  return buildOnce(connection, current);
+}
+
+const TX_SIZE_LIMIT = 1232;
+
+/** Serialized size with both signatures (payer + mint keypair). */
+function measureSize(tx: Transaction, payer: PublicKey): number {
+  const { feePayer, recentBlockhash } = tx;
+  tx.feePayer = feePayer ?? payer;
+  tx.recentBlockhash = recentBlockhash ?? "11111111111111111111111111111111";
+  try {
+    // 1 byte signature count + 2 × 64-byte signatures + the message.
+    return 1 + 2 * 64 + tx.serializeMessage().length;
+  } finally {
+    tx.feePayer = feePayer;
+    tx.recentBlockhash = recentBlockhash;
+  }
+}
+
+async function buildOnce(
   connection: Connection,
   params: CreateTokenParams
 ): Promise<CreateTokenResult> {
@@ -109,6 +154,16 @@ export async function buildCreateTokenTransaction(
   );
 
   const tx = new Transaction();
+
+  // Priority fee so the launch lands even when Solana is congested.
+  // ~45k CU used by a full launch (metadata + all revokes + fee).
+  const budget = await priorityFee(connection, 100_000);
+  tx.add(
+    ComputeBudgetProgram.setComputeUnitLimit({ units: budget.units }),
+    ComputeBudgetProgram.setComputeUnitPrice({
+      microLamports: budget.microLamports,
+    })
+  );
 
   tx.add(
     SystemProgram.createAccount({
