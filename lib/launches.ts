@@ -33,17 +33,51 @@ export const PER_CREATOR = 20;
 const LOCAL_PATH = path.join(process.cwd(), ".uploads", "launches.json");
 const BLOB_PATH = "launches/launches.json";
 
+/**
+ * Reads pick the newest of the legacy fixed-name file and any versioned
+ * files (launches/v-*.json), so a future switch to one-blob-per-write needs
+ * no read-side change.
+ */
+const VERSION_PREFIX = "launches/v-";
+
+async function listVersions() {
+  const { list } = await import("@vercel/blob");
+  const { blobs } = await list({ prefix: "launches/", limit: 1000 });
+  return blobs
+    .filter(
+      (b) => b.pathname === BLOB_PATH || b.pathname.startsWith(VERSION_PREFIX)
+    )
+    .sort((x, y) => +new Date(y.uploadedAt) - +new Date(x.uploadedAt));
+}
+
+/**
+ * Strict read: throws when storage can't be read, so a write never replaces
+ * the history with an empty list after a transient failure.
+ */
+export async function readLaunchesStrict(): Promise<Launch[]> {
+  if (process.env.BLOB_READ_WRITE_TOKEN) {
+    const versions = await listVersions();
+    if (!versions.length) return [];
+    const res = await fetch(versions[0].url, { cache: "no-store" });
+    if (!res.ok) throw new Error(`launches read failed: ${res.status}`);
+    const data: unknown = await res.json();
+    if (!Array.isArray(data)) throw new Error("launches read: not an array");
+    return data as Launch[];
+  }
+  try {
+    return JSON.parse(await readFile(LOCAL_PATH, "utf8")) as Launch[];
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === "ENOENT") return [];
+    throw err;
+  }
+}
+
+/** Display read: never throws (pages show an empty list instead). */
 export async function readLaunches(): Promise<Launch[]> {
   try {
-    if (process.env.BLOB_READ_WRITE_TOKEN) {
-      const { list } = await import("@vercel/blob");
-      const { blobs } = await list({ prefix: BLOB_PATH, limit: 1 });
-      if (!blobs.length) return [];
-      const res = await fetch(blobs[0].url, { cache: "no-store" });
-      return (await res.json()) as Launch[];
-    }
-    return JSON.parse(await readFile(LOCAL_PATH, "utf8")) as Launch[];
-  } catch {
+    return await readLaunchesStrict();
+  } catch (err) {
+    console.error("readLaunches failed:", err);
     return [];
   }
 }
@@ -51,6 +85,8 @@ export async function readLaunches(): Promise<Launch[]> {
 export async function writeLaunches(launches: Launch[]): Promise<void> {
   const json = JSON.stringify(launches);
   if (process.env.BLOB_READ_WRITE_TOKEN) {
+    // TODO(versioned writes): switch to a new blob per write (VERSION_PREFIX)
+    // once a test write is approved — overwrites can be CDN-stale for ~60s.
     const { put } = await import("@vercel/blob");
     await put(BLOB_PATH, json, {
       access: "public",

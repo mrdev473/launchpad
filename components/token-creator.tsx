@@ -325,25 +325,40 @@ export function TokenCreator() {
 
       setPhase({ step: "done", mint: mint.toBase58(), signature });
 
-      // Record the launch for the social-proof wall (fire and forget).
-      fetch("/api/launches", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          mint: mint.toBase58(),
-          creator: publicKey.toBase58(),
-          name: form.name.trim(),
-          symbol: form.symbol.trim().toUpperCase(),
-          image: logoUrl,
-          network,
-          description: form.description.trim() || undefined,
-          supply: supplyDigits,
-          decimals: form.decimals,
-          website: form.website.trim() || undefined,
-          twitter: form.twitter.trim() || undefined,
-          telegram: form.telegram.trim() || undefined,
-        }),
-      }).catch(() => {});
+      // Record the launch for the Launches list. Retried in the background:
+      // right after confirmation the server's RPC may not see the new token
+      // yet (422), or storage may hiccup (503) — one failed POST used to mean
+      // the coin never appeared on the site.
+      const recordBody = JSON.stringify({
+        mint: mint.toBase58(),
+        creator: publicKey.toBase58(),
+        name: form.name.trim(),
+        symbol: form.symbol.trim().toUpperCase(),
+        image: logoUrl,
+        network,
+        description: form.description.trim() || undefined,
+        supply: supplyDigits,
+        decimals: form.decimals,
+        website: form.website.trim() || undefined,
+        twitter: form.twitter.trim() || undefined,
+        telegram: form.telegram.trim() || undefined,
+      });
+      void (async () => {
+        for (let attempt = 0; attempt < 6; attempt++) {
+          if (attempt > 0)
+            await new Promise((r) => setTimeout(r, 3_000 * attempt));
+          try {
+            const res = await fetch("/api/launches", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: recordBody,
+            });
+            if (res.ok || res.status === 400) return;
+          } catch {
+            // network blip — retry
+          }
+        }
+      })();
 
       const confetti = (await import("canvas-confetti")).default;
       confetti({ particleCount: 160, spread: 75, origin: { y: 0.6 } });

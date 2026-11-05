@@ -10,6 +10,7 @@ import {
   MAX_STORED,
   PER_CREATOR,
   readLaunches,
+  readLaunchesStrict,
   writeLaunches,
   type Launch,
 } from "@/lib/launches";
@@ -156,7 +157,18 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Could not verify mint" }, { status: 502 });
   }
 
-  const launches = await readLaunches();
+  let launches: Launch[];
+  try {
+    // Strict: if storage can't be read, refuse to write rather than replace
+    // the whole history with a one-entry list.
+    launches = await readLaunchesStrict();
+  } catch (err) {
+    console.error("launch record: read failed", err);
+    return NextResponse.json(
+      { error: "Storage temporarily unavailable" },
+      { status: 503 }
+    );
+  }
   if (launches.some((l) => l.mint === mint)) {
     return NextResponse.json({ ok: true });
   }
