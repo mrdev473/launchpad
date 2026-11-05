@@ -160,6 +160,10 @@ export function PoolCreator() {
 
   const feeTotal = FEE_WALLET ? POOL_FEE_SOL : POOL_FEE_SOL; // displayed either way
   const costTotal = RAYDIUM_POOL_FEE_SOL + POOL_RENT_SOL + feeTotal;
+  const pairedSol =
+    Number.isFinite(Number(solAmount)) && Number(solAmount) > 0
+      ? Number(solAmount)
+      : 0;
 
   const validationError = useMemo(() => {
     if (!mintValid) return "Pick or paste a token mint address";
@@ -470,6 +474,16 @@ export function PoolCreator() {
         {/* Cost breakdown */}
         <dl className="grid gap-1.5 rounded-lg border border-white/10 bg-white/[0.02] p-4 text-sm">
           <div className="flex justify-between">
+            <dt className="text-zinc-500">
+              Your SOL in the pool{" "}
+              <span className="text-zinc-600">(withdrawable)</span>
+            </dt>
+            <dd className="font-mono font-medium">
+              {pairedSol.toLocaleString("en-US", { maximumFractionDigits: 9 })}{" "}
+              SOL
+            </dd>
+          </div>
+          <div className="flex justify-between">
             <dt className="text-zinc-500">Raydium pool fee</dt>
             <dd className="font-mono font-medium">{RAYDIUM_POOL_FEE_SOL} SOL</dd>
           </div>
@@ -484,8 +498,15 @@ export function PoolCreator() {
             </dd>
           </div>
           <div className="mt-1 flex justify-between border-t border-white/10 pt-2">
-            <dt className="text-zinc-400">Total (plus your paired SOL)</dt>
-            <dd className="font-mono font-bold">~{costTotal.toFixed(2)} SOL</dd>
+            <dt className="text-zinc-400">Total from your wallet</dt>
+            <dd className="font-mono font-bold">
+              ~
+              {(pairedSol + costTotal).toLocaleString("en-US", {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 9,
+              })}{" "}
+              SOL
+            </dd>
           </div>
         </dl>
 
