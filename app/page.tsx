@@ -117,7 +117,7 @@ export default function Home() {
             <h2 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">
               How it works
             </h2>
-            <ol className="mt-8 grid gap-4 sm:grid-cols-3">
+            <ol className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
               {STEPS.map(({ n, title, body }) => (
                 <li
                   key={n}

@@ -506,7 +506,7 @@ export function TokenCreator() {
               className="hidden"
               onChange={(e) => onPickLogo(e.target.files?.[0] ?? null)}
             />
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field label="Coin name" hint={`${form.name.length}/32`}>
                 <input
                   className={inputCls}
