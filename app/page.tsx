@@ -96,9 +96,9 @@ export default function Home() {
 
             <dl className="mt-10 grid grid-cols-3 divide-x divide-white/10 border-t border-white/10 pt-6">
               {STATS.map(({ value, caption }) => (
-                <div key={value} className="px-4">
+                <div key={value} className="px-2 sm:px-4">
                   <dt className="sr-only">{caption}</dt>
-                  <dd className="font-mono text-lg font-bold text-accent sm:text-xl">
+                  <dd className="font-mono text-base font-bold text-accent sm:text-xl">
                     {value}
                   </dd>
                   <dd className="mt-1 text-xs leading-snug text-zinc-500">

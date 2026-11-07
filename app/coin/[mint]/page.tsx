@@ -106,7 +106,7 @@ export default async function CoinPage(props: PageProps<"/coin/[mint]">) {
                     <dt className="font-mono text-[10px] uppercase tracking-[0.15em] text-zinc-500">
                       Supply
                     </dt>
-                    <dd className="mt-1 truncate font-mono text-sm font-bold text-accent">
+                    <dd className="mt-1 break-all font-mono text-xs font-bold text-accent sm:text-sm">
                       {formatSupply(launch.supply)}
                     </dd>
                   </div>

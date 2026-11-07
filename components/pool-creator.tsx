@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useConnection, useWallet } from "@solana/wallet-adapter-react";
-import { useWalletModal } from "@solana/wallet-adapter-react-ui";
+import { useConnectWallet } from "@/components/mobile-wallet-button";
 import { LAMPORTS_PER_SOL, PublicKey } from "@solana/web3.js";
 import { createCpmmPool, RAYDIUM_POOL_FEE_SOL } from "@/lib/pool";
 import { formatRaw, parseAmount } from "@/lib/amount";
@@ -39,7 +39,7 @@ interface PoolDraft {
 export function PoolCreator() {
   const { connection } = useConnection();
   const { publicKey, sendTransaction, connected } = useWallet();
-  const { setVisible: openWalletModal } = useWalletModal();
+  const { setVisible: openWalletModal } = useConnectWallet();
   const { network } = useNetwork();
   const searchParams = useSearchParams();
 

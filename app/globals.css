@@ -217,3 +217,30 @@ body::after {
 .wallet-adapter-modal-title {
   color: #fafafa !important;
 }
+
+/* ——— Phones ——— */
+@media (max-width: 639px) {
+  /* iOS zooms the page into any field under 16px — keep fields at 16px */
+  .field-input,
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+
+  /* Compact wallet button so logo + button + menu fit on a 360px screen */
+  .site-wallet .wallet-adapter-button-trigger {
+    padding: 0 1rem !important;
+    font-size: 0.8125rem !important;
+  }
+  .site-wallet .wallet-adapter-button-start-icon {
+    margin-right: 0.375rem !important;
+    width: 18px !important;
+    height: 18px !important;
+  }
+}
+
+/* Wallet picker fits small screens */
+.wallet-adapter-modal-wrapper {
+  max-width: calc(100vw - 2rem) !important;
+}

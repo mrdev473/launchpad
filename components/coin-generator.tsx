@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useConnection, useWallet } from "@solana/wallet-adapter-react";
-import { useWalletModal } from "@solana/wallet-adapter-react-ui";
+import { useConnectWallet } from "@/components/mobile-wallet-button";
 import {
   LAMPORTS_PER_SOL,
   PublicKey,
@@ -54,7 +54,7 @@ export function CoinGenerator({
 }) {
   const { connection } = useConnection();
   const { publicKey, sendTransaction } = useWallet();
-  const { setVisible: openWalletModal } = useWalletModal();
+  const { setVisible: openWalletModal } = useConnectWallet();
 
   const [idea, setIdea] = useState("");
   const [busy, setBusy] = useState(false);

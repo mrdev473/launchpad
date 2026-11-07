@@ -201,7 +201,7 @@ export function CopyCoins() {
         </p>
       )}
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-2">
+      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
         {state === "loading"
           ? [0, 1, 2, 3].map((i) => (
               <div
@@ -222,7 +222,7 @@ export function CopyCoins() {
           : coins.map((coin) => (
               <div
                 key={coin.mint}
-                className="flex flex-col rounded-xl border border-white/10 bg-white/[0.03] p-5 transition-colors hover:border-accent/30"
+                className="flex min-w-0 flex-col rounded-xl border border-white/10 bg-white/[0.03] p-4 transition-colors hover:border-accent/30 sm:p-5"
               >
                 <div className="flex items-start justify-between gap-3">
                   <a
@@ -274,7 +274,7 @@ export function CopyCoins() {
                   </div>
                 </div>
                 {coin.description && (
-                  <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-zinc-400">
+                  <p className="mt-3 line-clamp-2 break-words text-sm leading-relaxed text-zinc-400">
                     {coin.description}
                   </p>
                 )}

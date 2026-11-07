@@ -86,18 +86,18 @@ export function CurrentMeta() {
         </span>
         Live from pump.fun &amp; bonk.fun
       </p>
-      <div className="mt-3 flex items-baseline justify-between gap-4">
+      <div className="mt-3 flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
         <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
           The current meta
         </h2>
         {data && (
-          <p className="shrink-0 text-xs text-zinc-600">
+          <p className="text-xs text-zinc-600 sm:shrink-0">
             AI-clustered from trending &amp; new launches · updated{" "}
             {timeAgo(data.generatedAt)} ago
           </p>
         )}
       </div>
-      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {!data
           ? [0, 1, 2].map((i) => (
               <div

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useConnection, useWallet } from "@solana/wallet-adapter-react";
-import { useWalletModal } from "@solana/wallet-adapter-react-ui";
+import { useConnectWallet } from "@/components/mobile-wallet-button";
 import { PublicKey } from "@solana/web3.js";
 import {
   findPoolPosition,
@@ -32,7 +32,7 @@ const PCT_PRESETS = [25, 50, 75, 100] as const;
 export function LiquidityManager() {
   const { connection } = useConnection();
   const { publicKey, sendTransaction, connected } = useWallet();
-  const { setVisible: openWalletModal } = useWalletModal();
+  const { setVisible: openWalletModal } = useConnectWallet();
   const { network } = useNetwork();
   const searchParams = useSearchParams();
 

@@ -3,6 +3,7 @@
 import { createContext, useContext, type ReactNode } from "react";
 import { ConnectionProvider, WalletProvider } from "@solana/wallet-adapter-react";
 import { WalletModalProvider } from "@solana/wallet-adapter-react-ui";
+import { WalletSheetProvider } from "@/components/mobile-wallet-button";
 import { rpcEndpoint, type Network } from "@/lib/network";
 
 import "@solana/wallet-adapter-react-ui/styles.css";
@@ -27,7 +28,9 @@ export function SolanaProviders({ children }: { children: ReactNode }) {
         {/* Empty wallets array: modern wallets (Phantom, Solflare, Backpack)
             self-register through the Wallet Standard and are auto-detected. */}
         <WalletProvider wallets={[]} autoConnect>
-          <WalletModalProvider>{children}</WalletModalProvider>
+          <WalletModalProvider>
+            <WalletSheetProvider>{children}</WalletSheetProvider>
+          </WalletModalProvider>
         </WalletProvider>
       </ConnectionProvider>
     </NetworkContext.Provider>

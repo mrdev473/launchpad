@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useConnection, useWallet } from "@solana/wallet-adapter-react";
-import { useWalletModal } from "@solana/wallet-adapter-react-ui";
+import { useConnectWallet } from "@/components/mobile-wallet-button";
 import { LAMPORTS_PER_SOL, PublicKey } from "@solana/web3.js";
 import { buildCreateTokenTransaction } from "@/lib/token";
 import {
@@ -57,7 +57,7 @@ export function TokenCreator() {
   const { connection } = useConnection();
   const { publicKey, sendTransaction, signTransaction, connected } =
     useWallet();
-  const { setVisible: openWalletModal } = useWalletModal();
+  const { setVisible: openWalletModal } = useConnectWallet();
   const { network } = useNetwork();
 
   const [wizardStep, setWizardStep] = useState(0);
@@ -851,9 +851,9 @@ function Field({
 }) {
   return (
     <label className="grid gap-1.5">
-      <span className="flex items-baseline justify-between text-sm font-medium text-zinc-300">
+      <span className="flex items-baseline justify-between gap-3 text-sm font-medium text-zinc-300">
         {label}
-        {hint && <span className="text-xs text-zinc-600">{hint}</span>}
+        {hint && <span className="text-right text-xs text-zinc-600">{hint}</span>}
       </span>
       {children}
     </label>
