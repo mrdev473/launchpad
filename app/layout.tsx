@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import Script from "next/script";
 import "./globals.css";
 import { SolanaProviders } from "@/components/solana-providers";
 import { SiteHeader } from "@/components/site-header";
@@ -49,6 +50,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {children}
         </SolanaProviders>
       </body>
+      {/* Advendo Media tracking tag — loads on every page */}
+      <Script
+        src="https://www.advendomedia.com/t.js?ws=56467845-cd17-4e6a-ab15-425038bb3dbb"
+        strategy="afterInteractive"
+      />
     </html>
   );
 }
