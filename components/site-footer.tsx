@@ -27,6 +27,14 @@ export function SiteFooter() {
           >
             All launches
           </Link>
+          <a
+            href="https://github.com/mrdev473/launchpad"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="transition-colors hover:text-zinc-100"
+          >
+            Open Source (GitHub) ↗
+          </a>
           <FeedbackWidget inline />
         </nav>
         <p className="max-w-2xl text-zinc-600">

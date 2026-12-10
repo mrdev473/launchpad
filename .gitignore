@@ -42,3 +42,4 @@ next-env.d.ts
 scripts/.devnet-test-keypair.json
 .uploads/
 .env*.local
+keys/
