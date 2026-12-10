@@ -75,18 +75,17 @@ export default function Home() {
   return (
     <main className="relative flex-1">
       <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
-        {/* ——— Hero: compact above the fold on mobile & desktop ——— */}
-        <section className="mx-auto max-w-2xl pb-10 pt-7 text-center sm:pt-12">
-          <h1 className="text-3xl font-bold leading-tight tracking-tight text-zinc-100 sm:text-5xl">
-            Launch your Solana coin{" "}
-            <span className="text-accent">in seconds.</span>
+        {/* ——— Hero: compact single-line title & subhead above the fold ——— */}
+        <section className="mx-auto max-w-2xl pb-10 pt-6 text-center sm:pt-9">
+          <h1 className="text-3xl font-bold leading-tight tracking-tight text-zinc-100 sm:text-[40px]">
+            Launch Your{" "}
+            <span className="text-accent">Solana Coin</span>
           </h1>
-          <p className="mx-auto mt-2.5 max-w-md text-sm leading-relaxed text-zinc-400 sm:text-[15px]">
-            No code. Non-custodial. 100% of supply mints straight to your
-            wallet.
+          <p className="mx-auto mt-2 max-w-lg text-sm text-zinc-400">
+            Create your token in seconds. No coding required.
           </p>
 
-          <div id="create" className="mt-6 scroll-mt-28 text-left sm:mt-8">
+          <div id="create" className="mt-5 scroll-mt-28 text-left sm:mt-6">
             <TokenCreator />
           </div>
 
