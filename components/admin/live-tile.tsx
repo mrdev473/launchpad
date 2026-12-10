@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 
-/** "Live now" stat tile — seeded server-side, then re-polled every 15s so
- *  the number stays current while the dashboard is open. */
+/** Compact live-visitor pill for the admin header — seeded server-side,
+ *  then re-polled every 15s while the dashboard is open. */
 export function LiveTile({ initial }: { initial: number }) {
   const [live, setLive] = useState(initial);
 
@@ -20,16 +20,15 @@ export function LiveTile({ initial }: { initial: number }) {
   }, []);
 
   return (
-    <div className="rounded-xl border border-white/10 bg-white/[0.03] p-5">
-      <p className="flex items-center gap-2 text-xs text-zinc-500">
-        <span className="relative flex h-2 w-2">
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-60" />
-          <span className="relative inline-flex h-2 w-2 rounded-full bg-accent" />
-        </span>
-        Live now
-      </p>
-      <p className="mt-1 text-2xl font-bold tabular-nums text-accent">{live}</p>
-      <p className="mt-0.5 text-xs text-zinc-600">on the site right now</p>
-    </div>
+    <span className="inline-flex items-center gap-2 rounded-lg border border-accent/25 bg-[#141c19] px-3 py-1.5 text-xs font-medium text-zinc-200">
+      <span className="relative flex size-2">
+        <span className="absolute inline-flex size-full animate-ping rounded-full bg-accent opacity-65" />
+        <span className="relative inline-flex size-2 rounded-full bg-accent" />
+      </span>
+      <span className="font-mono font-bold tabular-nums text-accent">
+        {live}
+      </span>
+      <span className="text-zinc-400">live now</span>
+    </span>
   );
 }
