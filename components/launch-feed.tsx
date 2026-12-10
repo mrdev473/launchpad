@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import type { Launch } from "@/lib/launches";
 import { LaunchList } from "./launch-list";
 
@@ -54,12 +55,12 @@ export function LaunchFeed({
       <LaunchList launches={launches} />
       {viewAllHref && total > launches.length && (
         <p className="mt-3 text-right text-sm">
-          <a
+          <Link
             href={viewAllHref}
             className="text-zinc-500 transition-colors hover:text-accent"
           >
             View all {total} launches →
-          </a>
+          </Link>
         </p>
       )}
     </section>

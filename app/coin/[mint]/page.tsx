@@ -57,15 +57,16 @@ export default async function CoinPage(props: PageProps<"/coin/[mint]">) {
   if (!launch) notFound();
 
   const mainnet = launch.network === "mainnet-beta";
+  const safeUrl = (v?: string) =>
+    v && /^https?:\/\//i.test(v.trim()) ? v.trim() : "";
   const socials: [string, string][] = [
-    ["Website", launch.website ?? ""],
-    ["Twitter / X", launch.twitter ?? ""],
-    ["Telegram", launch.telegram ?? ""],
+    ["Website", safeUrl(launch.website)],
+    ["Twitter / X", safeUrl(launch.twitter)],
+    ["Telegram", safeUrl(launch.telegram)],
   ].filter((s): s is [string, string] => Boolean(s[1]));
 
   return (
-    <>
-      <main className="relative flex-1">
+    <main className="relative flex-1">
         <div
           aria-hidden
           className="hero-glow pointer-events-none absolute inset-x-0 top-0 h-[520px]"
@@ -179,16 +180,7 @@ export default async function CoinPage(props: PageProps<"/coin/[mint]">) {
               </Link>
             </div>
           </section>
-        </div>
-      </main>
-
-      <footer className="border-t border-white/[0.07] py-8 text-center text-xs leading-relaxed text-zinc-600">
-        <p className="mx-auto max-w-2xl px-4">
-          CoinBlast is a token-creation tool, not financial advice. A token
-          listing here is not an endorsement. Trading crypto is risky — do your
-          own research.
-        </p>
-      </footer>
-    </>
+      </div>
+    </main>
   );
 }

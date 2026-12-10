@@ -27,18 +27,31 @@ export const MAX_REPORTS = 500;
 const LOCAL_PATH = path.join(process.cwd(), ".uploads", "reports.json");
 const BLOB_PATH = "reports/reports.json";
 
+async function readReportsStrict(): Promise<Report[]> {
+  if (process.env.BLOB_READ_WRITE_TOKEN) {
+    const { list } = await import("@vercel/blob");
+    const { blobs } = await list({ prefix: BLOB_PATH, limit: 1 });
+    if (!blobs.length) return [];
+    const res = await fetch(blobs[0].url, { cache: "no-store" });
+    if (!res.ok) throw new Error(`reports read failed: ${res.status}`);
+    const data: unknown = await res.json();
+    if (!Array.isArray(data)) throw new Error("reports read: not an array");
+    return data as Report[];
+  }
+  try {
+    return JSON.parse(await readFile(LOCAL_PATH, "utf8")) as Report[];
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === "ENOENT") return [];
+    throw err;
+  }
+}
+
 /** Newest first — maintained by addReport's unshift. */
 export async function readReports(): Promise<Report[]> {
   try {
-    if (process.env.BLOB_READ_WRITE_TOKEN) {
-      const { list } = await import("@vercel/blob");
-      const { blobs } = await list({ prefix: BLOB_PATH, limit: 1 });
-      if (!blobs.length) return [];
-      const res = await fetch(blobs[0].url, { cache: "no-store" });
-      return (await res.json()) as Report[];
-    }
-    return JSON.parse(await readFile(LOCAL_PATH, "utf8")) as Report[];
-  } catch {
+    return await readReportsStrict();
+  } catch (err) {
+    console.error("readReports failed:", err);
     return [];
   }
 }
@@ -68,7 +81,7 @@ export async function addReport(
     createdAt: Date.now(),
     status: "open",
   };
-  const reports = await readReports();
+  const reports = await readReportsStrict();
   reports.unshift(full);
   await writeReports(reports.slice(0, MAX_REPORTS));
   return full;
@@ -79,7 +92,7 @@ export async function setReportStatus(
   id: string,
   status: ReportStatus
 ): Promise<boolean> {
-  const reports = await readReports();
+  const reports = await readReportsStrict();
   const report = reports.find((r) => r.id === id);
   if (!report) return false;
   report.status = status;

@@ -12,7 +12,21 @@ const burst =
  *  so the logo is fetched with a hard timeout and inlined — or dropped. */
 async function logoDataUrl(url: string): Promise<string | null> {
   try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(3000) });
+    const parsed = new URL(url);
+    if (
+      parsed.protocol !== "https:" ||
+      /^[\d.]+$/.test(parsed.hostname) ||
+      parsed.hostname.includes(":") ||
+      parsed.hostname === "localhost" ||
+      parsed.hostname.endsWith(".local") ||
+      parsed.hostname.endsWith(".internal")
+    ) {
+      return null;
+    }
+    const res = await fetch(parsed.href, {
+      signal: AbortSignal.timeout(3000),
+      redirect: "error",
+    });
     if (!res.ok) return null;
     const type = res.headers.get("content-type") ?? "image/png";
     if (!type.startsWith("image/")) return null;

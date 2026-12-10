@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useWallet } from "@solana/wallet-adapter-react";
 import {
   loadMyTokens,
@@ -40,22 +41,39 @@ export function MyCoins() {
 
   // localStorage is client-only: load after mount, refresh on changes.
   useEffect(() => {
-    const refresh = () =>
-      setLocal(loadMyTokens().filter((t) => t.network === network));
-    refresh();
+    let cancelled = false;
+    const refresh = () => {
+      if (!cancelled) {
+        setLocal(loadMyTokens().filter((t) => t.network === network));
+      }
+    };
+    Promise.resolve().then(refresh);
     window.addEventListener(MY_TOKENS_EVENT, refresh);
-    return () => window.removeEventListener(MY_TOKENS_EVENT, refresh);
+    return () => {
+      cancelled = true;
+      window.removeEventListener(MY_TOKENS_EVENT, refresh);
+    };
   }, [network]);
 
   useEffect(() => {
+    let cancelled = false;
     if (!publicKey) {
-      setWalletLaunches([]);
-      return;
+      Promise.resolve().then(() => {
+        if (!cancelled) setWalletLaunches([]);
+      });
+      return () => {
+        cancelled = true;
+      };
     }
     fetch(`/api/launches?creator=${publicKey.toBase58()}&network=${network}`)
       .then((r) => r.json())
-      .then((d) => setWalletLaunches(d.launches ?? []))
+      .then((d) => {
+        if (!cancelled) setWalletLaunches(d.launches ?? []);
+      })
       .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
   }, [publicKey, network]);
 
   const coins = useMemo<OwnedCoin[]>(() => {
@@ -139,12 +157,12 @@ export function MyCoins() {
               {copied === t.mint ? "Copied ✓" : t.mint}
             </button>
             <div className="mt-3 flex flex-wrap gap-2 text-xs">
-              <a
+              <Link
                 className="btn-secondary px-3 py-1.5 text-xs"
                 href={`/coin/${t.mint}`}
               >
                 View coin page →
-              </a>
+              </Link>
               <a
                 className="btn-secondary px-3 py-1.5 text-xs"
                 href={xIntentUrl(t.symbol, t.mint)}
@@ -161,18 +179,18 @@ export function MyCoins() {
               >
                 Solscan ↗
               </a>
-              <a
+              <Link
                 className="btn-secondary px-3 py-1.5 text-xs"
                 href={`/liquidity?mint=${t.mint}`}
               >
                 Create pool
-              </a>
-              <a
+              </Link>
+              <Link
                 className="btn-secondary px-3 py-1.5 text-xs"
                 href={`/liquidity?tab=withdraw&mint=${t.mint}`}
               >
                 Withdraw liquidity
-              </a>
+              </Link>
             </div>
           </li>
         ))}

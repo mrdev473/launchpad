@@ -53,6 +53,7 @@ export async function GET(req: NextRequest) {
       const res = await fetch(candidate, {
         signal: AbortSignal.timeout(10_000),
         headers: { accept: "image/*" },
+        redirect: "error",
       });
       if (!res.ok) continue;
       const type = res.headers.get("content-type") ?? "";

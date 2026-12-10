@@ -74,20 +74,26 @@ export async function buildCreateTokenTransaction(
   // in the off-chain metadata JSON (what wallets and DexScreener read), so
   // shorten only the on-chain copy until the transaction fits.
   let current = params;
-  for (let attempt = 0; attempt < 6; attempt++) {
+  for (let attempt = 0; attempt < 8; attempt++) {
     const result = await buildOnce(connection, current);
     const overflow = measureSize(result.transaction, params.payer) - TX_SIZE_LIMIT;
     if (overflow <= 0) return result;
     const meta = current.additionalMetadata ?? [];
+    if (meta.length === 0) return result;
     const idx = meta.findIndex(([k]) => k === "description");
-    if (idx < 0 || !meta[idx][1]) return result;
-    const desc = meta[idx][1];
-    const keep = Math.max(0, desc.length - overflow - 4);
-    const trimmed = keep > 0 ? `${desc.slice(0, keep).trimEnd()}…` : "";
-    const next = [...meta];
-    if (trimmed) next[idx] = ["description", trimmed];
-    else next.splice(idx, 1);
-    current = { ...current, additionalMetadata: next };
+    if (idx >= 0 && meta[idx][1]) {
+      const desc = meta[idx][1];
+      const keep = Math.max(0, desc.length - overflow - 4);
+      const trimmed = keep > 0 ? `${desc.slice(0, keep).trimEnd()}…` : "";
+      const next = [...meta];
+      if (trimmed) next[idx] = ["description", trimmed];
+      else next.splice(idx, 1);
+      current = { ...current, additionalMetadata: next };
+    } else {
+      // Description is already gone; drop optional on-chain social entries one
+      // by one (they remain in the off-chain metadata JSON).
+      current = { ...current, additionalMetadata: meta.slice(0, -1) };
+    }
   }
   return buildOnce(connection, current);
 }

@@ -11,7 +11,7 @@ type Phase = "idle" | "sending" | "sent";
  * dialog (the site has no modal component or UI library). Submissions land in
  * the reports store and show up on /admin.
  */
-export function FeedbackWidget() {
+export function FeedbackWidget({ inline = false }: { inline?: boolean }) {
   const { publicKey } = useWallet();
   const [open, setOpen] = useState(false);
   const [category, setCategory] = useState<Category>("bug");
@@ -81,9 +81,13 @@ export function FeedbackWidget() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="btn-secondary fixed bottom-4 right-4 z-30 h-9 px-3 text-xs shadow-lg shadow-black/40 sm:bottom-5 sm:right-5 sm:h-10 sm:px-4 sm:text-sm"
+        className={
+          inline
+            ? "cursor-pointer text-zinc-400 transition-colors hover:text-accent"
+            : "btn-secondary fixed bottom-4 right-4 z-30 h-9 px-3 text-xs shadow-lg shadow-black/40 sm:bottom-5 sm:right-5 sm:h-10 sm:px-4 sm:text-sm"
+        }
       >
-        🐛 Bug / question
+        {inline ? "Bug / question" : "🐛 Bug / question"}
       </button>
 
       {open && (

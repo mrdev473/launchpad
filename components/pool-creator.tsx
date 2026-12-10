@@ -57,13 +57,20 @@ export function PoolCreator() {
   // Restore any saved draft once on mount. An explicit ?mint= in the URL
   // (e.g. arriving from the launch success screen) wins over the draft.
   useEffect(() => {
-    const draft = loadDraft<PoolDraft>(DRAFT_KEY);
-    if (draft) {
-      if (draft.mint && !searchParams.get("mint")) setMintInput(draft.mint);
-      if (draft.tokenAmount) setTokenAmount(draft.tokenAmount);
-      if (draft.solAmount) setSolAmount(draft.solAmount);
-    }
-    draftRestored.current = true;
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (cancelled) return;
+      const draft = loadDraft<PoolDraft>(DRAFT_KEY);
+      if (draft) {
+        if (draft.mint && !searchParams.get("mint")) setMintInput(draft.mint);
+        if (draft.tokenAmount) setTokenAmount(draft.tokenAmount);
+        if (draft.solAmount) setSolAmount(draft.solAmount);
+      }
+      draftRestored.current = true;
+    });
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -97,16 +104,30 @@ export function PoolCreator() {
 
   const selectedLaunch = launches.find((l) => l.mint === mintInput.trim());
 
-  const [rpcBlocked, setRpcBlocked] = useState(false);
+  const [mintStatus, setMintStatus] = useState<
+    "idle" | "loading" | "found" | "notfound" | "rpc-blocked"
+  >("idle");
 
   // Mint decimals + balances.
   useEffect(() => {
-    setDecimals(null);
-    setTokenBalance(null);
-    setRpcBlocked(false);
-    if (!mintValid || !publicKey) return;
     let cancelled = false;
+    if (!mintValid || !publicKey) {
+      Promise.resolve().then(() => {
+        if (cancelled) return;
+        setDecimals(null);
+        setTokenBalance(null);
+        setMintStatus("idle");
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
     (async () => {
+      await Promise.resolve();
+      if (cancelled) return;
+      setDecimals(null);
+      setTokenBalance(null);
+      setMintStatus("loading");
       try {
         const { getMint, getAssociatedTokenAddressSync, TOKEN_2022_PROGRAM_ID } =
           await import("@solana/spl-token");
@@ -119,6 +140,7 @@ export function PoolCreator() {
         );
         if (cancelled) return;
         setDecimals(mintInfo.decimals);
+        setMintStatus("found");
         const ata = getAssociatedTokenAddressSync(
           mintKey,
           publicKey,
@@ -134,7 +156,11 @@ export function PoolCreator() {
           setDecimals(null);
           // The public mainnet RPC 403s browser requests — surface that
           // instead of pretending the token doesn't exist.
-          setRpcBlocked(/403|failed to fetch|forbidden/i.test(String(e)));
+          setMintStatus(
+            /403|failed to fetch|forbidden/i.test(String(e))
+              ? "rpc-blocked"
+              : "notfound"
+          );
         }
       }
     })();
@@ -144,31 +170,42 @@ export function PoolCreator() {
   }, [mintInput, mintValid, publicKey, connection]);
 
   useEffect(() => {
+    let cancelled = false;
     if (!publicKey) {
-      setSolBalance(null);
-      return;
+      Promise.resolve().then(() => {
+        if (!cancelled) setSolBalance(null);
+      });
+      return () => {
+        cancelled = true;
+      };
     }
     connection
       .getBalance(publicKey)
-      .then((b) => setSolBalance(b / LAMPORTS_PER_SOL))
+      .then((b) => {
+        if (!cancelled) setSolBalance(b / LAMPORTS_PER_SOL);
+      })
       .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
   }, [publicKey, connection]);
 
   const tokenRaw =
     decimals !== null ? parseAmount(tokenAmount, decimals) : null;
   const solRaw = parseAmount(solAmount, 9);
 
-  const feeTotal = FEE_WALLET ? POOL_FEE_SOL : POOL_FEE_SOL; // displayed either way
+  const feeTotal = POOL_FEE_SOL;
   const costTotal = RAYDIUM_POOL_FEE_SOL + POOL_RENT_SOL + feeTotal;
+  const cleanSolNum = Number(solAmount.replace(/,/g, "").trim());
+  const cleanTokenNum = Number(tokenAmount.replace(/,/g, "").trim());
   const pairedSol =
-    Number.isFinite(Number(solAmount)) && Number(solAmount) > 0
-      ? Number(solAmount)
-      : 0;
+    Number.isFinite(cleanSolNum) && cleanSolNum > 0 ? cleanSolNum : 0;
 
   const validationError = useMemo(() => {
     if (!mintValid) return "Pick or paste a token mint address";
+    if (mintStatus === "loading") return "Checking token on-chain…";
     if (decimals === null)
-      return rpcBlocked
+      return mintStatus === "rpc-blocked"
         ? "RPC unavailable — the site needs its own RPC key (see README)"
         : "Token not found (is it a Token-2022 mint?)";
     if (!tokenRaw || tokenRaw <= 0n) return "Enter a token amount";
@@ -181,24 +218,29 @@ export function PoolCreator() {
     if (!solRaw || solRaw <= 0n) return "Enter the SOL to pair";
     if (
       solBalance !== null &&
-      Number(solAmount) > Math.max(0, solBalance - SOL_BUFFER)
+      pairedSol > Math.max(0, solBalance - SOL_BUFFER)
     )
       return `Leave ~${SOL_BUFFER.toFixed(2)} SOL for fees & rent`;
     return null;
   }, [
     mintValid,
+    mintStatus,
     decimals,
     tokenRaw,
     tokenBalance,
     solRaw,
-    solAmount,
+    pairedSol,
     solBalance,
-    rpcBlocked,
   ]);
 
   const price =
-    tokenRaw && solRaw && tokenRaw > 0n && Number(tokenAmount) > 0
-      ? Number(solAmount) / Number(tokenAmount.replace(/,/g, ""))
+    tokenRaw &&
+    solRaw &&
+    tokenRaw > 0n &&
+    Number.isFinite(cleanTokenNum) &&
+    cleanTokenNum > 0 &&
+    pairedSol > 0
+      ? pairedSol / cleanTokenNum
       : null;
 
   const busy =

@@ -11,17 +11,35 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+import {
+  CREATE_DRAFT_KEY,
+  encodeDraftParam,
+  type CreateDraft,
+} from "@/lib/create-draft";
+import { loadDraft } from "@/lib/draft";
 
 // Phone browsers (Safari, Chrome on iPhone) have no wallet extension, so the
 // standard "Select Wallet" modal has nothing to offer. Wallet apps ship their
 // own in-app browser instead: these universal links reopen this exact page
-// inside Phantom or Solflare, where the wallet is detected normally.
+// inside Phantom or Solflare, carrying over any typed coin draft via ?d= so
+// the user doesn't start from scratch in the wallet's separate localStorage.
 function walletLinks(): { name: string; href: string }[] {
-  const url = encodeURIComponent(window.location.href);
+  const target = new URL(window.location.href);
+  if (target.pathname === "/") {
+    const draft = loadDraft<CreateDraft>(CREATE_DRAFT_KEY);
+    if (draft?.form) {
+      const encoded = encodeDraftParam(draft.form);
+      if (encoded) target.searchParams.set("d", encoded);
+    }
+  }
+  const url = encodeURIComponent(target.toString());
   const ref = encodeURIComponent(window.location.origin);
   return [
     { name: "Phantom", href: `https://phantom.app/ul/browse/${url}?ref=${ref}` },
-    { name: "Solflare", href: `https://solflare.com/ul/v1/browse/${url}?ref=${ref}` },
+    {
+      name: "Solflare",
+      href: `https://solflare.com/ul/v1/browse/${url}?ref=${ref}`,
+    },
   ];
 }
 
@@ -82,8 +100,8 @@ export function WalletSheetProvider({ children }: { children: ReactNode }) {
             <h2 className="text-lg font-bold">Open in your wallet app</h2>
             <p className="mt-2 text-sm leading-relaxed text-zinc-400">
               On a phone, CoinBlast runs inside your wallet&apos;s built-in
-              browser. Tap your wallet — this page opens there, ready to
-              connect.
+              browser. Tap your wallet — this page opens there with your coin
+              details carried over, ready to connect.
             </p>
             <div className="mt-5 grid gap-2.5">
               {walletLinks().map((w) => (

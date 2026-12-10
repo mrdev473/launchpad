@@ -22,11 +22,15 @@ export function usePickerTokens(): PickerToken[] {
   const [tokens, setTokens] = useState<PickerToken[]>([]);
 
   useEffect(() => {
-    if (!publicKey) {
-      setTokens([]);
-      return;
-    }
     let cancelled = false;
+    if (!publicKey) {
+      Promise.resolve().then(() => {
+        if (!cancelled) setTokens([]);
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
     (async () => {
       let registry: PickerToken[] = [];
       try {

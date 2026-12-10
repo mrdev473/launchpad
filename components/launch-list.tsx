@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Launch } from "@/lib/launches";
 import { timeAgo } from "@/lib/time-ago";
 
@@ -10,7 +11,7 @@ export function LaunchList({ launches }: { launches: Launch[] }) {
     <ul className="divide-y divide-white/5 rounded-xl border border-white/10 bg-white/[0.03]">
       {launches.map((l) => (
         <li key={l.mint}>
-          <a
+          <Link
             href={`/coin/${l.mint}`}
             className="flex items-center gap-3 px-4 py-2.5 text-sm transition-colors hover:bg-pos/5"
           >
@@ -35,7 +36,7 @@ export function LaunchList({ launches }: { launches: Launch[] }) {
               </span>
             )}
             <span className="shrink-0 text-xs text-zinc-600">view →</span>
-          </a>
+          </Link>
         </li>
       ))}
     </ul>

@@ -151,8 +151,9 @@ export function CurrentMeta() {
                         {coin.image && !brokenImages.includes(coin.mint) ? (
                           /* eslint-disable-next-line @next/next/no-img-element */
                           <img
-                            src={coin.image}
+                            src={`/api/logo?url=${encodeURIComponent(coin.image)}`}
                             alt=""
+                            loading="lazy"
                             onError={() =>
                               setBrokenImages((prev) => [...prev, coin.mint])
                             }

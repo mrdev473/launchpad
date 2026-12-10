@@ -4,6 +4,7 @@ import Script from "next/script";
 import "./globals.css";
 import { SolanaProviders } from "@/components/solana-providers";
 import { SiteHeader } from "@/components/site-header";
+import { SiteFooter } from "@/components/site-footer";
 import { TrackBeacon } from "@/components/track-beacon";
 
 const geistSans = Geist({
@@ -24,7 +25,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "CoinBlast — Blast your Solana meme coin into orbit",
     description:
-      "Three fields, one signature, full supply in your wallet. No code. No custody. No rug.",
+      "Launch your own Solana token in seconds. No coding required.",
     url: "https://coinblast.fun",
     siteName: "CoinBlast",
     type: "website",
@@ -33,7 +34,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "CoinBlast — Blast your Solana meme coin into orbit",
     description:
-      "Three fields, one signature, full supply in your wallet. No code. No custody. No rug.",
+      "Launch your own Solana token in seconds. No coding required.",
   },
 };
 
@@ -48,13 +49,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <SolanaProviders>
           <SiteHeader />
           {children}
+          <SiteFooter />
         </SolanaProviders>
+        {/* Advendo Media tracking tag — loads on every page */}
+        <Script
+          src="https://www.advendomedia.com/t.js?ws=56467845-cd17-4e6a-ab15-425038bb3dbb"
+          strategy="afterInteractive"
+        />
       </body>
-      {/* Advendo Media tracking tag — loads on every page */}
-      <Script
-        src="https://www.advendomedia.com/t.js?ws=56467845-cd17-4e6a-ab15-425038bb3dbb"
-        strategy="afterInteractive"
-      />
     </html>
   );
 }

@@ -53,7 +53,7 @@ export default function Image() {
           Cook your coin. Blast it off.
         </div>
         <div style={{ marginTop: 20, fontSize: 27, color: "#a1a1aa" }}>
-          Solana meme coins in 60 seconds · ~0.02 SOL · no code · no custody · no rug
+          Launch your own Solana token in seconds · ~0.02 SOL · Token-2022
         </div>
       </div>
     ),

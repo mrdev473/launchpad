@@ -85,12 +85,16 @@ export async function POST(req: NextRequest) {
   }
 
   const { mint, creator, name, symbol, image, network } = body;
+  const imageOk =
+    typeof image === "string" &&
+    image.length <= 500 &&
+    (/^https?:\/\//i.test(image) || image.startsWith("/uploads/"));
   if (
     typeof mint !== "string" ||
     typeof creator !== "string" ||
     typeof name !== "string" ||
     typeof symbol !== "string" ||
-    typeof image !== "string" ||
+    !imageOk ||
     (network !== "devnet" && network !== "mainnet-beta") ||
     !name.trim() ||
     name.length > 32 ||

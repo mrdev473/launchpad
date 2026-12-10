@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import type { Launch } from "@/lib/launches";
 import { LaunchList } from "./launch-list";
 
@@ -33,8 +34,22 @@ export function LaunchDirectory() {
   }, []);
 
   useEffect(() => {
-    loadPage(0);
-  }, [loadPage]);
+    let cancelled = false;
+    fetch(`/api/launches?scope=all&limit=${PAGE_SIZE}&offset=0`)
+      .then((r) => r.json())
+      .then((d) => {
+        if (cancelled) return;
+        const page: Launch[] = d.launches ?? [];
+        setTotal(d.total ?? page.length);
+        setLaunches(page);
+      })
+      .catch(() => {
+        if (!cancelled) setTotal(0);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   if (total === null) {
     return (
@@ -51,9 +66,9 @@ export function LaunchDirectory() {
           No coins have been launched yet. Yours could be the first on this
           list.
         </p>
-        <a href="/#create" className="btn-primary mt-6 h-11 px-7 text-sm">
+        <Link href="/#create" className="btn-primary mt-6 h-11 px-7 text-sm">
           Blast your coin
-        </a>
+        </Link>
       </div>
     );
   }

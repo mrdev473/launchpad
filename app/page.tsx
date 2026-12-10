@@ -1,10 +1,18 @@
 import { TokenCreator } from "@/components/token-creator";
 import { MyCoins } from "@/components/my-coins";
-import { FeedbackWidget } from "@/components/feedback-widget";
+import { RecentLaunchesStrip } from "@/components/recent-launches-strip";
+
+const BASE_FEE_SOL = Number(process.env.NEXT_PUBLIC_FEE_SOL ?? 0);
+const REVOKE_FEE_SOL = Number(process.env.NEXT_PUBLIC_REVOKE_FEE_SOL ?? 0.1);
+const BASE_COST_SOL = +(0.02 + BASE_FEE_SOL).toFixed(2);
+const FULL_REVOKED_SOL = +(BASE_COST_SOL + 3 * REVOKE_FEE_SOL).toFixed(2);
 
 const STATS = [
-  { value: "~0.02 SOL", caption: "base network cost, paid to Solana" },
-  { value: "60 sec", caption: "from first field to live token" },
+  {
+    value: `~${BASE_COST_SOL} SOL`,
+    caption: `base launch (+${REVOKE_FEE_SOL} SOL/revoke)`,
+  },
+  { value: "< 60 sec", caption: "from first field to live token" },
   { value: "100%", caption: "of the supply goes to your wallet" },
 ];
 
@@ -29,7 +37,9 @@ const STEPS = [
 const FAQS: [string, string][] = [
   [
     "How much does it cost?",
-    "The base launch costs only Solana's network rent and fees — about 0.02 SOL. Each authority revoke you select adds 0.1 SOL; with all three selected the total is ~0.32 SOL. Other creators charge 0.5 SOL base plus the same per-revoke fees.",
+    `The base launch costs ~${BASE_COST_SOL} SOL${
+      BASE_FEE_SOL === 0 ? " (only Solana's network rent and fees)" : ""
+    }. Each authority revoke you select adds ${REVOKE_FEE_SOL} SOL; with all three selected the total is ~${FULL_REVOKED_SOL} SOL. Other creators charge 0.5 SOL base plus the same per-revoke fees.`,
   ],
   [
     "Do you ever touch my token or funds?",
@@ -45,7 +55,7 @@ const FAQS: [string, string][] = [
   ],
   [
     "Do I need to know how to code?",
-    "No. If you can fill in three fields and approve a transaction in your wallet, you can launch a token.",
+    "No. Fill out the form and approve one transaction in your wallet — that's all it takes.",
   ],
   [
     "How do people actually trade my coin?",
@@ -65,148 +75,145 @@ function Eyebrow({ children }: { children: React.ReactNode }) {
 
 export default function Home() {
   return (
-    <>
-      <main className="relative flex-1">
-        {/* Glow behind the hero */}
-        <div
-          aria-hidden
-          className="hero-glow pointer-events-none absolute inset-x-0 top-0 h-[640px]"
-        />
+    <main className="relative flex-1">
+      {/* Glow behind the hero */}
+      <div
+        aria-hidden
+        className="hero-glow pointer-events-none absolute inset-x-0 top-0 h-[640px]"
+      />
 
-        <div className="relative mx-auto w-full max-w-6xl px-4 sm:px-6">
-          {/* ——— Hero: the form IS the page ——— */}
-          <section className="mx-auto max-w-2xl pt-14 pb-10 text-center sm:pt-20">
-            <h1 className="text-4xl font-extrabold leading-tight tracking-tight sm:text-6xl">
-              Cook your coin.{" "}
-              <span className="text-accent">Blast it off.</span>
-            </h1>
-            <p className="mx-auto mt-4 max-w-md text-base leading-relaxed text-zinc-400">
-              Three fields, one signature, full supply in your wallet.
-              No code. No custody. No rug.
-            </p>
+      <div className="relative mx-auto w-full max-w-6xl px-4 sm:px-6">
+        {/* ——— Hero: the form IS the page ——— */}
+        <section className="mx-auto max-w-2xl pb-10 pt-10 text-center sm:pt-14">
+          <h1 className="text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">
+            Cook your coin.{" "}
+            <span className="text-accent">Blast it off.</span>
+          </h1>
+          <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-zinc-400 sm:text-base">
+            Launch your own Solana token in seconds. No coding required.
+            Non-custodial — 100% of supply goes straight to your wallet.
+          </p>
 
-            <div id="create" className="mt-10 scroll-mt-24 text-left">
-              <TokenCreator />
-            </div>
+          <div id="create" className="mt-8 scroll-mt-28 text-left">
+            <TokenCreator />
+          </div>
 
-            <p className="mt-4 text-xs text-zinc-600">
-              Works with Phantom · Solflare · Backpack — shows up on Raydium,
-              DexScreener and Jupiter
-            </p>
+          <p className="mt-4 text-xs text-zinc-600">
+            Works with Phantom · Solflare · Backpack — shows up on Raydium,
+            DexScreener and Jupiter
+          </p>
 
-            <dl className="mt-10 grid grid-cols-3 divide-x divide-white/10 border-t border-white/10 pt-6">
-              {STATS.map(({ value, caption }) => (
-                <div key={value} className="px-2 sm:px-4">
-                  <dt className="sr-only">{caption}</dt>
-                  <dd className="font-mono text-base font-bold text-accent sm:text-xl">
-                    {value}
-                  </dd>
-                  <dd className="mt-1 text-xs leading-snug text-zinc-500">
-                    {caption}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </section>
+          <RecentLaunchesStrip />
 
-          <MyCoins />
+          <dl className="mt-8 grid grid-cols-3 divide-x divide-white/10 border-t border-white/10 pt-6">
+            {STATS.map(({ value, caption }) => (
+              <div key={value} className="px-2 sm:px-4">
+                <dt className="sr-only">{caption}</dt>
+                <dd className="font-mono text-base font-bold text-accent sm:text-xl">
+                  {value}
+                </dd>
+                <dd className="mt-1 text-xs leading-snug text-zinc-500">
+                  {caption}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
 
-          {/* ——— How it works ——— */}
-          <section id="how" className="mx-auto mt-24 max-w-4xl scroll-mt-24">
-            <Eyebrow>The process</Eyebrow>
+        <MyCoins />
+
+        {/* ——— How it works ——— */}
+        <section id="how" className="mx-auto mt-24 max-w-4xl scroll-mt-28">
+          <Eyebrow>The process</Eyebrow>
+          <h2 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">
+            How it works
+          </h2>
+          <ol className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {STEPS.map(({ n, title, body }) => (
+              <li
+                key={n}
+                className="rounded-xl border border-white/10 bg-white/[0.03] p-6 transition-colors hover:border-accent/30"
+              >
+                <span className="font-mono text-sm font-bold text-accent">
+                  {n}
+                </span>
+                <h3 className="mt-2 font-semibold">{title}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-zinc-400">
+                  {body}
+                </p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        {/* ——— Pricing ——— */}
+        <section id="pricing" className="mx-auto mt-24 max-w-4xl scroll-mt-28">
+          <div className="rounded-xl border border-accent/20 bg-accent/[0.04] p-8 sm:p-10">
+            <Eyebrow>Pricing</Eyebrow>
             <h2 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">
-              How it works
+              Simple pricing. No surprises.
             </h2>
-            <ol className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
-              {STEPS.map(({ n, title, body }) => (
-                <li
-                  key={n}
-                  className="rounded-xl border border-white/10 bg-white/[0.03] p-6 transition-colors hover:border-accent/30"
-                >
-                  <span className="font-mono text-sm font-bold text-accent">
-                    {n}
+            <p className="mt-4 max-w-2xl text-sm leading-relaxed text-zinc-400">
+              The base launch costs{" "}
+              <strong className="font-mono text-accent">
+                ~{BASE_COST_SOL} SOL
+              </strong>
+              {BASE_FEE_SOL === 0
+                ? " in network rent, paid straight to Solana from your wallet."
+                : "."}{" "}
+              Each authority revoke adds{" "}
+              <strong className="font-mono text-accent">
+                {REVOKE_FEE_SOL} SOL
+              </strong>{" "}
+              — all three come to ~{FULL_REVOKED_SOL} SOL total. Other creators
+              charge 0.5 SOL base plus the same per-revoke fees. The full
+              breakdown is on screen before you sign; nothing is added behind
+              your back.
+            </p>
+          </div>
+        </section>
+
+        {/* ——— FAQ ——— */}
+        <section id="faq" className="mx-auto mt-24 max-w-3xl scroll-mt-28">
+          <Eyebrow>FAQ</Eyebrow>
+          <h2 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">
+            Questions, answered
+          </h2>
+          <div className="mt-8 grid gap-2">
+            {FAQS.map(([q, a]) => (
+              <details
+                key={q}
+                className="group rounded-lg border border-white/10 bg-white/[0.03] px-5 transition-colors open:border-accent/30 open:bg-white/[0.05]"
+              >
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-sm font-medium marker:hidden">
+                  {q}
+                  <span className="text-accent transition-transform group-open:rotate-45">
+                    +
                   </span>
-                  <h3 className="mt-2 font-semibold">{title}</h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-zinc-400">
-                    {body}
-                  </p>
-                </li>
-              ))}
-            </ol>
-          </section>
+                </summary>
+                <p className="pb-5 text-sm leading-relaxed text-zinc-400">
+                  {a}
+                </p>
+              </details>
+            ))}
+          </div>
+        </section>
 
-          {/* ——— Pricing ——— */}
-          <section id="pricing" className="mx-auto mt-24 max-w-4xl scroll-mt-24">
-            <div className="rounded-xl border border-accent/20 bg-accent/[0.04] p-8 sm:p-10">
-              <Eyebrow>Pricing</Eyebrow>
-              <h2 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">
-                Simple pricing. No surprises.
-              </h2>
-              <p className="mt-4 max-w-2xl text-sm leading-relaxed text-zinc-400">
-                The base launch costs{" "}
-                <strong className="font-mono text-accent">~0.02 SOL</strong> in
-                network rent, paid straight to Solana from your wallet. Each
-                authority revoke adds{" "}
-                <strong className="font-mono text-accent">0.1 SOL</strong> —
-                all three come to ~0.32 SOL total. Other creators charge 0.5 SOL
-                base plus the same per-revoke fees. The full breakdown is on
-                screen before you sign; nothing is added behind your back.
-              </p>
-            </div>
-          </section>
-
-          {/* ——— FAQ ——— */}
-          <section id="faq" className="mx-auto mt-24 max-w-3xl scroll-mt-24">
-            <Eyebrow>FAQ</Eyebrow>
-            <h2 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">
-              Questions, answered
-            </h2>
-            <div className="mt-8 grid gap-2">
-              {FAQS.map(([q, a]) => (
-                <details
-                  key={q}
-                  className="group rounded-lg border border-white/10 bg-white/[0.03] px-5 transition-colors open:border-accent/30 open:bg-white/[0.05]"
-                >
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-sm font-medium marker:hidden">
-                    {q}
-                    <span className="text-accent transition-transform group-open:rotate-45">
-                      +
-                    </span>
-                  </summary>
-                  <p className="pb-5 text-sm leading-relaxed text-zinc-400">
-                    {a}
-                  </p>
-                </details>
-              ))}
-            </div>
-          </section>
-
-          {/* ——— Final CTA ——— */}
-          <section className="my-24 text-center">
-            <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
-              Ready for liftoff?
-            </h2>
-            <p className="mx-auto mt-3 max-w-sm text-sm text-zinc-400">
-              Your coin can be live on Solana before you finish your coffee.
-            </p>
-            <div className="mt-6">
-              <a href="#create" className={primaryBtnCls}>
-                Blast your coin
-              </a>
-            </div>
-          </section>
-        </div>
-      </main>
-
-      <footer className="border-t border-white/[0.07] py-8 text-center text-xs leading-relaxed text-zinc-600">
-        <p className="mx-auto max-w-2xl px-4">
-          CoinBlast is a token-creation tool, not financial advice. Creating a
-          token does not give it value or a market. Trading crypto is risky —
-          do your own research.
-        </p>
-      </footer>
-
-      <FeedbackWidget />
-    </>
+        {/* ——— Final CTA ——— */}
+        <section className="my-24 text-center">
+          <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+            Ready for liftoff?
+          </h2>
+          <p className="mx-auto mt-3 max-w-sm text-sm text-zinc-400">
+            Your coin can be live on Solana before you finish your coffee.
+          </p>
+          <div className="mt-6">
+            <a href="#create" className={primaryBtnCls}>
+              Blast your coin
+            </a>
+          </div>
+        </section>
+      </div>
+    </main>
   );
 }

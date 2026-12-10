@@ -133,6 +133,8 @@ export async function enrichLaunch(launch: Launch): Promise<Launch> {
       getTokenMetadata(connection, mintKey, "confirmed", TOKEN_2022_PROGRAM_ID),
     ]);
     const extra = new Map(meta?.additionalMetadata ?? []);
+    const safeHttp = (v: string | undefined) =>
+      v && /^https?:\/\//i.test(v.trim()) ? v.trim() : undefined;
     return {
       ...launch,
       description: launch.description ?? extra.get("description") ?? "",
@@ -140,9 +142,9 @@ export async function enrichLaunch(launch: Launch): Promise<Launch> {
         launch.supply ??
         (mintInfo.supply / 10n ** BigInt(mintInfo.decimals)).toString(),
       decimals: launch.decimals ?? mintInfo.decimals,
-      website: launch.website ?? extra.get("website"),
-      twitter: launch.twitter ?? extra.get("twitter"),
-      telegram: launch.telegram ?? extra.get("telegram"),
+      website: launch.website ?? safeHttp(extra.get("website")),
+      twitter: launch.twitter ?? safeHttp(extra.get("twitter")),
+      telegram: launch.telegram ?? safeHttp(extra.get("telegram")),
     };
   } catch {
     return launch;

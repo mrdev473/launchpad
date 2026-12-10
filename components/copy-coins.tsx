@@ -47,6 +47,12 @@ function hasMeaningfulDraft(): boolean {
     JSON.stringify(INITIAL_FORM);
 }
 
+function safeHttpUrl(url?: string): string | null {
+  if (!url) return null;
+  const trimmed = url.trim();
+  return /^https?:\/\//i.test(trimmed) ? trimmed : null;
+}
+
 export function CopyCoins() {
   const [platform, setPlatform] = useState<CopyPlatform>("pump");
   const [tab, setTab] = useState<CopyTab>("trending");
@@ -54,6 +60,7 @@ export function CopyCoins() {
   const [updatedAt, setUpdatedAt] = useState(0);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
   const [copying, setCopying] = useState<string | null>(null);
+  const [confirmCoin, setConfirmCoin] = useState<CopyCoin | null>(null);
   const [brokenImages, setBrokenImages] = useState<string[]>([]);
   // Guards against a slow response landing after the user switched tabs.
   const requestSeq = useRef(0);
@@ -92,46 +99,58 @@ export function CopyCoins() {
     return () => clearInterval(interval);
   }, [platform, tab, load]);
 
-  const copyCoin = useCallback(async (coin: CopyCoin) => {
-    if (
-      hasMeaningfulDraft() &&
-      !window.confirm(
-        "You have a draft in the creator. Replace it with this coin?"
-      )
-    ) {
-      return;
-    }
-    setCopying(coin.mint);
-    let logo: CreateDraft["logo"] = null;
-    if (coin.image) {
-      try {
-        const res = await fetch(
-          `/api/logo?url=${encodeURIComponent(coin.image)}`
-        );
-        if (res.ok) {
-          const blob = await res.blob();
-          const file = new File([blob], "logo.png", { type: blob.type });
-          const dataUrl = await blobToDataUrl(await resizeLogo(file));
-          logo = { dataUrl, name: "logo.png" };
+  const executeCopy = useCallback(
+    async (coin: CopyCoin) => {
+      setConfirmCoin(null);
+      setCopying(coin.mint);
+      let logo: CreateDraft["logo"] = null;
+      if (coin.image) {
+        try {
+          const res = await fetch(
+            `/api/logo?url=${encodeURIComponent(coin.image)}`
+          );
+          if (res.ok) {
+            const blob = await res.blob();
+            const file = new File([blob], "logo.png", { type: blob.type });
+            const dataUrl = await blobToDataUrl(await resizeLogo(file));
+            logo = { dataUrl, name: "logo.png" };
+          }
+        } catch {
+          // Copy proceeds without the logo; the wizard will ask for one.
         }
-      } catch {
-        // Copy proceeds without the logo; the wizard will ask for one.
       }
-    }
-    saveDraft(CREATE_DRAFT_KEY, {
-      form: {
-        ...INITIAL_FORM,
-        name: coin.name.slice(0, 32),
-        symbol: coin.symbol.slice(0, 10),
-        // The original's socials are intentionally not copied.
-        description: coin.description.slice(0, 500),
-      },
-      wizardStep: 0,
-      showSocials: false,
-      logo,
-    } satisfies CreateDraft);
-    router.push("/#create");
-  }, [router]);
+      const cleanSymbol = coin.symbol
+        .replace(/[^a-zA-Z0-9]/g, "")
+        .slice(0, 10)
+        .toUpperCase();
+      saveDraft(CREATE_DRAFT_KEY, {
+        form: {
+          ...INITIAL_FORM,
+          name: coin.name.slice(0, 32),
+          symbol: cleanSymbol,
+          // The original's socials are intentionally not copied.
+          description: coin.description.slice(0, 500),
+        },
+        wizardStep: 0,
+        showSocials: false,
+        logo,
+        copiedFrom: cleanSymbol || coin.name.slice(0, 16),
+      } satisfies CreateDraft);
+      router.push("/#create");
+    },
+    [router]
+  );
+
+  const copyCoin = useCallback(
+    (coin: CopyCoin) => {
+      if (hasMeaningfulDraft()) {
+        setConfirmCoin(coin);
+        return;
+      }
+      void executeCopy(coin);
+    },
+    [executeCopy]
+  );
 
   const switchTab = (t: CopyTab) => {
     if (t === tab) return;
@@ -280,9 +299,9 @@ export function CopyCoins() {
                 )}
                 <div className="mt-4 flex flex-1 items-end justify-between gap-3">
                   <div className="flex gap-3 text-xs text-zinc-600">
-                    {coin.website && (
+                    {safeHttpUrl(coin.website) && (
                       <a
-                        href={coin.website}
+                        href={safeHttpUrl(coin.website)!}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="transition-colors hover:text-zinc-300"
@@ -290,9 +309,9 @@ export function CopyCoins() {
                         web ↗
                       </a>
                     )}
-                    {coin.twitter && (
+                    {safeHttpUrl(coin.twitter) && (
                       <a
-                        href={coin.twitter}
+                        href={safeHttpUrl(coin.twitter)!}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="transition-colors hover:text-zinc-300"
@@ -300,9 +319,9 @@ export function CopyCoins() {
                         𝕏 ↗
                       </a>
                     )}
-                    {coin.telegram && (
+                    {safeHttpUrl(coin.telegram) && (
                       <a
-                        href={coin.telegram}
+                        href={safeHttpUrl(coin.telegram)!}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="transition-colors hover:text-zinc-300"
@@ -323,6 +342,46 @@ export function CopyCoins() {
               </div>
             ))}
       </div>
+
+      {confirmCoin && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+          onClick={() => setConfirmCoin(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Replace existing draft"
+            className="w-full max-w-sm rounded-2xl border border-white/10 bg-[#0c0f0d] p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-base font-bold">Replace your current draft?</h3>
+            <p className="mt-2 text-sm leading-relaxed text-zinc-400">
+              You have an unfinished coin in the creator. Copying{" "}
+              <strong className="font-mono text-accent">
+                ${confirmCoin.symbol}
+              </strong>{" "}
+              will replace it.
+            </p>
+            <div className="mt-5 flex gap-2.5">
+              <button
+                type="button"
+                onClick={() => setConfirmCoin(null)}
+                className="btn-secondary h-10 flex-1 text-sm"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => void executeCopy(confirmCoin)}
+                className="btn-primary h-10 flex-1 text-sm"
+              >
+                Replace draft
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

@@ -3,9 +3,7 @@ import { isAdmin } from "@/lib/admin-auth";
 import { MAX_STORED, readLaunches } from "@/lib/launches";
 import { readReports } from "@/lib/reports";
 import { readStats, type StatsStore } from "@/lib/stats";
-import { getCreditsSummary } from "@/lib/credits";
 import { getLiveCount } from "@/lib/presence";
-import { DEPOSIT_SOL } from "@/lib/credits-config";
 import { AdminLogin } from "@/components/admin/admin-login";
 import { LogoutButton } from "@/components/admin/logout-button";
 import { LiveTile } from "@/components/admin/live-tile";
@@ -20,15 +18,15 @@ export const metadata: Metadata = {
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** UTC day key, offset days back from today. */
-function dayKey(daysAgo: number): string {
-  return new Date(Date.now() - daysAgo * DAY_MS).toISOString().slice(0, 10);
+function dayKey(nowMs: number, daysAgo: number): string {
+  return new Date(nowMs - daysAgo * DAY_MS).toISOString().slice(0, 10);
 }
 
-function sumDays(stats: StatsStore, days: number) {
+function sumDays(stats: StatsStore, nowMs: number, days: number) {
   let pageviews = 0;
   let uniques = 0;
   for (let i = 0; i < days; i++) {
-    const day = stats[dayKey(i)];
+    const day = stats[dayKey(nowMs, i)];
     if (!day) continue;
     pageviews += day.pageviews;
     uniques += day.visitors.length;
@@ -37,10 +35,14 @@ function sumDays(stats: StatsStore, days: number) {
 }
 
 /** Sums per-country unique visitors over the last `days` days, sorted desc. */
-function sumCountries(stats: StatsStore, days: number): [string, number][] {
+function sumCountries(
+  stats: StatsStore,
+  nowMs: number,
+  days: number
+): [string, number][] {
   const totals: Record<string, number> = {};
   for (let i = 0; i < days; i++) {
-    const day = stats[dayKey(i)];
+    const day = stats[dayKey(nowMs, i)];
     for (const [code, count] of Object.entries(day?.countries ?? {})) {
       totals[code] = (totals[code] ?? 0) + count;
     }
@@ -130,17 +132,17 @@ export default async function AdminPage() {
     );
   }
 
-  const [launches, reports, stats, credits, liveNow] = await Promise.all([
+  const [launches, reports, stats, liveNow] = await Promise.all([
     readLaunches(),
     readReports(),
     readStats(),
-    getCreditsSummary(),
     getLiveCount(),
   ]);
 
-  const today = sumDays(stats, 1);
-  const week = sumDays(stats, 7);
-  const weekAgo = Date.now() - 7 * DAY_MS;
+  const nowMs = new Date().getTime();
+  const today = sumDays(stats, nowMs, 1);
+  const week = sumDays(stats, nowMs, 7);
+  const weekAgo = nowMs - 7 * DAY_MS;
   const launches7d = launches.filter((l) => l.createdAt >= weekAgo).length;
   // Approximate: visitor hashes rotate daily, so a multi-day visitor counts
   // more than once in the denominator.
@@ -149,7 +151,7 @@ export default async function AdminPage() {
   const openReports = reports.filter((r) => r.status === "open").length;
 
   const chartDays = Array.from({ length: 14 }, (_, i) => {
-    const key = dayKey(13 - i);
+    const key = dayKey(nowMs, 13 - i);
     const day = stats[key];
     return {
       key,
@@ -159,7 +161,7 @@ export default async function AdminPage() {
   });
   const chartMax = Math.max(1, ...chartDays.map((d) => d.pageviews));
 
-  const countries = sumCountries(stats, 7).slice(0, 12);
+  const countries = sumCountries(stats, nowMs, 7).slice(0, 12);
   const countryMax = Math.max(1, ...countries.map(([, n]) => n));
 
   const health = {
@@ -219,17 +221,10 @@ export default async function AdminPage() {
           accent={openReports > 0}
           sub={`${reports.length} total`}
         />
-        <Tile
-          label="AI credits outstanding"
-          value={credits.totalCredits}
-          sub={`${credits.totalDeposits} deposits · ${(
-            credits.totalDeposits * DEPOSIT_SOL
-          ).toFixed(2)} SOL revenue`}
-        />
       </div>
 
       <Card title="Traffic — last 14 days">
-        {week.pageviews === 0 && sumDays(stats, 14).pageviews === 0 ? (
+        {week.pageviews === 0 && sumDays(stats, nowMs, 14).pageviews === 0 ? (
           <p className="text-sm text-zinc-600">
             No visits recorded yet — counting starts with this deploy.
           </p>

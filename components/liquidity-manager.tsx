@@ -58,15 +58,17 @@ export function LiquidityManager() {
 
   // Find the pool + the wallet's LP position whenever the mint changes.
   useEffect(() => {
-    setPosition(null);
-    setPhase({ step: "idle" });
-    if (!mintValid || !publicKey) {
-      setLookup("idle");
-      return;
-    }
     let cancelled = false;
-    setLookup("loading");
     (async () => {
+      await Promise.resolve();
+      if (cancelled) return;
+      setPosition(null);
+      setPhase({ step: "idle" });
+      if (!mintValid || !publicKey) {
+        setLookup("idle");
+        return;
+      }
+      setLookup("loading");
       try {
         const pos = await findPoolPosition({
           connection,
