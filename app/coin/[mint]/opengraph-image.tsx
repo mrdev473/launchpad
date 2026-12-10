@@ -5,9 +5,6 @@ export const alt = "Coin launched on CoinBlast";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-const burst =
-  "M12 1L13.99 7.2L19.78 4.22L16.8 10.01L23 12L16.8 13.99L19.78 19.78L13.99 16.8L12 23L10.01 16.8L4.22 19.78L7.2 13.99L1 12L7.2 10.01L4.22 4.22L10.01 7.2Z";
-
 /** Satori can't be trusted with remote URLs (slow gateways hang the render),
  *  so the logo is fetched with a hard timeout and inlined — or dropped. */
 async function logoDataUrl(url: string): Promise<string | null> {
@@ -45,13 +42,11 @@ const bg = {
   flexDirection: "column" as const,
   alignItems: "center",
   justifyContent: "center",
-  background: "#070908",
-  backgroundImage:
-    "radial-gradient(ellipse 60% 55% at 50% 0%, rgba(0,229,122,0.18), transparent 70%)",
+  background: "#0b0d11",
   fontFamily: "sans-serif",
 };
 
-function BurstIcon({ box, icon }: { box: number; icon: number }) {
+function BrandIcon({ box, icon }: { box: number; icon: number }) {
   return (
     <div
       style={{
@@ -60,22 +55,24 @@ function BurstIcon({ box, icon }: { box: number; icon: number }) {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        borderRadius: box / 2,
-        border: "3px solid #00a95c",
-        background:
-          "linear-gradient(180deg, #45ffab 0%, #00e57a 55%, #00c065 100%)",
-        boxShadow: "0 12px 60px -10px rgba(0,229,122,0.6)",
+        borderRadius: Math.round(box * 0.24),
+        border: "2px solid rgba(255,255,255,0.12)",
+        background: "#161a22",
       }}
     >
-      <svg width={icon} height={icon} viewBox="0 0 24 24">
-        <path fill="#04170c" d={burst} />
-        <circle
-          cx="12"
-          cy="12"
-          r="4.25"
-          fill="#45ffab"
-          stroke="#04170c"
-          strokeWidth="1.4"
+      <svg width={icon} height={icon} viewBox="0 0 32 32" fill="none">
+        <path
+          d="M16 6.5C10.753 6.5 6.5 10.753 6.5 16C6.5 21.247 10.753 25.5 16 25.5C19.65 25.5 22.82 23.44 24.41 20.42"
+          stroke="#F4F4F5"
+          strokeWidth="2.75"
+          strokeLinecap="round"
+        />
+        <path
+          d="M12.5 19.5L22.5 9.5M22.5 9.5H16.5M22.5 9.5V15.5"
+          stroke="#00DC72"
+          strokeWidth="2.75"
+          strokeLinecap="round"
+          strokeLinejoin="round"
         />
       </svg>
     </div>
@@ -96,22 +93,21 @@ export default async function Image({
   }
 
   if (!launch) {
-    // Unknown mint: fall back to the generic site card.
     return new ImageResponse(
       (
         <div style={bg}>
-          <BurstIcon box={120} icon={82} />
+          <BrandIcon box={112} icon={78} />
           <div
             style={{
-              marginTop: 36,
+              marginTop: 32,
               display: "flex",
               fontSize: 84,
               fontWeight: 800,
               letterSpacing: -3,
             }}
           >
-            <span style={{ color: "#fafafa" }}>Coin</span>
-            <span style={{ color: "#00e57a" }}>Blast</span>
+            <span style={{ color: "#f4f4f5" }}>Coin</span>
+            <span style={{ color: "#00dc72" }}>Blast</span>
             <span style={{ color: "#52525b", fontWeight: 600 }}>.fun</span>
           </div>
         </div>
@@ -132,19 +128,18 @@ export default async function Image({
             <img
               src={logo}
               alt=""
-              width={200}
-              height={200}
+              width={196}
+              height={196}
               style={{
-                width: 200,
-                height: 200,
-                borderRadius: 100,
+                width: 196,
+                height: 196,
+                borderRadius: 28,
                 objectFit: "cover",
-                border: "5px solid rgba(0,229,122,0.5)",
-                boxShadow: "0 12px 60px -10px rgba(0,229,122,0.5)",
+                border: "3px solid rgba(255,255,255,0.14)",
               }}
             />
           ) : (
-            <BurstIcon box={200} icon={130} />
+            <BrandIcon box={196} icon={130} />
           )}
           <div style={{ display: "flex", flexDirection: "column" }}>
             <div
@@ -152,7 +147,7 @@ export default async function Image({
                 fontSize: 84,
                 fontWeight: 800,
                 letterSpacing: -3,
-                color: "#fafafa",
+                color: "#f4f4f5",
               }}
             >
               {name}
@@ -162,10 +157,9 @@ export default async function Image({
                 marginTop: 6,
                 fontSize: 56,
                 fontWeight: 700,
-                color: "#00e57a",
+                color: "#00dc72",
               }}
             >
-              {/* One expression child: adjacent text nodes would need flex */}
               {`$${launch.symbol.toUpperCase()}`}
             </div>
           </div>
@@ -177,13 +171,13 @@ export default async function Image({
             alignItems: "center",
             gap: 16,
             fontSize: 30,
-            color: "#a1a1aa",
+            color: "#9ca3af",
           }}
         >
-          <BurstIcon box={44} icon={30} />
+          <BrandIcon box={44} icon={30} />
           <div style={{ display: "flex" }}>
             <span>Launched on</span>
-            <span style={{ color: "#fafafa", fontWeight: 700, marginLeft: 8 }}>
+            <span style={{ color: "#f4f4f5", fontWeight: 700, marginLeft: 8 }}>
               CoinBlast.fun
             </span>
           </div>

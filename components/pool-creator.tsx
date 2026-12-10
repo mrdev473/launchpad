@@ -324,9 +324,9 @@ export function PoolCreator() {
 
   if (phase.step === "done") {
     return (
-      <div className="rounded-2xl border border-accent/20 bg-gradient-to-b from-[#0d110e] to-[#090b0a] p-8 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_24px_60px_-24px_rgba(0,0,0,0.9)]">
-        <div className="mx-auto grid size-16 place-items-center rounded-full bg-accent/15 text-3xl ring-1 ring-accent/40">
-          🚀
+      <div className="surface-card p-6 text-center sm:p-8">
+        <div className="mx-auto grid size-14 place-items-center rounded-xl border border-accent/30 bg-accent/15 text-xl font-bold text-accent">
+          ✓
         </div>
         <h2 className="mt-4 text-2xl font-bold">
           Your pool is live{selectedLaunch ? ` — $${selectedLaunch.symbol}` : ""}!
@@ -334,12 +334,12 @@ export function PoolCreator() {
         <p className="mt-1 text-sm text-zinc-400">
           Anyone can now trade your coin on Raydium.
         </p>
-        <p className="mt-4 truncate rounded-lg border border-white/10 bg-black/40 px-4 py-3 font-mono text-xs text-zinc-300">
+        <p className="mt-4 truncate rounded-lg border border-white/[0.08] bg-[#0e1116] px-4 py-3 font-mono text-xs text-zinc-300">
           {phase.poolId}
         </p>
-        <div className="mt-4 flex flex-wrap justify-center gap-3 text-sm">
+        <div className="mt-4 flex flex-wrap justify-center gap-2.5 text-sm">
           <a
-            className="btn-primary px-5 py-2 text-sm"
+            className="btn-primary px-5 py-2.5 text-sm"
             href={`https://raydium.io/swap/?inputMint=sol&outputMint=${mintInput.trim()}`}
             target="_blank"
             rel="noopener noreferrer"
@@ -347,7 +347,7 @@ export function PoolCreator() {
             Trade on Raydium ↗
           </a>
           <a
-            className="btn-secondary px-5 py-2 text-sm"
+            className="btn-secondary px-4 py-2.5 text-sm"
             href={`https://dexscreener.com/solana/${phase.poolId}`}
             target="_blank"
             rel="noopener noreferrer"
@@ -355,7 +355,7 @@ export function PoolCreator() {
             DexScreener ↗
           </a>
           <a
-            className="btn-secondary px-5 py-2 text-sm"
+            className="btn-secondary px-4 py-2.5 text-sm"
             href={explorerUrl(`tx/${phase.txId}`, network)}
             target="_blank"
             rel="noopener noreferrer"
@@ -368,7 +368,7 @@ export function PoolCreator() {
   }
 
   return (
-    <div className="rounded-2xl border border-white/[0.08] bg-gradient-to-b from-[#0d110e] to-[#090b0a] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_24px_60px_-24px_rgba(0,0,0,0.9)] sm:p-6">
+    <div className="surface-card p-5 sm:p-6">
       <div className="grid gap-5">
         {/* Token picker */}
         <div className="grid gap-2">
@@ -382,10 +382,10 @@ export function PoolCreator() {
                   key={l.mint}
                   type="button"
                   onClick={() => setMintInput(l.mint)}
-                  className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm transition-colors ${
+                  className={`flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs transition-colors sm:text-sm ${
                     mintInput.trim() === l.mint
-                      ? "border-accent/60 bg-accent/10 text-zinc-100"
-                      : "border-white/10 bg-white/[0.03] text-zinc-400 hover:text-zinc-200"
+                      ? "border-accent/50 bg-accent/10 text-zinc-100"
+                      : "border-white/[0.08] bg-[#181c23] text-zinc-400 hover:text-zinc-200"
                   }`}
                 >
                   {l.image ? (
@@ -514,7 +514,7 @@ export function PoolCreator() {
         )}
 
         {/* Cost breakdown */}
-        <dl className="grid gap-1.5 rounded-lg border border-white/10 bg-white/[0.02] p-4 text-sm">
+        <dl className="grid gap-1.5 rounded-xl border border-white/[0.07] bg-[#0e1116] p-4 text-sm">
           <div className="flex justify-between">
             <dt className="text-zinc-500">
               Your SOL in the pool{" "}
@@ -606,7 +606,7 @@ function AmountChip({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="rounded-md border border-white/10 bg-white/[0.06] px-2 py-1 text-[11px] font-semibold text-zinc-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition-colors hover:border-accent/40 hover:text-accent disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-white/10 disabled:hover:text-zinc-300"
+      className="rounded-md border border-white/10 bg-[#232833] px-2 py-1 text-[11px] font-semibold text-zinc-300 transition-colors hover:border-accent/40 hover:text-accent disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-white/10 disabled:hover:text-zinc-300"
     >
       {children}
     </button>

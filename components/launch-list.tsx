@@ -8,21 +8,21 @@ import { timeAgo } from "@/lib/time-ago";
  */
 export function LaunchList({ launches }: { launches: Launch[] }) {
   return (
-    <ul className="divide-y divide-white/5 rounded-xl border border-white/10 bg-white/[0.03]">
+    <ul className="divide-y divide-white/[0.06] rounded-xl border border-white/[0.07] bg-[#12151b]">
       {launches.map((l) => (
         <li key={l.mint}>
           <Link
             href={`/coin/${l.mint}`}
-            className="flex items-center gap-3 px-4 py-2.5 text-sm transition-colors hover:bg-pos/5"
+            className="flex items-center gap-3 px-4 py-2.5 text-sm transition-colors hover:bg-[#181c23]"
           >
-            <span className="w-12 shrink-0 font-mono text-xs text-zinc-600">
+            <span className="w-12 shrink-0 font-mono text-xs text-zinc-500">
               [{timeAgo(l.createdAt)}]
             </span>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={l.image}
               alt=""
-              className="size-6 rounded-full bg-white/5 object-cover"
+              className="size-6 rounded-md bg-[#1a1e26] object-cover"
             />
             <span className="shrink-0 font-mono font-bold text-pos">
               ${l.symbol}

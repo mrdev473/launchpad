@@ -99,7 +99,7 @@ export function FeedbackWidget({ inline = false }: { inline?: boolean }) {
             role="dialog"
             aria-modal="true"
             aria-label="Report a bug or ask a question"
-            className="w-full max-w-md rounded-xl border border-white/10 bg-[#0c0f0d] p-6"
+            className="w-full max-w-md rounded-xl border border-white/10 bg-[#12151b] p-6"
             onClick={(e) => e.stopPropagation()}
           >
             {phase === "sent" ? (

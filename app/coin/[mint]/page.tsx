@@ -67,23 +67,19 @@ export default async function CoinPage(props: PageProps<"/coin/[mint]">) {
 
   return (
     <main className="relative flex-1">
-        <div
-          aria-hidden
-          className="hero-glow pointer-events-none absolute inset-x-0 top-0 h-[520px]"
-        />
-        <div className="relative mx-auto w-full max-w-2xl px-4 pb-24 sm:px-6">
-          <section className="pt-14 text-center sm:pt-20">
-            <p className="font-mono text-xs uppercase tracking-[0.2em] text-zinc-500">
-              Launched on CoinBlast
-            </p>
+      <div className="mx-auto w-full max-w-2xl px-4 pb-20 sm:px-6">
+        <section className="pt-8 text-center sm:pt-12">
+          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-zinc-500">
+            Launched on CoinBlast
+          </p>
 
-            <div className="mt-8 rounded-2xl border border-white/[0.08] bg-gradient-to-b from-[#0d110e] to-[#090b0a] p-8 shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_24px_60px_-24px_rgba(0,0,0,0.9)]">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={launch.image}
-                alt={`${launch.name} logo`}
-                className="mx-auto size-24 rounded-full bg-white/5 object-cover ring-4 ring-pos/30"
-              />
+          <div className="surface-card mt-6 p-6 sm:p-8">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={launch.image}
+              alt={`${launch.name} logo`}
+              className="mx-auto size-24 rounded-2xl border border-white/15 bg-[#1a1e26] object-cover"
+            />
               <h1 className="mt-5 text-3xl font-extrabold tracking-tight">
                 {launch.name}{" "}
                 <span className="font-mono text-pos">
@@ -103,20 +99,20 @@ export default async function CoinPage(props: PageProps<"/coin/[mint]">) {
 
               <dl className="mx-auto mt-6 grid max-w-sm grid-cols-2 gap-2 text-left">
                 {launch.supply && (
-                  <div className="rounded-lg border border-white/10 bg-white/[0.03] px-4 py-3">
+                  <div className="rounded-lg border border-white/[0.07] bg-[#0e1116] px-4 py-3">
                     <dt className="font-mono text-[10px] uppercase tracking-[0.15em] text-zinc-500">
                       Supply
                     </dt>
-                    <dd className="mt-1 break-all font-mono text-xs font-bold text-accent sm:text-sm">
+                    <dd className="mt-1 break-all font-mono text-xs font-bold text-zinc-100 sm:text-sm">
                       {formatSupply(launch.supply)}
                     </dd>
                   </div>
                 )}
-                <div className="rounded-lg border border-white/10 bg-white/[0.03] px-4 py-3">
+                <div className="rounded-lg border border-white/[0.07] bg-[#0e1116] px-4 py-3">
                   <dt className="font-mono text-[10px] uppercase tracking-[0.15em] text-zinc-500">
                     Launched
                   </dt>
-                  <dd className="mt-1 font-mono text-sm font-bold text-accent">
+                  <dd className="mt-1 font-mono text-sm font-bold text-zinc-100">
                     {new Date(launch.createdAt).toLocaleDateString("en-US", {
                       month: "short",
                       day: "numeric",

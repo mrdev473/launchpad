@@ -4,33 +4,32 @@ import { CopyCoins } from "@/components/copy-coins";
 export const metadata: Metadata = {
   title: "Copy trending coins — CoinBlast",
   description:
-    "Live trending memecoins from pump.fun and bonk.fun. Copy any token — same name, ticker and image — and launch your own version in one signature.",
+    "Live trending memecoins from pump.fun and bonk.fun. Copy any token — name, ticker and image — into the creator in one click.",
 };
 
 export default function CopyPage() {
   return (
     <main className="relative flex-1">
-      <div
-        aria-hidden
-        className="hero-glow pointer-events-none absolute inset-x-0 top-0 h-[520px]"
-      />
-      <div className="relative mx-auto w-full max-w-6xl px-4 pb-24 sm:px-6">
-        <section className="pt-14 text-center sm:pt-20">
-          <p className="flex items-center justify-center gap-2.5 font-mono text-xs uppercase tracking-[0.2em] text-zinc-500">
-            <span className="relative flex size-2">
-              <span className="absolute inline-flex size-2 animate-ping rounded-full bg-accent opacity-75" />
-              <span className="relative inline-flex size-2 rounded-full bg-accent" />
-            </span>
-            Live from pump.fun &amp; bonk.fun
-          </p>
-          <h1 className="mt-4 text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">
-            Copy a <span className="text-accent">winning coin.</span>
-          </h1>
-          <p className="mx-auto mt-4 max-w-lg text-base leading-relaxed text-zinc-400">
-            These coins are trading right now. One click copies the name, ticker
-            and image into the creator — launch your own version before the
-            community does.
-          </p>
+      <div className="mx-auto w-full max-w-6xl px-4 pb-20 sm:px-6">
+        <section className="pt-8 sm:pt-12">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-zinc-500">
+                <span className="relative flex size-2">
+                  <span className="absolute inline-flex size-2 animate-ping rounded-full bg-accent opacity-75" />
+                  <span className="relative inline-flex size-2 rounded-full bg-accent" />
+                </span>
+                Live feed · pump.fun &amp; bonk.fun
+              </p>
+              <h1 className="mt-2 text-2xl font-bold tracking-tight text-zinc-100 sm:text-4xl">
+                Copy a winning coin
+              </h1>
+              <p className="mt-1.5 max-w-xl text-sm text-zinc-400">
+                One click loads the name, ticker, and logo straight into the
+                creator — edit anything and launch in seconds.
+              </p>
+            </div>
+          </div>
         </section>
 
         <CopyCoins />

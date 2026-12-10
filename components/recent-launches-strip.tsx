@@ -7,8 +7,7 @@ import { timeAgo } from "@/lib/time-ago";
 
 /**
  * Compact live social-proof strip shown right under the hero creator card:
- * proves real tokens are launching on CoinBlast right now without cluttering
- * the page. Hides itself cleanly if there are no launches yet.
+ * proves real tokens are launching on CoinBlast right now without visual noise.
  */
 export function RecentLaunchesStrip() {
   const [launches, setLaunches] = useState<Launch[]>([]);
@@ -32,18 +31,15 @@ export function RecentLaunchesStrip() {
   if (launches.length === 0) return null;
 
   return (
-    <div className="mt-8 rounded-xl border border-white/[0.07] bg-white/[0.02] px-4 py-3 text-left">
+    <div className="mt-7 rounded-xl border border-white/[0.07] bg-[#12151b] px-4 py-3 text-left">
       <div className="flex items-center justify-between gap-3">
-        <p className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-zinc-500">
-          <span className="relative flex size-2">
-            <span className="absolute inline-flex size-2 animate-ping rounded-full bg-accent opacity-75" />
-            <span className="relative inline-flex size-2 rounded-full bg-accent" />
-          </span>
+        <p className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-zinc-400">
+          <span className="size-1.5 rounded-full bg-accent" aria-hidden />
           {total > 1 ? `${total} coins launched` : "Recently launched"}
         </p>
         <Link
           href="/launches"
-          className="text-xs text-zinc-500 transition-colors hover:text-accent"
+          className="text-xs text-zinc-500 transition-colors hover:text-zinc-200"
         >
           View all →
         </Link>
@@ -53,19 +49,21 @@ export function RecentLaunchesStrip() {
           <Link
             key={l.mint}
             href={`/coin/${l.mint}`}
-            className="flex items-center gap-2 rounded-full border border-white/[0.08] bg-black/30 py-1 pl-1.5 pr-3 text-xs transition-colors hover:border-accent/40 hover:bg-accent/[0.05]"
+            className="flex items-center gap-2 rounded-lg border border-white/[0.07] bg-[#181c23] py-1 pl-1.5 pr-2.5 text-xs transition-colors hover:border-white/[0.16]"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={l.image}
               alt=""
-              className="size-5 rounded-full bg-white/5 object-cover"
+              className="size-5 rounded-md bg-[#1f242f] object-cover"
             />
-            <span className="font-mono font-bold text-accent">${l.symbol}</span>
-            <span className="max-w-[90px] truncate text-zinc-400">
+            <span className="font-mono font-semibold text-accent">
+              ${l.symbol}
+            </span>
+            <span className="max-w-[90px] truncate text-zinc-300">
               {l.name}
             </span>
-            <span className="font-mono text-[10px] text-zinc-600">
+            <span className="font-mono text-[10px] text-zinc-500">
               {timeAgo(l.createdAt)}
             </span>
           </Link>

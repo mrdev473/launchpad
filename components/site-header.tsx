@@ -6,9 +6,6 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { MobileWalletButton } from "@/components/mobile-wallet-button";
 
-// The wallet button renders differently depending on localStorage state, so it
-// must be client-only to avoid hydration mismatches. The loading placeholder
-// reserves the button's footprint so the header doesn't shift when it mounts.
 const WalletMultiButton = dynamic(
   () =>
     import("@solana/wallet-adapter-react-ui").then(
@@ -18,7 +15,7 @@ const WalletMultiButton = dynamic(
     ssr: false,
     loading: () => (
       <div
-        className="h-10 w-[124px] rounded-full bg-white/[0.04] sm:w-[152px]"
+        className="h-9 w-[124px] rounded-[10px] bg-[#1a1e26] sm:h-[38px] sm:w-[144px]"
         aria-hidden
       />
     ),
@@ -119,10 +116,46 @@ const NAV_ITEMS: NavItem[] = [
   },
 ];
 
+export function BrandMark({ className = "size-8" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 32 32"
+      fill="none"
+      className={className}
+      aria-hidden
+    >
+      <rect width="32" height="32" rx="8" fill="#161A22" />
+      <rect
+        x="0.75"
+        y="0.75"
+        width="30.5"
+        height="30.5"
+        rx="7.25"
+        stroke="#FFFFFF"
+        strokeOpacity="0.12"
+        strokeWidth="1.5"
+      />
+      <path
+        d="M16 6.5C10.753 6.5 6.5 10.753 6.5 16C6.5 21.247 10.753 25.5 16 25.5C19.65 25.5 22.82 23.44 24.41 20.42"
+        stroke="#F4F4F5"
+        strokeWidth="2.6"
+        strokeLinecap="round"
+      />
+      <path
+        d="M12.5 19.5L22.5 9.5M22.5 9.5H16.5M22.5 9.5V15.5"
+        stroke="#00DC72"
+        strokeWidth="2.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 function NavBadge({ badge }: { badge: NonNullable<NavItem["badge"]> }) {
   if (badge.tone === "live") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-red-500/20 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-red-400 ring-1 ring-red-500/30">
+      <span className="inline-flex items-center gap-1 rounded-md bg-red-500/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-red-400">
         <span className="relative flex size-1.5">
           <span className="absolute inline-flex size-1.5 animate-ping rounded-full bg-red-400 opacity-75" />
           <span className="relative inline-flex size-1.5 rounded-full bg-red-400" />
@@ -132,7 +165,7 @@ function NavBadge({ badge }: { badge: NonNullable<NavItem["badge"]> }) {
     );
   }
   return (
-    <span className="rounded-full bg-accent/15 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-accent ring-1 ring-accent/30">
+    <span className="rounded-md bg-accent/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-accent">
       {badge.text}
     </span>
   );
@@ -142,14 +175,12 @@ export function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
   const pathname = usePathname();
 
-  // Close the phone menu whenever the page changes.
   const [menuPath, setMenuPath] = useState(pathname);
   if (menuPath !== pathname) {
     setMenuPath(pathname);
     setMenuOpen(false);
   }
 
-  // Lock page scroll behind the open phone menu.
   useEffect(() => {
     document.body.style.overflow = menuOpen ? "hidden" : "";
     return () => {
@@ -159,44 +190,39 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-40">
-      {/* Slim announcement strip — answers the cost & trust question immediately */}
-      <div className="bg-gradient-to-r from-[#00c065] via-[#00e57a] to-[#12d896] px-3 py-1.5 text-center text-[11px] font-bold tracking-wide text-[#04170c] sm:text-xs">
-        <span className="sm:hidden">
-          ⚡ LAUNCH FROM ~{BASE_COST_SOL} SOL · 100% NON-CUSTODIAL
-        </span>
-        <span className="hidden sm:inline">
-          ⚡ LAUNCH YOUR SOLANA COIN FROM ~{BASE_COST_SOL} SOL — 100%
-          NON-CUSTODIAL · FULL SUPPLY IN YOUR WALLET
+      {/* Subtle, high-trust announcement bar — calm dark tint instead of loud neon */}
+      <div className="border-b border-white/[0.06] bg-[#101518] px-3 py-1.5 text-center text-[11px] font-medium text-zinc-400 sm:text-xs">
+        <span className="inline-flex items-center gap-2">
+          <span className="size-1.5 rounded-full bg-accent" aria-hidden />
+          <span className="sm:hidden">
+            Base launch{" "}
+            <strong className="font-mono font-semibold text-zinc-100">
+              ~{BASE_COST_SOL} SOL
+            </strong>{" "}
+            · 100% non-custodial
+          </span>
+          <span className="hidden sm:inline">
+            Launch a Solana Token-2022 coin from{" "}
+            <strong className="font-mono font-semibold text-zinc-100">
+              ~{BASE_COST_SOL} SOL
+            </strong>{" "}
+            · Non-custodial · Full supply straight to your wallet
+          </span>
         </span>
       </div>
 
-      <div className="border-b border-white/[0.07] bg-[#070908]/92 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+      <div className="border-b border-white/[0.07] bg-[#0b0d11]/95 backdrop-blur-md">
+        <div className="mx-auto flex h-15 max-w-6xl items-center justify-between gap-3 px-4 sm:h-16 sm:px-6">
           <Link href="/" className="flex shrink-0 items-center gap-2.5">
-            <span className="grid size-8 place-items-center rounded-[9px] border border-[#00a95c] bg-gradient-to-b from-[#45ffab] via-[#00e57a] to-[#00c065] shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_2px_8px_-2px_rgba(0,229,122,0.5)]">
-              <svg viewBox="0 0 24 24" className="size-[19px]" aria-hidden>
-                <path
-                  fill="#04170c"
-                  d="M12 1L13.99 7.2L19.78 4.22L16.8 10.01L23 12L16.8 13.99L19.78 19.78L13.99 16.8L12 23L10.01 16.8L4.22 19.78L7.2 13.99L1 12L7.2 10.01L4.22 4.22L10.01 7.2Z"
-                />
-                <circle
-                  cx="12"
-                  cy="12"
-                  r="4.25"
-                  fill="#45ffab"
-                  stroke="#04170c"
-                  strokeWidth="1.4"
-                />
-              </svg>
-            </span>
-            <span className="text-lg font-bold tracking-tight">
+            <BrandMark className="size-8" />
+            <span className="text-[17px] font-bold tracking-tight text-zinc-100">
               Coin<span className="text-accent">Blast</span>
             </span>
           </Link>
 
           <nav
             aria-label="Primary"
-            className="hidden items-center gap-1 md:flex lg:gap-2"
+            className="hidden items-center gap-1 md:flex"
           >
             {NAV_ITEMS.map((item) => {
               const active = item.match(pathname);
@@ -205,10 +231,10 @@ export function SiteHeader() {
                   key={item.href}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-medium transition-colors ${
+                  className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
                     active
-                      ? "bg-white/[0.07] text-zinc-100"
-                      : "text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-100"
+                      ? "bg-[#181c24] text-zinc-100"
+                      : "text-zinc-400 hover:bg-[#141820] hover:text-zinc-100"
                   }`}
                 >
                   <span className={active ? "text-accent" : "text-zinc-500"}>
@@ -230,14 +256,14 @@ export function SiteHeader() {
               onClick={() => setMenuOpen((o) => !o)}
               aria-label={menuOpen ? "Close menu" : "Open menu"}
               aria-expanded={menuOpen}
-              className="grid size-10 place-items-center rounded-full border border-white/10 bg-white/[0.04] text-zinc-200 transition-colors hover:border-white/20 md:hidden"
+              className="grid size-9 place-items-center rounded-[10px] border border-white/10 bg-[#161a22] text-zinc-200 transition-colors hover:border-white/20 md:hidden"
             >
               <svg
                 viewBox="0 0 24 24"
                 className="size-5"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="2"
+                strokeWidth="1.9"
                 strokeLinecap="round"
                 aria-hidden
               >
@@ -255,7 +281,7 @@ export function SiteHeader() {
       {menuOpen && (
         <nav
           aria-label="Mobile navigation"
-          className="h-[calc(100dvh-5.75rem)] overflow-y-auto border-t border-white/[0.07] bg-[#070908]/98 px-4 pb-10 pt-4 backdrop-blur-md md:hidden"
+          className="h-[calc(100dvh-5.5rem)] overflow-y-auto border-t border-white/[0.07] bg-[#0b0d11] px-4 pb-10 pt-4 md:hidden"
         >
           <ul className="grid gap-1.5">
             {NAV_ITEMS.map((item) => {
@@ -265,10 +291,10 @@ export function SiteHeader() {
                   <Link
                     href={item.href}
                     onClick={() => setMenuOpen(false)}
-                    className={`flex items-center justify-between rounded-xl border px-4 py-3.5 text-base font-medium transition-colors ${
+                    className={`flex items-center justify-between rounded-xl border px-4 py-3.5 text-[15px] font-medium transition-colors ${
                       active
-                        ? "border-accent/30 bg-accent/[0.08] text-zinc-100"
-                        : "border-white/[0.06] bg-white/[0.02] text-zinc-300"
+                        ? "border-accent/35 bg-[#151c19] text-zinc-100"
+                        : "border-white/[0.07] bg-[#12151b] text-zinc-300"
                     }`}
                   >
                     <span className="flex items-center gap-3">
@@ -286,7 +312,7 @@ export function SiteHeader() {
               );
             })}
           </ul>
-          <div className="mt-6 flex flex-wrap justify-center gap-x-5 gap-y-2 border-t border-white/[0.06] pt-5 text-xs text-zinc-500">
+          <div className="mt-6 flex flex-wrap justify-center gap-x-5 gap-y-2 border-t border-white/[0.07] pt-5 text-xs text-zinc-500">
             <Link href="/launches" onClick={() => setMenuOpen(false)}>
               All Launches
             </Link>

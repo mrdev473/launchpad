@@ -16,7 +16,7 @@ export function LiquidityTabs() {
     <div className="grid gap-4">
       <div
         role="tablist"
-        className="mx-auto flex rounded-full border border-white/10 bg-white/[0.03] p-1"
+        className="mx-auto inline-flex rounded-[10px] border border-white/[0.08] bg-[#12151b] p-1"
       >
         {(
           [
@@ -30,9 +30,9 @@ export function LiquidityTabs() {
             aria-selected={tab === key}
             type="button"
             onClick={() => setTab(key)}
-            className={`rounded-full px-5 py-1.5 text-sm font-semibold transition-colors ${
+            className={`rounded-lg px-5 py-1.5 text-sm font-semibold transition-colors ${
               tab === key
-                ? "bg-accent/15 text-accent"
+                ? "bg-[#222732] text-zinc-100"
                 : "text-zinc-400 hover:text-zinc-200"
             }`}
           >

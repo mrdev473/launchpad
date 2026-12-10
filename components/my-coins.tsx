@@ -108,14 +108,14 @@ export function MyCoins() {
         {coins.map((t) => (
           <li
             key={t.mint}
-            className="group relative rounded-xl border border-white/10 bg-white/[0.03] p-5 transition-colors hover:border-accent/30"
+            className="group relative rounded-xl border border-white/[0.07] bg-[#12151b] p-5 transition-colors hover:border-white/[0.15]"
           >
             {t.onDevice && (
               <button
                 type="button"
                 onClick={() => removeMyToken(t.mint)}
                 title="Remove from this list (the coin itself is unaffected)"
-                className="absolute right-3 top-3 grid size-6 place-items-center rounded-full text-zinc-600 transition-colors hover:bg-white/10 hover:text-zinc-300 sm:hidden sm:group-hover:grid"
+                className="absolute right-3 top-3 grid size-6 place-items-center rounded-md text-zinc-600 transition-colors hover:bg-white/10 hover:text-zinc-300 sm:hidden sm:group-hover:grid"
               >
                 ✕
               </button>
@@ -127,10 +127,10 @@ export function MyCoins() {
                   src={t.image}
                   alt=""
                   onError={() => setBrokenImages((prev) => [...prev, t.mint])}
-                  className="size-10 rounded-full object-cover ring-1 ring-white/10"
+                  className="size-10 rounded-lg border border-white/10 object-cover"
                 />
               ) : (
-                <span className="grid size-10 place-items-center rounded-full bg-white/10 text-sm font-bold text-zinc-300">
+                <span className="grid size-10 place-items-center rounded-lg border border-white/10 bg-[#1a1e26] text-sm font-bold text-zinc-300">
                   {t.symbol.slice(0, 1)}
                 </span>
               )}
@@ -152,7 +152,7 @@ export function MyCoins() {
                 setTimeout(() => setCopied(null), 1500);
               }}
               title="Copy mint address"
-              className="mt-3 w-full truncate rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-left font-mono text-xs text-zinc-400 transition-colors hover:border-accent/40"
+              className="mt-3 w-full truncate rounded-lg border border-white/[0.07] bg-[#0e1116] px-3 py-2 text-left font-mono text-xs text-zinc-400 transition-colors hover:border-white/20"
             >
               {copied === t.mint ? "Copied ✓" : t.mint}
             </button>

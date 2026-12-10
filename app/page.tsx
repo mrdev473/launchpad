@@ -13,7 +13,7 @@ const STATS = [
     caption: `base launch (+${REVOKE_FEE_SOL} SOL/revoke)`,
   },
   { value: "< 60 sec", caption: "from first field to live token" },
-  { value: "100%", caption: "of the supply goes to your wallet" },
+  { value: "100%", caption: "supply straight to your wallet" },
 ];
 
 const STEPS = [
@@ -63,11 +63,9 @@ const FAQS: [string, string][] = [
   ],
 ];
 
-const primaryBtnCls = "btn-primary h-11 px-7 text-sm";
-
 function Eyebrow({ children }: { children: React.ReactNode }) {
   return (
-    <p className="font-mono text-xs uppercase tracking-[0.2em] text-zinc-500">
+    <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-zinc-500">
       {children}
     </p>
   );
@@ -76,43 +74,37 @@ function Eyebrow({ children }: { children: React.ReactNode }) {
 export default function Home() {
   return (
     <main className="relative flex-1">
-      {/* Glow behind the hero */}
-      <div
-        aria-hidden
-        className="hero-glow pointer-events-none absolute inset-x-0 top-0 h-[640px]"
-      />
-
-      <div className="relative mx-auto w-full max-w-6xl px-4 sm:px-6">
-        {/* ——— Hero: the form IS the page ——— */}
-        <section className="mx-auto max-w-2xl pb-10 pt-10 text-center sm:pt-14">
-          <h1 className="text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">
-            Cook your coin.{" "}
-            <span className="text-accent">Blast it off.</span>
+      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
+        {/* ——— Hero: compact above the fold on mobile & desktop ——— */}
+        <section className="mx-auto max-w-2xl pb-10 pt-7 text-center sm:pt-12">
+          <h1 className="text-3xl font-bold leading-tight tracking-tight text-zinc-100 sm:text-5xl">
+            Launch your Solana coin{" "}
+            <span className="text-accent">in seconds.</span>
           </h1>
-          <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-zinc-400 sm:text-base">
-            Launch your own Solana token in seconds. No coding required.
-            Non-custodial — 100% of supply goes straight to your wallet.
+          <p className="mx-auto mt-2.5 max-w-md text-sm leading-relaxed text-zinc-400 sm:text-[15px]">
+            No code. Non-custodial. 100% of supply mints straight to your
+            wallet.
           </p>
 
-          <div id="create" className="mt-8 scroll-mt-28 text-left">
+          <div id="create" className="mt-6 scroll-mt-28 text-left sm:mt-8">
             <TokenCreator />
           </div>
 
-          <p className="mt-4 text-xs text-zinc-600">
-            Works with Phantom · Solflare · Backpack — shows up on Raydium,
-            DexScreener and Jupiter
+          <p className="mt-4 text-xs text-zinc-500">
+            Phantom · Solflare · Backpack — compatible with Raydium, DexScreener
+            and Jupiter
           </p>
 
           <RecentLaunchesStrip />
 
-          <dl className="mt-8 grid grid-cols-3 divide-x divide-white/10 border-t border-white/10 pt-6">
+          <dl className="mt-7 grid grid-cols-3 divide-x divide-white/[0.08] border-t border-white/[0.08] pt-6">
             {STATS.map(({ value, caption }) => (
               <div key={value} className="px-2 sm:px-4">
                 <dt className="sr-only">{caption}</dt>
-                <dd className="font-mono text-base font-bold text-accent sm:text-xl">
+                <dd className="font-mono text-base font-bold tabular-nums text-zinc-100 sm:text-xl">
                   {value}
                 </dd>
-                <dd className="mt-1 text-xs leading-snug text-zinc-500">
+                <dd className="mt-1 text-[11px] leading-snug text-zinc-500 sm:text-xs">
                   {caption}
                 </dd>
               </div>
@@ -123,21 +115,21 @@ export default function Home() {
         <MyCoins />
 
         {/* ——— How it works ——— */}
-        <section id="how" className="mx-auto mt-24 max-w-4xl scroll-mt-28">
+        <section id="how" className="mx-auto mt-20 max-w-4xl scroll-mt-28">
           <Eyebrow>The process</Eyebrow>
-          <h2 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">
+          <h2 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
             How it works
           </h2>
-          <ol className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <ol className="mt-6 grid grid-cols-1 gap-3.5 sm:grid-cols-3">
             {STEPS.map(({ n, title, body }) => (
               <li
                 key={n}
-                className="rounded-xl border border-white/10 bg-white/[0.03] p-6 transition-colors hover:border-accent/30"
+                className="rounded-xl border border-white/[0.07] bg-[#12151b] p-5 transition-colors hover:border-white/[0.14]"
               >
-                <span className="font-mono text-sm font-bold text-accent">
+                <span className="font-mono text-xs font-semibold text-accent">
                   {n}
                 </span>
-                <h3 className="mt-2 font-semibold">{title}</h3>
+                <h3 className="mt-2 font-semibold text-zinc-100">{title}</h3>
                 <p className="mt-1.5 text-sm leading-relaxed text-zinc-400">
                   {body}
                 </p>
@@ -147,51 +139,53 @@ export default function Home() {
         </section>
 
         {/* ——— Pricing ——— */}
-        <section id="pricing" className="mx-auto mt-24 max-w-4xl scroll-mt-28">
-          <div className="rounded-xl border border-accent/20 bg-accent/[0.04] p-8 sm:p-10">
+        <section id="pricing" className="mx-auto mt-20 max-w-4xl scroll-mt-28">
+          <div className="rounded-xl border border-white/[0.08] bg-[#12151b] p-6 sm:p-8">
             <Eyebrow>Pricing</Eyebrow>
-            <h2 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">
+            <h2 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
               Simple pricing. No surprises.
             </h2>
-            <p className="mt-4 max-w-2xl text-sm leading-relaxed text-zinc-400">
+            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-zinc-400">
               The base launch costs{" "}
-              <strong className="font-mono text-accent">
+              <strong className="font-mono text-zinc-100">
                 ~{BASE_COST_SOL} SOL
               </strong>
               {BASE_FEE_SOL === 0
                 ? " in network rent, paid straight to Solana from your wallet."
                 : "."}{" "}
               Each authority revoke adds{" "}
-              <strong className="font-mono text-accent">
+              <strong className="font-mono text-zinc-100">
                 {REVOKE_FEE_SOL} SOL
               </strong>{" "}
-              — all three come to ~{FULL_REVOKED_SOL} SOL total. Other creators
-              charge 0.5 SOL base plus the same per-revoke fees. The full
-              breakdown is on screen before you sign; nothing is added behind
-              your back.
+              — all three come to{" "}
+              <strong className="font-mono text-accent">
+                ~{FULL_REVOKED_SOL} SOL
+              </strong>{" "}
+              total. Other creators charge 0.5 SOL base plus the same per-revoke
+              fees. The full breakdown is shown on screen before you sign.
             </p>
           </div>
         </section>
 
         {/* ——— FAQ ——— */}
-        <section id="faq" className="mx-auto mt-24 max-w-3xl scroll-mt-28">
+        <section id="faq" className="mx-auto mt-20 max-w-3xl scroll-mt-28">
           <Eyebrow>FAQ</Eyebrow>
-          <h2 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">
+          <h2 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
             Questions, answered
           </h2>
-          <div className="mt-8 grid gap-2">
+          <div className="mt-6 grid gap-2">
             {FAQS.map(([q, a]) => (
               <details
                 key={q}
-                className="group rounded-lg border border-white/10 bg-white/[0.03] px-5 transition-colors open:border-accent/30 open:bg-white/[0.05]"
+                className="group rounded-xl border border-white/[0.07] bg-[#12151b] px-5 transition-colors open:border-white/[0.15]"
               >
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-sm font-medium marker:hidden">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-sm font-medium text-zinc-200 marker:hidden">
                   {q}
-                  <span className="text-accent transition-transform group-open:rotate-45">
+                  <span className="font-mono text-zinc-500 transition-transform group-open:rotate-45 group-open:text-accent">
                     +
                   </span>
                 </summary>
-                <p className="pb-5 text-sm leading-relaxed text-zinc-400">
+                <p className="pb-4 text-sm leading-relaxed text-zinc-400">
                   {a}
                 </p>
               </details>
@@ -200,16 +194,16 @@ export default function Home() {
         </section>
 
         {/* ——— Final CTA ——— */}
-        <section className="my-24 text-center">
+        <section className="my-20 text-center">
           <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
-            Ready for liftoff?
+            Ready to launch?
           </h2>
-          <p className="mx-auto mt-3 max-w-sm text-sm text-zinc-400">
-            Your coin can be live on Solana before you finish your coffee.
+          <p className="mx-auto mt-2 max-w-sm text-sm text-zinc-400">
+            Your coin can be live on Solana in under a minute.
           </p>
-          <div className="mt-6">
-            <a href="#create" className={primaryBtnCls}>
-              Blast your coin
+          <div className="mt-5">
+            <a href="#create" className="btn-primary h-11 px-6 text-sm">
+              Create your coin →
             </a>
           </div>
         </section>

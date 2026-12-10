@@ -78,47 +78,40 @@ export function CurrentMeta() {
   const metas: Meta[] = data?.metas ?? [];
 
   return (
-    <section id="meta" className="mx-auto mt-24 max-w-4xl scroll-mt-24">
-      <p className="flex items-center gap-2.5 font-mono text-xs uppercase tracking-[0.2em] text-zinc-500">
-        <span className="relative flex size-2">
-          <span className="absolute inline-flex size-2 animate-ping rounded-full bg-accent opacity-75" />
-          <span className="relative inline-flex size-2 rounded-full bg-accent" />
-        </span>
-        Live from pump.fun &amp; bonk.fun
-      </p>
-      <div className="mt-3 flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
-        <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+    <section id="meta" className="mx-auto mt-10 max-w-5xl scroll-mt-24">
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+        <h2 className="text-xl font-bold tracking-tight sm:text-2xl">
           The current meta
         </h2>
         {data && (
-          <p className="text-xs text-zinc-600 sm:shrink-0">
+          <p className="font-mono text-xs text-zinc-500 sm:shrink-0">
             AI-clustered from trending &amp; new launches · updated{" "}
             {timeAgo(data.generatedAt)} ago
           </p>
         )}
       </div>
-      <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-5 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
         {!data
           ? [0, 1, 2].map((i) => (
               <div
                 key={i}
-                className="animate-pulse rounded-xl border border-white/10 bg-white/[0.03] p-6"
+                className="animate-pulse rounded-xl border border-white/[0.07] bg-[#12151b] p-5"
               >
-                <div className="h-4 w-24 rounded bg-white/10" />
-                <div className="mt-3 h-1 rounded-full bg-white/10" />
-                <div className="mt-4 h-3 w-full rounded bg-white/5" />
-                <div className="mt-2 h-3 w-2/3 rounded bg-white/5" />
+                <div className="h-4 w-24 rounded bg-[#1a1e26]" />
+                <div className="mt-3 h-1 rounded-full bg-[#1a1e26]" />
+                <div className="mt-4 h-3 w-full rounded bg-[#181c23]" />
+                <div className="mt-2 h-3 w-2/3 rounded bg-[#181c23]" />
                 <div className="mt-5 flex gap-2">
-                  <div className="size-6 rounded-full bg-white/10" />
-                  <div className="size-6 rounded-full bg-white/10" />
-                  <div className="size-6 rounded-full bg-white/10" />
+                  <div className="size-6 rounded-md bg-[#1a1e26]" />
+                  <div className="size-6 rounded-md bg-[#1a1e26]" />
+                  <div className="size-6 rounded-md bg-[#1a1e26]" />
                 </div>
               </div>
             ))
           : metas.map((m) => (
               <div
                 key={m.name}
-                className="flex flex-col rounded-xl border border-white/10 bg-white/[0.03] p-6 transition-colors hover:border-accent/30"
+                className="flex flex-col rounded-xl border border-white/[0.07] bg-[#12151b] p-5 transition-colors hover:border-white/[0.15]"
               >
                 <div className="flex items-baseline justify-between gap-3">
                   <h3 className="font-semibold">{m.name}</h3>
@@ -185,9 +178,9 @@ export function CurrentMeta() {
                       description: `${m.name} — ${m.description}`,
                     })
                   }
-                  className="btn-secondary mt-5 px-4 py-2 text-center text-xs"
+                  className="btn-subtle mt-5 h-9 px-4 text-center text-xs"
                 >
-                  Launch a coin in this meta →
+                  Launch in this meta →
                 </Link>
               </div>
             ))}

@@ -1,11 +1,13 @@
 @import "tailwindcss";
 
 @theme {
-  --color-accent: #00e57a;
-  --color-pos: #00d18c;
-  --color-warn: #ffbd2e;
-  --color-danger: #ff5f56;
-  --color-ink: #070908;
+  --color-accent: #00dc72;
+  --color-pos: #00dc72;
+  --color-warn: #f59e0b;
+  --color-danger: #ef4444;
+  --color-ink: #0b0d11;
+  --color-surface: #12151b;
+  --color-surface-2: #1a1e26;
 }
 
 @theme inline {
@@ -19,208 +21,209 @@ html {
 
 body {
   font-family: var(--font-sans), system-ui, sans-serif;
-  background: #070908;
-}
-
-/* Faint film grain over everything — kills the flat, too-clean look */
-body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  pointer-events: none;
-  opacity: 0.03;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background: #0b0d11;
+  color: #f4f4f5;
+  -webkit-font-smoothing: antialiased;
 }
 
 ::selection {
-  background: rgba(0, 229, 122, 0.35);
+  background: rgba(0, 220, 114, 0.28);
 }
 
-/* Soft green glow that sits behind the hero form */
-.hero-glow {
-  background: radial-gradient(
-    ellipse 60% 45% at 50% 0%,
-    rgba(0, 229, 122, 0.12),
-    transparent 70%
-  );
-}
-
-/* ——— Buttons ———
-   Primary: candy-green pill with a top bevel, bottom shading and a glow that
-   answers hover/press. Secondary: glassy dark pill with the same physics. */
+/* ——— Matte Fintech Buttons (zero glow, zero glossy bevel, crisp 10px radius) ——— */
 
 .btn-primary,
-.btn-secondary {
+.btn-secondary,
+.btn-subtle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  border-radius: 9999px;
-  font-weight: 700;
+  border-radius: 0.625rem;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
   user-select: none;
   transition:
-    transform 0.15s ease,
-    box-shadow 0.15s ease,
-    filter 0.15s ease,
-    background-color 0.15s ease,
-    border-color 0.15s ease;
+    background-color 0.14s ease,
+    border-color 0.14s ease,
+    color 0.14s ease,
+    transform 0.12s ease;
 }
 
 .btn-primary {
-  color: #04170c;
-  background: linear-gradient(180deg, #45ffab 0%, #00e57a 55%, #00c065 100%);
-  border: 1px solid #00a95c;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.45),
-    inset 0 -2px 3px rgba(0, 84, 44, 0.35),
-    0 1px 2px rgba(0, 0, 0, 0.6),
-    0 6px 20px -6px rgba(0, 229, 122, 0.45);
+  color: #05130b;
+  background: #00dc72;
+  border: 1px solid #00dc72;
 }
 
 .btn-primary:hover:not(:disabled) {
-  filter: brightness(1.06);
-  transform: translateY(-1px);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.5),
-    inset 0 -2px 3px rgba(0, 84, 44, 0.35),
-    0 2px 4px rgba(0, 0, 0, 0.6),
-    0 10px 28px -6px rgba(0, 229, 122, 0.55);
+  background: #14eb83;
+  border-color: #14eb83;
 }
 
 .btn-primary:active:not(:disabled) {
-  filter: brightness(0.97);
-  transform: translateY(0.5px);
-  box-shadow:
-    inset 0 2px 4px rgba(0, 60, 32, 0.45),
-    0 1px 2px rgba(0, 0, 0, 0.5);
+  transform: scale(0.985);
+  background: #00c465;
+  border-color: #00c465;
 }
 
 .btn-primary:disabled {
   cursor: not-allowed;
   color: #6b7280;
-  background: rgba(255, 255, 255, 0.06);
+  background: #1a1e26;
   border-color: rgba(255, 255, 255, 0.08);
-  box-shadow: none;
 }
 
 .btn-secondary {
   color: #e4e4e7;
   font-weight: 500;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.09),
-    rgba(255, 255, 255, 0.035)
-  );
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.1),
-    0 1px 2px rgba(0, 0, 0, 0.45);
+  background: #181c23;
+  border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .btn-secondary:hover:not(:disabled) {
-  border-color: rgba(255, 255, 255, 0.22);
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.13),
-    rgba(255, 255, 255, 0.06)
-  );
+  background: #20252f;
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #fafafa;
 }
 
 .btn-secondary:active:not(:disabled) {
-  transform: translateY(0.5px);
-  box-shadow:
-    inset 0 2px 4px rgba(0, 0, 0, 0.35),
-    0 1px 2px rgba(0, 0, 0, 0.3);
+  transform: scale(0.985);
+}
+
+.btn-secondary:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* Restrained accent-tinted button for repeated card CTAs (no neon wall) */
+.btn-subtle {
+  color: #00dc72;
+  background: rgba(0, 220, 114, 0.1);
+  border: 1px solid rgba(0, 220, 114, 0.24);
+}
+
+.btn-subtle:hover:not(:disabled) {
+  color: #05130b;
+  background: #00dc72;
+  border-color: #00dc72;
+}
+
+.btn-subtle:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.btn-subtle:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
 }
 
 .btn-primary:focus-visible,
-.btn-secondary:focus-visible {
-  outline: 2px solid rgba(0, 229, 122, 0.6);
+.btn-secondary:focus-visible,
+.btn-subtle:focus-visible {
+  outline: 2px solid rgba(0, 220, 114, 0.65);
   outline-offset: 2px;
 }
 
-/* ——— Inputs — recessed into the card instead of floating on it ——— */
+/* ——— Elevated Card & High-Contrast Inputs ——— */
+
+.surface-card {
+  border-radius: 0.875rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #12151b;
+}
+
 .field-input {
   width: 100%;
   border-radius: 0.625rem;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(0, 0, 0, 0.35);
-  padding: 0.75rem 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: #1a1e26;
+  padding: 0.72rem 0.95rem;
   font-size: 0.875rem;
   color: #f4f4f5;
   outline: none;
-  box-shadow: inset 0 1.5px 3px rgba(0, 0, 0, 0.35);
   transition:
-    border-color 0.15s ease,
-    box-shadow 0.15s ease;
+    border-color 0.14s ease,
+    background-color 0.14s ease,
+    box-shadow 0.14s ease;
 }
 
 .field-input::placeholder {
-  color: #52525b;
+  color: #647080;
+}
+
+.field-input:hover:not(:focus) {
+  border-color: rgba(255, 255, 255, 0.16);
 }
 
 .field-input:focus {
-  border-color: rgba(0, 229, 122, 0.55);
-  box-shadow:
-    inset 0 1.5px 3px rgba(0, 0, 0, 0.35),
-    0 0 0 3px rgba(0, 229, 122, 0.14);
+  background: #1d222c;
+  border-color: rgba(0, 220, 114, 0.6);
+  box-shadow: 0 0 0 3px rgba(0, 220, 114, 0.12);
 }
 
-/* Restyle the wallet-adapter button to match .btn-primary */
+/* ——— Wallet Adapter Button — flat matte rectangle matching .btn-primary ——— */
+
 .wallet-adapter-button-trigger {
-  color: #04170c !important;
-  background: linear-gradient(
-    180deg,
-    #45ffab 0%,
-    #00e57a 55%,
-    #00c065 100%
-  ) !important;
-  border: 1px solid #00a95c !important;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.45),
-    inset 0 -2px 3px rgba(0, 84, 44, 0.35),
-    0 1px 2px rgba(0, 0, 0, 0.6),
-    0 6px 20px -6px rgba(0, 229, 122, 0.45);
-  font-weight: 700 !important;
-  border-radius: 9999px !important;
-  height: 2.5rem !important;
+  color: #05130b !important;
+  background: #00dc72 !important;
+  border: 1px solid #00dc72 !important;
+  box-shadow: none !important;
+  font-weight: 600 !important;
+  border-radius: 0.625rem !important;
+  height: 2.375rem !important;
+  padding: 0 1rem !important;
   font-size: 0.875rem !important;
+  line-height: 1 !important;
   font-family: var(--font-sans), system-ui, sans-serif !important;
   transition:
-    transform 0.15s ease,
-    box-shadow 0.15s ease,
-    filter 0.15s ease !important;
+    background-color 0.14s ease,
+    border-color 0.14s ease,
+    transform 0.12s ease !important;
 }
 
 .wallet-adapter-button-trigger:hover {
-  filter: brightness(1.06);
-  transform: translateY(-1px);
+  background: #14eb83 !important;
+  border-color: #14eb83 !important;
 }
 
 .wallet-adapter-button-trigger:active {
-  filter: brightness(0.97);
-  transform: translateY(0.5px);
-  box-shadow:
-    inset 0 2px 4px rgba(0, 60, 32, 0.45),
-    0 1px 2px rgba(0, 0, 0, 0.5);
+  transform: scale(0.985);
+  background: #00c465 !important;
+}
+
+.wallet-adapter-dropdown-list {
+  background: #12151b !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 0.75rem !important;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55) !important;
+}
+
+.wallet-adapter-dropdown-list-item:hover {
+  background: #1a1e26 !important;
 }
 
 .wallet-adapter-modal-wrapper {
-  background: #0d120e !important;
+  background: #12151b !important;
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 0.75rem !important;
+  border-radius: 0.875rem !important;
+  max-width: calc(100vw - 2rem) !important;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7) !important;
 }
 
 .wallet-adapter-modal-title {
   color: #fafafa !important;
+  font-weight: 700 !important;
 }
 
-/* ——— Phones ——— */
+.wallet-adapter-modal-button-close {
+  background: #1a1e26 !important;
+}
+
+/* ——— Mobile ——— */
 @media (max-width: 639px) {
-  /* iOS zooms the page into any field under 16px — keep fields at 16px */
+  /* Keep inputs >= 16px so iOS Safari never auto-zooms */
   .field-input,
   input,
   textarea,
@@ -228,19 +231,14 @@ body::after {
     font-size: 16px;
   }
 
-  /* Compact wallet button so logo + button + menu fit on a 360px screen */
   .site-wallet .wallet-adapter-button-trigger {
-    padding: 0 1rem !important;
+    height: 2.25rem !important;
+    padding: 0 0.85rem !important;
     font-size: 0.8125rem !important;
   }
   .site-wallet .wallet-adapter-button-start-icon {
     margin-right: 0.375rem !important;
-    width: 18px !important;
-    height: 18px !important;
+    width: 16px !important;
+    height: 16px !important;
   }
-}
-
-/* Wallet picker fits small screens */
-.wallet-adapter-modal-wrapper {
-  max-width: calc(100vw - 2rem) !important;
 }

@@ -94,7 +94,7 @@ export function WalletSheetProvider({ children }: { children: ReactNode }) {
             role="dialog"
             aria-modal="true"
             aria-label="Open in your wallet app"
-            className="w-full max-w-md rounded-t-2xl border border-white/10 bg-[#0c0f0d] p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:rounded-2xl"
+            className="w-full max-w-md rounded-t-2xl border border-white/10 bg-[#12151b] p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:rounded-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <h2 className="text-lg font-bold">Open in your wallet app</h2>
@@ -136,7 +136,7 @@ export function MobileWalletButton({ fallback }: { fallback: ReactNode }) {
     <button
       type="button"
       onClick={() => setVisible(true)}
-      className="wallet-adapter-button wallet-adapter-button-trigger px-5"
+      className="btn-primary h-9 px-3.5 text-[13px] sm:h-[38px] sm:px-4 sm:text-sm"
     >
       Connect
     </button>

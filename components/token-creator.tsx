@@ -54,7 +54,7 @@ const ALLOWED_IMAGE_TYPES = new Set([
   "image/webp",
   "image/gif",
 ]);
-const MAX_LOGO_INPUT_BYTES = 10 * 1024 * 1024; // Resized client-side to 512px PNG
+const MAX_LOGO_INPUT_BYTES = 10 * 1024 * 1024;
 
 const SUPPLY_PRESETS: { label: string; value: string }[] = [
   { label: "1M", value: "1000000" },
@@ -107,15 +107,12 @@ export function TokenCreator() {
   const symbolInputRef = useRef<HTMLInputElement>(null);
   const logoPreviewRef = useRef<string | null>(null);
 
-  // Set when arriving from Explore ("Launch a coin in this meta") or /copy.
   const [metaHint, setMetaHint] = useState<string | null>(null);
   const [copiedFrom, setCopiedFrom] = useState<string | null>(null);
 
-  // Serialized copy of the (resized) logo so the draft can round-trip it.
   const [logoDraft, setLogoDraft] = useState<CreateDraft["logo"]>(null);
   const draftRestored = useRef(false);
 
-  // Revoke any object URL on unmount.
   useEffect(() => {
     return () => {
       if (logoPreviewRef.current?.startsWith("blob:")) {
@@ -124,8 +121,6 @@ export function TokenCreator() {
     };
   }, []);
 
-  // Restore any saved draft (or mobile wallet deep-link ?d= payload) once on
-  // mount. Deferred via microtask so setState isn't synchronous in the effect.
   useEffect(() => {
     let cancelled = false;
     Promise.resolve().then(() => {
@@ -149,7 +144,6 @@ export function TokenCreator() {
           }
         }
       } else {
-        // Check if we arrived from Safari/Chrome via a mobile wallet deep link.
         const url = new URL(window.location.href);
         const encoded = url.searchParams.get("d");
         if (encoded) {
@@ -179,7 +173,6 @@ export function TokenCreator() {
     };
   }, []);
 
-  // Persist the draft (debounced) so a refresh doesn't wipe the form.
   useEffect(() => {
     if (!draftRestored.current) return;
     if (phase.step === "done") {
@@ -207,7 +200,6 @@ export function TokenCreator() {
     return () => clearTimeout(t);
   }, [form, wizardStep, showSocials, logoDraft, copiedFrom, phase.step]);
 
-  // Live SOL balance check when connected (used for upfront Step 3 feedback).
   useEffect(() => {
     let cancelled = false;
     if (!publicKey) {
@@ -385,7 +377,6 @@ export function TokenCreator() {
     try {
       setPhase({ step: "uploading" });
 
-      // Fail fast with a clear message before spending time on uploads.
       const balance = await connection.getBalance(publicKey);
       setSolBalance(balance / LAMPORTS_PER_SOL);
       if (balance < requiredSol * LAMPORTS_PER_SOL)
@@ -441,8 +432,6 @@ export function TokenCreator() {
       transaction.feePayer = publicKey;
       transaction.recentBlockhash = blockhash;
 
-      // A transaction that would fail must never reach the wallet: Phantom
-      // shows its malicious-dApp warning whenever its own simulation fails.
       const sim = await connection.simulateTransaction(transaction);
       if (sim.value.err)
         throw new Error(explainSimulationError(sim.value.err, sim.value.logs));
@@ -450,15 +439,11 @@ export function TokenCreator() {
       let signature: string;
       let rawTx: Buffer | null = null;
       if (signTransaction) {
-        // Phantom's multi-signer guidance: the wallet must sign before any
-        // other signer, so the mint keypair signs after, never before.
         const signed = await signTransaction(transaction);
         signed.partialSign(mintKeypair);
         rawTx = signed.serialize();
         signature = await connection.sendRawTransaction(rawTx);
       } else {
-        // Wallets without signTransaction (some mobile ones) can only take
-        // pre-signed extra signers.
         signature = await sendTransaction(transaction, connection, {
           signers: [mintKeypair],
         });
@@ -527,7 +512,7 @@ export function TokenCreator() {
       })();
 
       const confetti = (await import("canvas-confetti")).default;
-      confetti({ particleCount: 160, spread: 75, origin: { y: 0.6 } });
+      confetti({ particleCount: 140, spread: 70, origin: { y: 0.6 } });
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
       setPhase({
@@ -581,9 +566,9 @@ export function TokenCreator() {
 
   return (
     <div onPaste={wizardStep === 0 ? onPasteLogo : undefined}>
-      {/* Step progress sits cleanly above the card with generous breathing room */}
+      {/* Matte, clean 1-2-3 stepper */}
       <ol
-        className="mb-6 flex items-center justify-center gap-2 sm:gap-3"
+        className="mb-5 flex items-center justify-center gap-2 sm:mb-6 sm:gap-3"
         aria-label="Progress"
       >
         {STEP_LABELS.map((label, i) => {
@@ -602,18 +587,18 @@ export function TokenCreator() {
                 aria-current={i === wizardStep ? "step" : undefined}
               >
                 <span
-                  className={`grid size-8 place-items-center rounded-full text-xs font-bold transition-all ${
+                  className={`grid size-7 place-items-center rounded-lg text-xs font-bold transition-colors sm:size-8 ${
                     i === wizardStep
-                      ? "border border-[#00a95c] bg-gradient-to-b from-[#45ffab] via-[#00e57a] to-[#00c065] text-[#04170c] shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_2px_12px_-2px_rgba(0,229,122,0.55)]"
+                      ? "bg-accent text-[#05130b]"
                       : i < wizardStep
                         ? "border border-accent/40 bg-accent/15 text-accent"
-                        : "border border-white/10 bg-white/[0.05] text-zinc-500"
+                        : "border border-white/[0.08] bg-[#161a22] text-zinc-500"
                   }`}
                 >
                   {i < wizardStep ? "✓" : i + 1}
                 </span>
                 <span
-                  className={`hidden text-xs font-medium sm:inline ${
+                  className={`text-xs font-medium ${
                     i === wizardStep
                       ? "text-zinc-100"
                       : i < wizardStep
@@ -626,8 +611,8 @@ export function TokenCreator() {
               </button>
               {i < STEP_LABELS.length - 1 && (
                 <span
-                  className={`h-px w-8 sm:w-12 ${
-                    i < wizardStep ? "bg-accent/45" : "bg-white/12"
+                  className={`h-px w-6 sm:w-12 ${
+                    i < wizardStep ? "bg-accent/50" : "bg-white/[0.1]"
                   }`}
                 />
               )}
@@ -636,12 +621,11 @@ export function TokenCreator() {
         })}
       </ol>
 
-      <div className="rounded-2xl border border-white/[0.08] bg-gradient-to-b from-[#0e120f] to-[#090b0a] shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_24px_60px_-24px_rgba(0,0,0,0.9)]">
-        {/* Early mobile prompt: open inside Phantom/Solflare before uploading logo */}
+      <div className="surface-card">
         {needsWalletApp && wizardStep === 0 && (
-          <div className="mx-5 mt-5 flex items-center justify-between gap-3 rounded-xl border border-accent/20 bg-accent/[0.05] px-3.5 py-2.5 text-xs text-zinc-300 sm:mx-6">
+          <div className="mx-5 mt-5 flex items-center justify-between gap-3 rounded-lg border border-white/[0.08] bg-[#161a22] px-3.5 py-2.5 text-xs text-zinc-300 sm:mx-6">
             <span>
-              On mobile? Launch inside{" "}
+              On mobile? Open in{" "}
               <strong className="text-zinc-100">Phantom</strong> or{" "}
               <strong className="text-zinc-100">Solflare</strong> so your wallet
               connects cleanly.
@@ -649,7 +633,7 @@ export function TokenCreator() {
             <button
               type="button"
               onClick={() => openWalletModal(true)}
-              className="shrink-0 rounded-full border border-accent/40 bg-accent/15 px-3 py-1 font-semibold text-accent transition-colors hover:bg-accent/25"
+              className="btn-subtle h-7 shrink-0 px-2.5 text-xs"
             >
               Open app
             </button>
@@ -657,10 +641,10 @@ export function TokenCreator() {
         )}
 
         {copiedFrom && wizardStep < 2 && (
-          <div className="mx-5 mt-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-accent/20 bg-accent/[0.06] px-4 py-2.5 text-xs text-zinc-300 sm:mx-6">
+          <div className="mx-5 mt-5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-accent/25 bg-accent/[0.06] px-4 py-2.5 text-xs text-zinc-300 sm:mx-6">
             <span>
               Copied <strong className="font-mono text-accent">${copiedFrom}</strong>{" "}
-              — tweak anything or launch right away.
+              — edit anything or launch right away.
             </span>
             <div className="flex items-center gap-3">
               {!step1Error && !step2Error && (
@@ -685,7 +669,7 @@ export function TokenCreator() {
         )}
 
         {metaHint && (
-          <p className="mx-5 mt-5 flex items-center justify-between gap-3 rounded-xl border border-accent/20 bg-accent/[0.06] px-4 py-2.5 text-xs text-zinc-300 sm:mx-6">
+          <p className="mx-5 mt-5 flex items-center justify-between gap-3 rounded-lg border border-accent/25 bg-accent/[0.06] px-4 py-2.5 text-xs text-zinc-300 sm:mx-6">
             <span>
               Riding the <strong className="text-accent">{metaHint}</strong> meta
               — name and ticker are yours to invent
@@ -701,36 +685,31 @@ export function TokenCreator() {
           </p>
         )}
 
-        {/* Live coin preview — shown on Steps 2 & 3 (or once identity is filled on Step 1) */}
-        {hasIdentity && (wizardStep > 0 || Boolean(form.name && form.symbol)) && (
-          <div className="mx-5 mt-5 flex items-center gap-3 rounded-xl border border-accent/15 bg-accent/[0.04] px-4 py-3 sm:mx-6">
+        {/* Compact token preview bar on Steps 2 & 3 */}
+        {hasIdentity && wizardStep > 0 && (
+          <div className="mx-5 mt-5 flex items-center gap-3 rounded-lg border border-white/[0.07] bg-[#0e1116] px-3.5 py-2.5 sm:mx-6">
             {logoPreview ? (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img
                 src={logoPreview}
                 alt=""
-                className="size-10 rounded-full object-cover ring-1 ring-accent/40"
+                className="size-10 rounded-lg border border-white/10 object-cover"
               />
             ) : (
-              <div className="grid size-10 place-items-center rounded-full border border-white/10 bg-white/5 text-zinc-600">
-                <IconBase>
-                  <circle cx="8" cy="8" r="6" />
-                  <path d="M18.09 10.37A6 6 0 1 1 10.34 18" />
-                  <path d="M7 6h1v4" />
-                  <path d="m16.71 13.88.7.71-2.82 2.82" />
-                </IconBase>
+              <div className="grid size-10 place-items-center rounded-lg border border-white/10 bg-[#1a1e26] text-xs font-bold text-zinc-500">
+                {(form.symbol || "?").slice(0, 1)}
               </div>
             )}
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-bold">
+              <p className="truncate text-sm font-semibold text-zinc-100">
                 {form.name || (
                   <span className="text-zinc-500">Unnamed coin</span>
                 )}{" "}
-                <span className="font-mono font-medium text-accent">
+                <span className="font-mono text-accent">
                   {form.symbol ? `$${form.symbol.toUpperCase()}` : ""}
                 </span>
               </p>
-              <p className="text-xs text-zinc-500">
+              <p className="font-mono text-xs text-zinc-500">
                 {supplyBig > 0n
                   ? `${supplyBig.toLocaleString("en-US")} supply · ${form.decimals} decimals`
                   : ""}
@@ -739,10 +718,10 @@ export function TokenCreator() {
           </div>
         )}
 
-        <div className="p-5 sm:p-7">
+        <div className="p-5 sm:p-6">
           {/* ——— Step 1: Identity ——— */}
           {wizardStep === 0 && (
-            <div className="grid gap-5">
+            <div className="grid gap-4 sm:gap-5">
               <input
                 ref={fileInputRef}
                 type="file"
@@ -755,7 +734,7 @@ export function TokenCreator() {
                   <input
                     ref={nameInputRef}
                     className={inputCls}
-                    placeholder="Doge Wif Laser Eyes"
+                    placeholder="Meme Coin"
                     maxLength={32}
                     value={form.name}
                     onChange={(e) => set("name", e.target.value)}
@@ -765,7 +744,7 @@ export function TokenCreator() {
                   <input
                     ref={symbolInputRef}
                     className={`${inputCls} uppercase`}
-                    placeholder="LAZER"
+                    placeholder="MEME"
                     maxLength={10}
                     value={form.symbol}
                     onChange={(e) =>
@@ -778,7 +757,7 @@ export function TokenCreator() {
               <div className="grid gap-1.5">
                 <span className="flex items-baseline justify-between gap-3 text-sm font-medium text-zinc-300">
                   Token Image
-                  <span className="text-xs text-zinc-600">
+                  <span className="text-xs text-zinc-500">
                     PNG, JPG, WebP or GIF
                   </span>
                 </span>
@@ -794,10 +773,10 @@ export function TokenCreator() {
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className={`flex min-h-[156px] w-full flex-col items-center justify-center gap-2.5 rounded-xl border border-dashed px-4 py-6 text-center transition-colors ${
+                    className={`flex min-h-[144px] w-full flex-col items-center justify-center gap-2.5 rounded-xl border border-dashed px-4 py-5 text-center transition-colors sm:min-h-[164px] ${
                       dragging
-                        ? "border-accent bg-accent/[0.08] text-zinc-100"
-                        : "border-white/18 bg-black/25 text-zinc-400 shadow-[inset_0_1.5px_3px_rgba(0,0,0,0.3)] hover:border-accent/50 hover:bg-accent/[0.04] hover:text-zinc-200"
+                        ? "border-accent bg-accent/[0.07] text-zinc-100"
+                        : "border-white/[0.14] bg-[#161a22] text-zinc-400 hover:border-white/[0.28] hover:bg-[#1a1f29] hover:text-zinc-200"
                     }`}
                   >
                     {logoPreview ? (
@@ -806,20 +785,20 @@ export function TokenCreator() {
                         <img
                           src={logoPreview}
                           alt="Logo preview"
-                          className="size-20 rounded-full object-cover ring-2 ring-accent/40"
+                          className="size-20 rounded-xl border border-white/15 object-cover"
                         />
                         <div className="text-center sm:text-left">
                           <p className="text-sm font-semibold text-zinc-100">
-                            Logo ready
+                            Image uploaded
                           </p>
                           <p className="mt-0.5 text-xs text-zinc-500">
-                            Click or drop another image to replace
+                            Click or drop a new file to replace
                           </p>
                         </div>
                       </div>
                     ) : (
                       <>
-                        <span className="grid size-11 place-items-center rounded-full border border-white/10 bg-white/[0.05] text-zinc-300">
+                        <span className="grid size-10 place-items-center rounded-lg border border-white/[0.08] bg-[#1f242f] text-zinc-300">
                           <svg
                             viewBox="0 0 24 24"
                             className="size-5"
@@ -843,7 +822,7 @@ export function TokenCreator() {
                             or drag and drop
                           </p>
                           <p className="mt-0.5 text-xs text-zinc-500">
-                            Square works best · paste with Ctrl/⌘+V
+                            Square image works best · paste with Ctrl/⌘+V
                           </p>
                         </div>
                       </>
@@ -855,19 +834,19 @@ export function TokenCreator() {
                       onClick={() => onPickLogo(null)}
                       aria-label="Remove logo"
                       title="Remove logo"
-                      className="absolute right-2.5 top-2.5 grid size-7 place-items-center rounded-full border border-white/15 bg-black/70 text-sm text-zinc-300 transition-colors hover:border-red-400/60 hover:text-red-300"
+                      className="absolute right-2.5 top-2.5 grid size-7 place-items-center rounded-lg border border-white/10 bg-[#0b0d11]/90 text-xs text-zinc-300 transition-colors hover:border-red-400/50 hover:text-red-300"
                     >
                       ✕
                     </button>
                   )}
                 </div>
                 {logoError && (
-                  <p className="text-xs text-red-300">{logoError}</p>
+                  <p className="text-xs text-red-400">{logoError}</p>
                 )}
               </div>
 
               {step1Attempted && step1Error && (
-                <p className="rounded-lg border border-amber-500/25 bg-amber-500/[0.07] px-3.5 py-2.5 text-xs text-amber-200">
+                <p className="rounded-lg border border-amber-500/25 bg-amber-500/[0.08] px-3.5 py-2.5 text-xs text-amber-200">
                   {step1Error}
                 </p>
               )}
@@ -889,14 +868,14 @@ export function TokenCreator() {
                     Clear form
                   </button>
                 ) : (
-                  <span className="hidden text-xs text-zinc-600 sm:inline">
-                    Step 1 of 3 · Takes under a minute
+                  <span className="hidden text-xs text-zinc-500 sm:inline">
+                    Step 1 of 3
                   </span>
                 )}
                 <button
                   type="button"
                   onClick={advanceStep1}
-                  className="btn-primary h-11 w-full px-7 text-sm sm:w-auto"
+                  className="btn-primary h-11 w-full px-6 text-sm sm:w-auto"
                 >
                   Next →
                 </button>
@@ -926,7 +905,7 @@ export function TokenCreator() {
                           className={`rounded-md border px-2 py-0.5 font-mono text-[11px] font-semibold transition-colors ${
                             active
                               ? "border-accent/50 bg-accent/15 text-accent"
-                              : "border-white/10 bg-white/[0.04] text-zinc-400 hover:border-white/20 hover:text-zinc-200"
+                              : "border-white/[0.08] bg-[#1a1e26] text-zinc-400 hover:border-white/20 hover:text-zinc-200"
                           }`}
                         >
                           {p.label}
@@ -937,7 +916,7 @@ export function TokenCreator() {
                 </div>
                 <input
                   id="coin-supply"
-                  className={inputCls}
+                  className={`${inputCls} font-mono`}
                   inputMode="numeric"
                   value={formatSupply(form.supply)}
                   onChange={(e) => set("supply", e.target.value)}
@@ -950,7 +929,7 @@ export function TokenCreator() {
               >
                 <textarea
                   className={`${inputCls} min-h-24 resize-y`}
-                  placeholder="The first coin with actual laser eyes. Much wow."
+                  placeholder="Short description of your token…"
                   maxLength={500}
                   value={form.description}
                   onChange={(e) => set("description", e.target.value)}
@@ -969,7 +948,7 @@ export function TokenCreator() {
                 </span>
               </button>
               {showSocials && (
-                <div className="grid gap-4 rounded-xl border border-white/10 bg-white/[0.02] p-4 sm:grid-cols-2">
+                <div className="grid gap-4 rounded-xl border border-white/[0.07] bg-[#0e1116] p-4 sm:grid-cols-2">
                   <Field label="Website">
                     <input
                       className={inputCls}
@@ -996,7 +975,7 @@ export function TokenCreator() {
                   </Field>
                   <Field label="Decimals" hint="9 is standard">
                     <input
-                      className={inputCls}
+                      className={`${inputCls} font-mono`}
                       type="number"
                       min={0}
                       max={9}
@@ -1013,7 +992,7 @@ export function TokenCreator() {
               )}
 
               {step2Attempted && step2Error && (
-                <p className="rounded-lg border border-amber-500/25 bg-amber-500/[0.07] px-3.5 py-2.5 text-xs text-amber-200">
+                <p className="rounded-lg border border-amber-500/25 bg-amber-500/[0.08] px-3.5 py-2.5 text-xs text-amber-200">
                   {step2Error}
                 </p>
               )}
@@ -1041,77 +1020,53 @@ export function TokenCreator() {
           {wizardStep === 2 && (
             <div className="grid gap-5">
               <div>
-                <p className="text-sm font-semibold">
-                  Revoke authorities{" "}
-                  <span className="font-normal text-zinc-500">
-                    (recommended for rug checks)
-                  </span>
+                <p className="text-sm font-semibold text-zinc-100">
+                  Revoke authorities
                 </p>
                 <p className="mt-1 text-xs leading-relaxed text-zinc-500">
-                  Active authorities are red flags on DexScreener and RugCheck.
-                  All three are selected by default — toggle any off if you want
-                  to keep control.
+                  DexScreener and RugCheck flag active authorities. All three
+                  are enabled by default — switch any off if you want to keep
+                  control.
                 </p>
               </div>
 
-              <div className="grid gap-2.5 sm:grid-cols-3">
-                <RevokeCard
-                  icon={
-                    <IconBase>
-                      <line x1="2" x2="22" y1="12" y2="12" />
-                      <line x1="12" x2="12" y1="2" y2="22" />
-                      <path d="m20 16-4-4 4-4" />
-                      <path d="m4 8 4 4-4 4" />
-                      <path d="m16 4-4 4-4-4" />
-                      <path d="m8 20 4-4 4 4" />
-                    </IconBase>
-                  }
-                  title="Revoke Freeze"
+              {/* Clean toggle rows — effortless to scan & tap on mobile and desktop */}
+              <div className="grid gap-2">
+                <RevokeToggleRow
+                  title="Revoke Freeze Authority"
                   tag="RugCheck ✓"
-                  desc="Freeze authority can freeze holder wallets. Revoke so nobody ever can."
+                  desc="Prevents freezing holder wallets so buyers can always trade."
                   checked={form.revokeFreeze}
                   onChange={(v) => set("revokeFreeze", v)}
                 />
-                <RevokeCard
-                  icon={
-                    <IconBase>
-                      <circle cx="8" cy="8" r="6" />
-                      <path d="M18.09 10.37A6 6 0 1 1 10.34 18" />
-                      <path d="M7 6h1v4" />
-                      <path d="m16.71 13.88.7.71-2.82 2.82" />
-                    </IconBase>
-                  }
-                  title="Revoke Mint"
+                <RevokeToggleRow
+                  title="Revoke Mint Authority"
                   tag="RugCheck ✓"
-                  desc="Mint authority can print more supply. Revoke to lock supply forever."
+                  desc="Permanently locks supply so nobody can mint extra tokens."
                   checked={form.revokeMint}
                   onChange={(v) => set("revokeMint", v)}
                 />
-                <RevokeCard
-                  icon={
-                    <IconBase>
-                      <path d="M12 20h9" />
-                      <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
-                    </IconBase>
-                  }
-                  title="Revoke Update"
+                <RevokeToggleRow
+                  title="Revoke Update Authority"
                   tag="Immutable"
-                  desc="Update authority can rewrite your metadata. Revoke to make it immutable."
+                  desc="Locks name, ticker and logo metadata permanently on-chain."
                   checked={form.revokeUpdate}
                   onChange={(v) => set("revokeUpdate", v)}
                 />
               </div>
 
               {/* Transparent cost breakdown */}
-              <dl className="grid gap-1.5 rounded-xl border border-white/10 bg-white/[0.02] p-4 text-sm">
+              <dl className="grid gap-1.5 rounded-xl border border-white/[0.07] bg-[#0e1116] p-4 text-sm">
                 <div className="flex justify-between">
                   <dt className="text-zinc-500">Solana network rent &amp; fees</dt>
-                  <dd className="font-mono font-medium">~0.02 SOL</dd>
+                  <dd className="font-mono font-medium tabular-nums text-zinc-200">
+                    ~0.02 SOL
+                  </dd>
                 </div>
                 {FEE_SOL > 0 && (
                   <div className="flex justify-between">
                     <dt className="text-zinc-500">Base service fee</dt>
-                    <dd className="font-mono font-medium">
+                    <dd className="font-mono font-medium tabular-nums text-zinc-200">
                       {formatSol(FEE_SOL)} SOL
                     </dd>
                   </div>
@@ -1121,13 +1076,13 @@ export function TokenCreator() {
                     Authority revokes ({revokeCount} ×{" "}
                     {formatSol(REVOKE_FEE_SOL)} SOL)
                   </dt>
-                  <dd className="font-mono font-medium text-pos">
+                  <dd className="font-mono font-medium tabular-nums text-zinc-200">
                     {revokeCount > 0 ? `${formatSol(revokeFeeSol)} SOL` : "—"}
                   </dd>
                 </div>
-                <div className="mt-1 flex justify-between border-t border-white/10 pt-2">
-                  <dt className="font-medium text-zinc-300">Total</dt>
-                  <dd className="font-mono font-bold">
+                <div className="mt-1 flex justify-between border-t border-white/[0.08] pt-2">
+                  <dt className="font-medium text-zinc-200">Total</dt>
+                  <dd className="font-mono font-bold tabular-nums text-zinc-100">
                     ~{estimatedTotalSol.toFixed(2)} SOL
                   </dd>
                 </div>
@@ -1135,7 +1090,7 @@ export function TokenCreator() {
                   <div className="flex justify-between text-xs">
                     <dt className="text-zinc-500">Your wallet balance</dt>
                     <dd
-                      className={`font-mono font-medium ${
+                      className={`font-mono font-medium tabular-nums ${
                         shortOnSol ? "text-amber-300" : "text-zinc-400"
                       }`}
                     >
@@ -1145,12 +1100,17 @@ export function TokenCreator() {
                 )}
               </dl>
 
-              {shortOnSol && (
-                <p className="rounded-lg border border-amber-500/25 bg-amber-500/[0.07] px-4 py-3 text-xs leading-relaxed text-amber-200">
+              {shortOnSol && !busy && (
+                <p className="rounded-lg border border-amber-500/25 bg-amber-500/[0.08] px-4 py-3 text-xs leading-relaxed text-amber-200">
                   You need ~{(requiredSol - (solBalance ?? 0)).toFixed(3)} more
                   SOL to launch with these options. Top up your wallet or
-                  uncheck optional revokes above.
+                  toggle off optional revokes above.
                 </p>
+              )}
+
+              {/* Designed waiting state during on-chain launch */}
+              {busy && (
+                <LaunchProgress step={phase.step} />
               )}
 
               {phase.step === "error" && (
@@ -1162,6 +1122,7 @@ export function TokenCreator() {
               <div className="flex gap-3">
                 <button
                   type="button"
+                  disabled={busy}
                   onClick={() => !busy && setWizardStep(1)}
                   className={backCls}
                 >
@@ -1193,9 +1154,9 @@ export function TokenCreator() {
                 )}
               </div>
 
-              <p className="text-center text-xs text-zinc-600">
-                Signed in your own wallet · Token-2022 standard · keys never
-                leave your device
+              <p className="text-center text-xs text-zinc-500">
+                Signed in your wallet · Token-2022 standard · keys never leave
+                your device
               </p>
 
               {network === "devnet" && connected && (
@@ -1219,10 +1180,8 @@ export function TokenCreator() {
 }
 
 const inputCls = "field-input";
-
 const ctaCls = "btn-primary h-11 flex-1 text-sm";
-
-const backCls = "btn-secondary h-11 px-5 text-sm";
+const backCls = "btn-secondary h-11 px-4 text-sm sm:px-5";
 
 function Field({
   label,
@@ -1238,7 +1197,7 @@ function Field({
       <span className="flex items-baseline justify-between gap-3 text-sm font-medium text-zinc-300">
         {label}
         {hint && (
-          <span className="text-right text-xs text-zinc-600">{hint}</span>
+          <span className="text-right text-xs text-zinc-500">{hint}</span>
         )}
       </span>
       {children}
@@ -1246,32 +1205,63 @@ function Field({
   );
 }
 
-function IconBase({ children }: { children: React.ReactNode }) {
+function LaunchProgress({
+  step,
+}: {
+  step: "uploading" | "signing" | "confirming";
+}) {
+  const steps: { id: "uploading" | "signing" | "confirming"; label: string }[] =
+    [
+      { id: "uploading", label: "Uploading logo & metadata" },
+      { id: "signing", label: "Approve transaction in your wallet" },
+      { id: "confirming", label: "Confirming on Solana" },
+    ];
+  const activeIdx = steps.findIndex((s) => s.id === step);
+
   return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.75"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="size-4"
-      aria-hidden
-    >
-      {children}
-    </svg>
+    <ol className="grid gap-2 rounded-xl border border-white/[0.08] bg-[#0e1116] p-4 text-xs">
+      {steps.map((s, idx) => {
+        const done = idx < activeIdx;
+        const active = idx === activeIdx;
+        return (
+          <li key={s.id} className="flex items-center gap-2.5">
+            <span
+              className={`grid size-5 shrink-0 place-items-center rounded-md font-mono text-[10px] font-bold ${
+                done
+                  ? "bg-accent/20 text-accent"
+                  : active
+                    ? "bg-accent text-[#05130b]"
+                    : "bg-[#1a1e26] text-zinc-600"
+              }`}
+            >
+              {done ? "✓" : idx + 1}
+            </span>
+            <span
+              className={
+                done
+                  ? "text-zinc-400"
+                  : active
+                    ? "font-medium text-zinc-100"
+                    : "text-zinc-600"
+              }
+            >
+              {s.label}
+              {active ? "…" : ""}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
-function RevokeCard({
-  icon,
+function RevokeToggleRow({
   title,
   tag,
   desc,
   checked,
   onChange,
 }: {
-  icon: React.ReactNode;
   title: string;
   tag: string;
   desc: string;
@@ -1284,54 +1274,50 @@ function RevokeCard({
       role="switch"
       aria-checked={checked}
       onClick={() => onChange(!checked)}
-      className={`flex flex-col rounded-xl border p-3.5 text-left transition-all ${
+      className={`flex items-center justify-between gap-3 rounded-xl border px-3.5 py-3 text-left transition-colors ${
         checked
-          ? "border-accent/50 bg-gradient-to-b from-accent/[0.12] to-accent/[0.04] shadow-[inset_0_1px_0_rgba(0,229,122,0.15)]"
-          : "border-white/10 bg-white/[0.02] opacity-75 hover:border-white/20 hover:opacity-100"
+          ? "border-accent/35 bg-[#141c19]"
+          : "border-white/[0.07] bg-[#161a22] hover:border-white/[0.15]"
       }`}
     >
-      <span className="flex w-full items-center justify-between">
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-sm font-semibold text-zinc-100">{title}</span>
+          <span
+            className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+              checked
+                ? "bg-accent/15 text-accent"
+                : "bg-[#1f242f] text-zinc-500"
+            }`}
+          >
+            {tag}
+          </span>
+        </div>
+        <p className="mt-0.5 text-xs leading-relaxed text-zinc-400">{desc}</p>
+      </div>
+
+      <div className="flex shrink-0 items-center gap-3">
         <span
-          className={`grid size-8 place-items-center rounded-lg border shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] ${
-            checked
-              ? "border-accent/40 bg-accent/10 text-accent"
-              : "border-white/15 bg-white/[0.04] text-zinc-500"
-          }`}
-        >
-          {icon}
-        </span>
-        <span
-          className={`font-mono text-xs font-bold ${
-            checked ? "text-pos" : "text-zinc-500"
+          className={`font-mono text-xs font-semibold tabular-nums ${
+            checked ? "text-accent" : "text-zinc-500"
           }`}
         >
           +{formatSol(REVOKE_FEE_SOL)} SOL
         </span>
-      </span>
-      <span className="mt-2.5 flex items-center justify-between gap-2">
-        <span className="text-sm font-bold">{title}</span>
+        {/* Crisp matte switch */}
         <span
-          className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
-            checked
-              ? "bg-accent/15 text-accent"
-              : "bg-white/[0.06] text-zinc-500"
+          aria-hidden
+          className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
+            checked ? "bg-accent" : "bg-[#262b36]"
           }`}
         >
-          {tag}
+          <span
+            className={`inline-block size-4 rounded-full bg-[#0b0d11] transition-transform ${
+              checked ? "translate-x-6" : "translate-x-1"
+            }`}
+          />
         </span>
-      </span>
-      <span className="mt-1 flex-1 text-[11px] leading-relaxed text-zinc-500">
-        {desc}
-      </span>
-      <span
-        className={`mt-3 grid h-8 w-full place-items-center rounded-full border text-[11px] font-bold uppercase tracking-wider transition-colors ${
-          checked
-            ? "border-accent/40 bg-accent/15 text-accent shadow-[inset_0_1px_0_rgba(0,229,122,0.2)]"
-            : "border-white/15 text-zinc-500 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
-        }`}
-      >
-        {checked ? "Selected ✓" : "Select"}
-      </span>
+      </div>
     </button>
   );
 }
@@ -1355,26 +1341,26 @@ function SuccessCard({
 }) {
   const [copied, setCopied] = useState(false);
   return (
-    <div className="rounded-2xl border border-accent/25 bg-gradient-to-b from-[#0e120f] to-[#090b0a] p-6 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_24px_60px_-24px_rgba(0,0,0,0.9)] sm:p-8">
+    <div className="surface-card p-6 text-center sm:p-8">
       {logoPreview ? (
         /* eslint-disable-next-line @next/next/no-img-element */
         <img
           src={logoPreview}
           alt=""
-          className="mx-auto size-20 rounded-full object-cover ring-4 ring-pos/30"
+          className="mx-auto size-20 rounded-2xl border border-white/15 object-cover"
         />
       ) : (
-        <div className="mx-auto grid size-20 place-items-center rounded-full bg-white/5 text-3xl">
-          🎉
+        <div className="mx-auto grid size-20 place-items-center rounded-2xl border border-white/10 bg-[#1a1e26] text-2xl font-bold text-accent">
+          ✓
         </div>
       )}
-      <h2 className="mt-4 text-2xl font-bold">
+      <h2 className="mt-4 text-2xl font-bold text-zinc-100">
         {name}{" "}
-        <span className="font-mono text-pos">${symbol.toUpperCase()}</span> is
-        live!
+        <span className="font-mono text-accent">${symbol.toUpperCase()}</span>{" "}
+        is live
       </h2>
       <p className="mt-1 text-sm text-zinc-400">
-        Your token has been created on{" "}
+        Token created on{" "}
         {network === "mainnet-beta" ? "Solana mainnet" : "Solana devnet"}.
       </p>
 
@@ -1385,14 +1371,14 @@ function SuccessCard({
           setCopied(true);
           setTimeout(() => setCopied(false), 1500);
         }}
-        className="mt-5 w-full truncate rounded-lg border border-white/10 bg-zinc-950/60 px-4 py-3 font-mono text-xs text-zinc-300 transition-colors hover:border-pos/40"
+        className="mt-5 w-full truncate rounded-lg border border-white/[0.08] bg-[#0e1116] px-4 py-3 font-mono text-xs text-zinc-300 transition-colors hover:border-white/20"
         title="Copy mint address"
       >
         {copied ? "Copied ✓" : mint}
       </button>
 
       {/* Primary upsell first so creators make their coin tradable right away */}
-      <div className="mt-5 rounded-xl border border-accent/25 bg-accent/[0.05] p-4">
+      <div className="mt-5 rounded-xl border border-accent/25 bg-[#141c19] p-4">
         <p className="text-xs font-semibold uppercase tracking-wider text-accent">
           Step 2 of 2 — Make ${symbol.toUpperCase()} tradable
         </p>
@@ -1407,12 +1393,15 @@ function SuccessCard({
         </Link>
       </div>
 
-      <div className="mt-5 flex flex-wrap justify-center gap-2.5 text-sm">
-        <Link className="btn-secondary px-4 py-2 text-xs sm:text-sm" href={`/coin/${mint}`}>
+      <div className="mt-5 flex flex-wrap justify-center gap-2 text-sm">
+        <Link
+          className="btn-secondary px-3.5 py-2 text-xs sm:text-sm"
+          href={`/coin/${mint}`}
+        >
           View coin page →
         </Link>
         <a
-          className="btn-secondary px-4 py-2 text-xs sm:text-sm"
+          className="btn-secondary px-3.5 py-2 text-xs sm:text-sm"
           href={xIntentUrl(symbol, mint)}
           target="_blank"
           rel="noopener noreferrer"
@@ -1420,7 +1409,7 @@ function SuccessCard({
           Share on X ↗
         </a>
         <a
-          className="btn-secondary px-4 py-2 text-xs sm:text-sm"
+          className="btn-secondary px-3.5 py-2 text-xs sm:text-sm"
           href={explorerUrl(`token/${mint}`, network)}
           target="_blank"
           rel="noopener noreferrer"
@@ -1428,7 +1417,7 @@ function SuccessCard({
           Solscan ↗
         </a>
         <a
-          className="btn-secondary px-4 py-2 text-xs sm:text-sm"
+          className="btn-secondary px-3.5 py-2 text-xs sm:text-sm"
           href={explorerUrl(`tx/${signature}`, network)}
           target="_blank"
           rel="noopener noreferrer"

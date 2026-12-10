@@ -161,9 +161,9 @@ export function LiquidityManager() {
 
   if (phase.step === "done") {
     return (
-      <div className="rounded-2xl border border-accent/20 bg-gradient-to-b from-[#0d110e] to-[#090b0a] p-8 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_24px_60px_-24px_rgba(0,0,0,0.9)]">
-        <div className="mx-auto grid size-16 place-items-center rounded-full bg-accent/15 text-3xl ring-1 ring-accent/40">
-          💸
+      <div className="surface-card p-6 text-center sm:p-8">
+        <div className="mx-auto grid size-14 place-items-center rounded-xl border border-accent/30 bg-accent/15 text-xl font-bold text-accent">
+          ✓
         </div>
         <h2 className="mt-4 text-2xl font-bold">Liquidity withdrawn</h2>
         <p className="mt-1 text-sm text-zinc-400">
@@ -187,7 +187,7 @@ export function LiquidityManager() {
   }
 
   return (
-    <div className="rounded-2xl border border-white/[0.08] bg-gradient-to-b from-[#0d110e] to-[#090b0a] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_24px_60px_-24px_rgba(0,0,0,0.9)] sm:p-6">
+    <div className="surface-card p-5 sm:p-6">
       <div className="grid gap-5">
         {/* Token picker */}
         <div className="grid gap-2">
@@ -201,10 +201,10 @@ export function LiquidityManager() {
                   key={l.mint}
                   type="button"
                   onClick={() => setMintInput(l.mint)}
-                  className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm transition-colors ${
+                  className={`flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs transition-colors sm:text-sm ${
                     mintInput.trim() === l.mint
-                      ? "border-accent/60 bg-accent/10 text-zinc-100"
-                      : "border-white/10 bg-white/[0.03] text-zinc-400 hover:text-zinc-200"
+                      ? "border-accent/50 bg-accent/10 text-zinc-100"
+                      : "border-white/[0.08] bg-[#181c23] text-zinc-400 hover:text-zinc-200"
                   }`}
                 >
                   {l.image ? (
@@ -258,7 +258,7 @@ export function LiquidityManager() {
         {hasStake && position && (
           <>
             {/* Position summary */}
-            <dl className="grid gap-1.5 rounded-lg border border-white/10 bg-white/[0.02] p-4 text-sm">
+            <dl className="grid gap-1.5 rounded-xl border border-white/[0.07] bg-[#0e1116] p-4 text-sm">
               <div className="flex justify-between">
                 <dt className="text-zinc-500">Your share of the pool</dt>
                 <dd className="font-mono font-medium">{sharePct.toFixed(2)}%</dd>
@@ -320,7 +320,7 @@ export function LiquidityManager() {
             </div>
 
             {/* Withdrawal preview */}
-            <dl className="grid gap-1.5 rounded-lg border border-white/10 bg-white/[0.02] p-4 text-sm">
+            <dl className="grid gap-1.5 rounded-xl border border-white/[0.07] bg-[#0e1116] p-4 text-sm">
               <div className="flex justify-between">
                 <dt className="text-zinc-500">
                   You receive{" "}

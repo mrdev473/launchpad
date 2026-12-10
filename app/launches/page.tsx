@@ -10,18 +10,14 @@ export const metadata: Metadata = {
 export default function LaunchesPage() {
   return (
     <main className="relative flex-1">
-      <div
-        aria-hidden
-        className="hero-glow pointer-events-none absolute inset-x-0 top-0 h-[520px]"
-      />
-      <div className="relative mx-auto w-full max-w-6xl px-4 pb-24 sm:px-6">
-        <section className="pt-14 text-center sm:pt-20">
-          <h1 className="text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">
+      <div className="mx-auto w-full max-w-6xl px-4 pb-20 sm:px-6">
+        <section className="pt-8 text-center sm:pt-12">
+          <h1 className="text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
             Every coin. <span className="text-accent">Every launch.</span>
           </h1>
-          <p className="mx-auto mt-4 max-w-lg text-base leading-relaxed text-zinc-400">
-            The full launch history of CoinBlast — every coin created here, by
-            everyone, newest first. Click any coin for its share page.
+          <p className="mx-auto mt-2.5 max-w-lg text-sm leading-relaxed text-zinc-400 sm:text-[15px]">
+            The full launch history of CoinBlast, newest first. Click any coin
+            for its share page.
           </p>
         </section>
 

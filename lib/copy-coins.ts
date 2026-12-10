@@ -17,6 +17,7 @@ export interface CopyCoin {
   description: string;
   image: string;
   marketCapUsd: number;
+  volume24hUsd?: number;
   createdAt: number;
   lastTradeAt: number;
   replyCount: number;
@@ -50,6 +51,7 @@ async function fetchPump(tab: CopyTab): Promise<CopyCoin[]> {
     description: c.description,
     image: c.image,
     marketCapUsd: c.marketCapUsd,
+    volume24hUsd: c.volume24hUsd,
     createdAt: c.createdAt,
     lastTradeAt: 0,
     replyCount: 0,
