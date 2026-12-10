@@ -17,6 +17,7 @@ import {
   type CreateDraft,
 } from "@/lib/create-draft";
 import { loadDraft } from "@/lib/draft";
+import { trackFunnel } from "@/lib/funnel";
 
 // Phone browsers (Safari, Chrome on iPhone) have no wallet extension, so the
 // standard "Select Wallet" modal has nothing to offer. Wallet apps ship their
@@ -78,7 +79,10 @@ export function WalletSheetProvider({ children }: { children: ReactNode }) {
   const needsWalletApp = phone && !connected && !hasUsableWallet;
 
   const setVisible = useCallback(
-    (v: boolean) => (needsWalletApp ? setOpen(v) : setModalVisible(v)),
+    (v: boolean) => {
+      if (v) trackFunnel("wallet_connect_click");
+      return needsWalletApp ? setOpen(v) : setModalVisible(v);
+    },
     [needsWalletApp, setModalVisible]
   );
 

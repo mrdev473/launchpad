@@ -4,6 +4,7 @@ import { MAX_STORED, readLaunches } from "@/lib/launches";
 import { readReports } from "@/lib/reports";
 import { readStats, type StatsStore } from "@/lib/stats";
 import { getLiveCount } from "@/lib/presence";
+import type { FunnelEvent } from "@/lib/funnel";
 import { AdminLogin } from "@/components/admin/admin-login";
 import { LogoutButton } from "@/components/admin/logout-button";
 import { LiveTile } from "@/components/admin/live-tile";
@@ -48,6 +49,35 @@ function sumCountries(
     }
   }
   return Object.entries(totals).sort((a, b) => b[1] - a[1]);
+}
+
+function sumFunnel(
+  stats: StatsStore,
+  nowMs: number,
+  days: number
+): Record<FunnelEvent, number> {
+  const totals: Record<FunnelEvent, number> = {
+    step1_started: 0,
+    quick_icon_used: 0,
+    step2_reached: 0,
+    step3_reached: 0,
+    wallet_connect_click: 0,
+    launch_clicked: 0,
+    launch_insufficient_sol: 0,
+    low_sol_rescue: 0,
+    launch_declined: 0,
+    launch_error: 0,
+    launch_success: 0,
+    copy_clicked: 0,
+  };
+  for (let i = 0; i < days; i++) {
+    const funnel = stats[dayKey(nowMs, i)]?.funnel;
+    if (!funnel) continue;
+    for (const key of Object.keys(totals) as FunnelEvent[]) {
+      totals[key] += funnel[key] ?? 0;
+    }
+  }
+  return totals;
 }
 
 /** "NL" → 🇳🇱 via regional-indicator codepoints. */
@@ -163,6 +193,20 @@ export default async function AdminPage() {
 
   const countries = sumCountries(stats, nowMs, 7).slice(0, 12);
   const countryMax = Math.max(1, ...countries.map(([, n]) => n));
+  const funnel7d = sumFunnel(stats, nowMs, 7);
+  const funnelBase = Math.max(1, week.uniques, funnel7d.step1_started);
+  const funnelSteps: { label: string; count: number }[] = [
+    { label: "Unique visitors", count: week.uniques },
+    { label: "Started form (Step 1)", count: funnel7d.step1_started },
+    { label: "Reached Details (Step 2)", count: funnel7d.step2_reached },
+    { label: "Reached Review (Step 3)", count: funnel7d.step3_reached },
+    { label: "Clicked Launch", count: funnel7d.launch_clicked },
+    {
+      label: "Token launched",
+      count: Math.max(funnel7d.launch_success, launches7d),
+    },
+  ];
+  const hasFunnelData = Object.values(funnel7d).some((n) => n > 0);
 
   const health = {
     blob: !!process.env.BLOB_READ_WRITE_TOKEN,
@@ -222,6 +266,68 @@ export default async function AdminPage() {
           sub={`${reports.length} total`}
         />
       </div>
+
+      <Card title="Launch funnel — last 7 days">
+        {!hasFunnelData && launches7d === 0 ? (
+          <p className="text-sm text-zinc-600">
+            Funnel tracking starts with this deploy — events appear here as
+            visitors move through Steps 1 → 3.
+          </p>
+        ) : (
+          <div className="space-y-4">
+            <div className="space-y-2">
+              {funnelSteps.map((step, i) => {
+                const prev = i > 0 ? funnelSteps[i - 1].count : 0;
+                const stepPct =
+                  i > 0 && prev > 0
+                    ? `${Math.min(100, Math.round((step.count / prev) * 100))}% of prev`
+                    : "100%";
+                return (
+                  <div key={step.label} className="flex items-center gap-3 text-xs">
+                    <span className="w-44 shrink-0 truncate text-zinc-300">
+                      {step.label}
+                    </span>
+                    <div className="h-4 flex-1 overflow-hidden rounded bg-white/[0.04]">
+                      <div
+                        className="h-full rounded bg-accent/50"
+                        style={{
+                          width: `${Math.min(100, (step.count / funnelBase) * 100)}%`,
+                        }}
+                      />
+                    </div>
+                    <span className="w-28 shrink-0 text-right font-mono tabular-nums text-zinc-400">
+                      <strong className="text-zinc-100">{step.count}</strong>{" "}
+                      <span className="text-zinc-600">({stepPct})</span>
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+
+            <dl className="grid grid-cols-2 gap-2 border-t border-white/[0.07] pt-4 text-xs sm:grid-cols-3">
+              {[
+                ["Wallet connect clicks", funnel7d.wallet_connect_click],
+                ["Quick icon used", funnel7d.quick_icon_used],
+                ["Copied from /copy", funnel7d.copy_clicked],
+                ["Insufficient SOL hits", funnel7d.launch_insufficient_sol],
+                ["Low-SOL rescue used", funnel7d.low_sol_rescue],
+                ["Wallet declined", funnel7d.launch_declined],
+                ["Launch errors", funnel7d.launch_error],
+              ].map(([label, val]) => (
+                <div
+                  key={label as string}
+                  className="flex items-center justify-between rounded-lg border border-white/[0.06] bg-white/[0.02] px-3 py-2"
+                >
+                  <dt className="text-zinc-500">{label}</dt>
+                  <dd className="font-mono font-semibold tabular-nums text-zinc-200">
+                    {val}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        )}
+      </Card>
 
       <Card title="Traffic — last 14 days">
         {week.pageviews === 0 && sumDays(stats, nowMs, 14).pageviews === 0 ? (

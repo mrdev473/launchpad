@@ -36,7 +36,9 @@ import {
   type FormState,
 } from "@/lib/create-draft";
 import { explorerUrl } from "@/lib/network";
+import { trackFunnel } from "@/lib/funnel";
 import { xIntentUrl } from "@/app/coin/[mint]/share-actions";
+import { QuickIconPicker } from "./quick-icon-picker";
 import { useNetwork } from "./solana-providers";
 
 const U64_MAX = 2n ** 64n - 1n;
@@ -95,6 +97,7 @@ export function TokenCreator() {
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const [logoError, setLogoError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [showQuickIcon, setShowQuickIcon] = useState(false);
   const [showSocials, setShowSocials] = useState(false);
   const [step1Attempted, setStep1Attempted] = useState(false);
   const [step2Attempted, setStep2Attempted] = useState(false);
@@ -138,7 +141,9 @@ export function TokenCreator() {
             logoPreviewRef.current = draft.logo.dataUrl;
             setLogoPreview(draft.logo.dataUrl);
             setLogoDraft(draft.logo);
-            setWizardStep(Math.min(Math.max(draft.wizardStep ?? 0, 0), 2));
+            const targetStep = Math.min(Math.max(draft.wizardStep ?? 0, 0), 2);
+            setWizardStep(targetStep);
+            if (targetStep === 2) trackFunnel("step3_reached");
           } catch {
             // Corrupt logo data: keep the text fields, stay on step 1.
           }
@@ -223,8 +228,10 @@ export function TokenCreator() {
     };
   }, [publicKey, connection, wizardStep]);
 
-  const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
+  const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
+    if (key === "name" || key === "symbol") trackFunnel("step1_started");
     setForm((f) => ({ ...f, [key]: value }));
+  };
 
   const supplyDigits = form.supply.replace(/\D/g, "");
   const supplyBig = supplyDigits ? BigInt(supplyDigits) : 0n;
@@ -234,6 +241,7 @@ export function TokenCreator() {
   const revokeFeeSol = +(revokeCount * REVOKE_FEE_SOL).toFixed(4);
   const totalFeeSol = +(FEE_SOL + revokeFeeSol).toFixed(4);
   const chargedFeeSol = FEE_WALLET ? totalFeeSol : 0;
+  const minBaseSol = +(NETWORK_COST_SOL + (FEE_WALLET ? FEE_SOL : 0)).toFixed(4);
   const estimatedTotalSol = +(NETWORK_COST_SOL + totalFeeSol).toFixed(4);
   const requiredSol = +(NETWORK_COST_SOL + chargedFeeSol).toFixed(4);
 
@@ -288,6 +296,8 @@ export function TokenCreator() {
     logoPreviewRef.current = previewUrl;
     setLogoFile(file);
     setLogoPreview(previewUrl);
+    setShowQuickIcon(false);
+    trackFunnel("step1_started");
 
     resizeLogo(file)
       .then(blobToDataUrl)
@@ -339,6 +349,7 @@ export function TokenCreator() {
       return;
     }
     setStep1Attempted(false);
+    trackFunnel("step2_reached");
     setWizardStep(1);
   };
 
@@ -348,6 +359,7 @@ export function TokenCreator() {
       return;
     }
     setStep2Attempted(false);
+    trackFunnel("step3_reached");
     setWizardStep(2);
   };
 
@@ -374,19 +386,22 @@ export function TokenCreator() {
 
   const createToken = useCallback(async () => {
     if (!publicKey || !logoFile || step1Error || step2Error) return;
+    trackFunnel("launch_clicked");
     try {
       setPhase({ step: "uploading" });
 
       const balance = await connection.getBalance(publicKey);
       setSolBalance(balance / LAMPORTS_PER_SOL);
-      if (balance < requiredSol * LAMPORTS_PER_SOL)
+      if (balance < requiredSol * LAMPORTS_PER_SOL) {
+        trackFunnel("launch_insufficient_sol");
         throw new Error(
           `Not enough SOL: launching this coin costs ~${requiredSol.toFixed(
             2
           )} SOL but your wallet only has ${(
             balance / LAMPORTS_PER_SOL
-          ).toFixed(3)} SOL. Top up or uncheck optional revokes and try again.`
+          ).toFixed(3)} SOL. Top up or turn off optional revokes and try again.`
         );
+      }
 
       const logoUrl = await uploadBlob(await resizeLogo(logoFile));
 
@@ -479,6 +494,7 @@ export function TokenCreator() {
       });
 
       setPhase({ step: "done", mint: mint.toBase58(), signature });
+      trackFunnel("launch_success", false);
 
       const recordBody = JSON.stringify({
         mint: mint.toBase58(),
@@ -515,9 +531,15 @@ export function TokenCreator() {
       confetti({ particleCount: 140, spread: 70, origin: { y: 0.6 } });
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
+      const declined = /reject|cancel|declin/i.test(message);
+      if (declined) {
+        trackFunnel("launch_declined", false);
+      } else if (!/Not enough SOL/i.test(message)) {
+        trackFunnel("launch_error", false);
+      }
       setPhase({
         step: "error",
-        message: /reject|cancel|declin/i.test(message)
+        message: declined
           ? "You declined the transaction in your wallet."
           : message,
       });
@@ -537,6 +559,16 @@ export function TokenCreator() {
     signTransaction,
     network,
   ]);
+
+  const shortOnSol =
+    connected && solBalance !== null && solBalance < requiredSol;
+
+  // Track upfront low-SOL friction once when the user lands on Step 3 short.
+  useEffect(() => {
+    if (wizardStep === 2 && shortOnSol && phase.step !== "done") {
+      trackFunnel("launch_insufficient_sol");
+    }
+  }, [wizardStep, shortOnSol, phase.step]);
 
   if (phase.step === "done") {
     return (
@@ -561,8 +593,28 @@ export function TokenCreator() {
   }
 
   const hasIdentity = Boolean(form.name || form.symbol || logoPreview);
-  const shortOnSol =
-    connected && solBalance !== null && solBalance < requiredSol;
+
+  const canAffordBase =
+    shortOnSol && solBalance !== null && solBalance >= minBaseSol && revokeCount > 0;
+  const affordableRevokes =
+    canAffordBase && solBalance !== null && REVOKE_FEE_SOL > 0 && FEE_WALLET
+      ? Math.min(
+          revokeCount,
+          Math.max(0, Math.floor((solBalance - minBaseSol) / REVOKE_FEE_SOL))
+        )
+      : 0;
+
+  const applyAffordableRevokes = (targetCount: number) => {
+    trackFunnel("low_sol_rescue");
+    setPhase({ step: "idle" });
+    setForm((f) => ({
+      ...f,
+      // Prioritize Mint & Freeze revokes (most important for RugCheck).
+      revokeMint: targetCount >= 1,
+      revokeFreeze: targetCount >= 2,
+      revokeUpdate: targetCount >= 3,
+    }));
+  };
 
   return (
     <div onPaste={wizardStep === 0 ? onPasteLogo : undefined}>
@@ -640,21 +692,39 @@ export function TokenCreator() {
           </div>
         )}
 
-        {copiedFrom && wizardStep < 2 && (
+        {copiedFrom && (
           <div className="mx-5 mt-5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-accent/25 bg-accent/[0.06] px-4 py-2.5 text-xs text-zinc-300 sm:mx-6">
             <span>
-              Copied <strong className="font-mono text-accent">${copiedFrom}</strong>{" "}
-              — edit anything or launch right away.
+              Copied{" "}
+              <strong className="font-mono text-accent">${copiedFrom}</strong> —{" "}
+              {wizardStep === 2
+                ? "ready to launch in one signature."
+                : "edit anything or launch right away."}
             </span>
             <div className="flex items-center gap-3">
-              {!step1Error && !step2Error && (
+              {wizardStep === 2 ? (
                 <button
                   type="button"
-                  onClick={() => setWizardStep(2)}
-                  className="font-semibold text-accent underline-offset-4 hover:underline"
+                  disabled={busy}
+                  onClick={() => setWizardStep(0)}
+                  className="font-semibold text-zinc-200 underline-offset-4 hover:text-white hover:underline disabled:opacity-50"
                 >
-                  Jump to Launch →
+                  Edit details
                 </button>
+              ) : (
+                !step1Error &&
+                !step2Error && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      trackFunnel("step3_reached");
+                      setWizardStep(2);
+                    }}
+                    className="font-semibold text-accent underline-offset-4 hover:underline"
+                  >
+                    Jump to Launch →
+                  </button>
+                )
               )}
               <button
                 type="button"
@@ -755,91 +825,112 @@ export function TokenCreator() {
               </div>
 
               <div className="grid gap-1.5">
-                <span className="flex items-baseline justify-between gap-3 text-sm font-medium text-zinc-300">
-                  Token Image
-                  <span className="text-xs text-zinc-500">
-                    PNG, JPG, WebP or GIF
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-sm font-medium text-zinc-300">
+                    Token Image
                   </span>
-                </span>
-                <div
-                  onDragOver={(e) => {
-                    e.preventDefault();
-                    setDragging(true);
-                  }}
-                  onDragLeave={() => setDragging(false)}
-                  onDrop={onDropLogo}
-                  className="relative"
-                >
                   <button
                     type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    className={`flex min-h-[144px] w-full flex-col items-center justify-center gap-2.5 rounded-xl border border-dashed px-4 py-5 text-center transition-colors sm:min-h-[164px] ${
-                      dragging
-                        ? "border-accent bg-accent/[0.07] text-zinc-100"
-                        : "border-white/[0.14] bg-[#161a22] text-zinc-400 hover:border-white/[0.28] hover:bg-[#1a1f29] hover:text-zinc-200"
-                    }`}
+                    onClick={() => setShowQuickIcon((v) => !v)}
+                    className="text-xs font-medium text-accent transition-colors hover:text-[#14eb83]"
                   >
-                    {logoPreview ? (
-                      <div className="flex flex-col items-center gap-2.5 sm:flex-row sm:gap-4">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={logoPreview}
-                          alt="Logo preview"
-                          className="size-20 rounded-xl border border-white/15 object-cover"
-                        />
-                        <div className="text-center sm:text-left">
-                          <p className="text-sm font-semibold text-zinc-100">
-                            Image uploaded
-                          </p>
-                          <p className="mt-0.5 text-xs text-zinc-500">
-                            Click or drop a new file to replace
-                          </p>
-                        </div>
-                      </div>
-                    ) : (
-                      <>
-                        <span className="grid size-10 place-items-center rounded-lg border border-white/[0.08] bg-[#1f242f] text-zinc-300">
-                          <svg
-                            viewBox="0 0 24 24"
-                            className="size-5"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="1.75"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            aria-hidden
-                          >
-                            <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242" />
-                            <path d="M12 12v9" />
-                            <path d="m16 16-4-4-4 4" />
-                          </svg>
-                        </span>
-                        <div>
-                          <p className="text-sm text-zinc-300">
-                            <strong className="font-semibold text-zinc-100">
-                              Click to upload
-                            </strong>{" "}
-                            or drag and drop
-                          </p>
-                          <p className="mt-0.5 text-xs text-zinc-500">
-                            Square image works best · paste with Ctrl/⌘+V
-                          </p>
-                        </div>
-                      </>
-                    )}
+                    {showQuickIcon
+                      ? "← Upload image"
+                      : "No image? Create quick icon →"}
                   </button>
-                  {logoPreview && (
+                </div>
+
+                {showQuickIcon ? (
+                  <QuickIconPicker
+                    symbol={form.symbol}
+                    name={form.name}
+                    onGenerated={(file) => {
+                      trackFunnel("quick_icon_used");
+                      onPickLogo(file);
+                    }}
+                    onClose={() => setShowQuickIcon(false)}
+                  />
+                ) : (
+                  <div
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setDragging(true);
+                    }}
+                    onDragLeave={() => setDragging(false)}
+                    onDrop={onDropLogo}
+                    className="relative"
+                  >
                     <button
                       type="button"
-                      onClick={() => onPickLogo(null)}
-                      aria-label="Remove logo"
-                      title="Remove logo"
-                      className="absolute right-2.5 top-2.5 grid size-7 place-items-center rounded-lg border border-white/10 bg-[#0b0d11]/90 text-xs text-zinc-300 transition-colors hover:border-red-400/50 hover:text-red-300"
+                      onClick={() => fileInputRef.current?.click()}
+                      className={`flex min-h-[144px] w-full flex-col items-center justify-center gap-2.5 rounded-xl border border-dashed px-4 py-5 text-center transition-colors sm:min-h-[164px] ${
+                        dragging
+                          ? "border-accent bg-accent/[0.07] text-zinc-100"
+                          : "border-white/[0.14] bg-[#161a22] text-zinc-400 hover:border-white/[0.28] hover:bg-[#1a1f29] hover:text-zinc-200"
+                      }`}
                     >
-                      ✕
+                      {logoPreview ? (
+                        <div className="flex flex-col items-center gap-2.5 sm:flex-row sm:gap-4">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={logoPreview}
+                            alt="Logo preview"
+                            className="size-20 rounded-xl border border-white/15 object-cover"
+                          />
+                          <div className="text-center sm:text-left">
+                            <p className="text-sm font-semibold text-zinc-100">
+                              Image uploaded
+                            </p>
+                            <p className="mt-0.5 text-xs text-zinc-500">
+                              Click or drop a new file to replace
+                            </p>
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                          <span className="grid size-10 place-items-center rounded-lg border border-white/[0.08] bg-[#1f242f] text-zinc-300">
+                            <svg
+                              viewBox="0 0 24 24"
+                              className="size-5"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="1.75"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              aria-hidden
+                            >
+                              <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242" />
+                              <path d="M12 12v9" />
+                              <path d="m16 16-4-4-4 4" />
+                            </svg>
+                          </span>
+                          <div>
+                            <p className="text-sm text-zinc-300">
+                              <strong className="font-semibold text-zinc-100">
+                                Click to upload
+                              </strong>{" "}
+                              or drag and drop
+                            </p>
+                            <p className="mt-0.5 text-xs text-zinc-500">
+                              PNG, JPG, WebP or GIF · paste with Ctrl/⌘+V
+                            </p>
+                          </div>
+                        </>
+                      )}
                     </button>
-                  )}
-                </div>
+                    {logoPreview && (
+                      <button
+                        type="button"
+                        onClick={() => onPickLogo(null)}
+                        aria-label="Remove logo"
+                        title="Remove logo"
+                        className="absolute right-2.5 top-2.5 grid size-7 place-items-center rounded-lg border border-white/10 bg-[#0b0d11]/90 text-xs text-zinc-300 transition-colors hover:border-red-400/50 hover:text-red-300"
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </div>
+                )}
                 {logoError && (
                   <p className="text-xs text-red-400">{logoError}</p>
                 )}
@@ -868,9 +959,12 @@ export function TokenCreator() {
                     Clear form
                   </button>
                 ) : (
-                  <span className="hidden text-xs text-zinc-500 sm:inline">
-                    Step 1 of 3
-                  </span>
+                  <Link
+                    href="/copy"
+                    className="text-xs text-zinc-400 transition-colors hover:text-accent"
+                  >
+                    No idea yet? Copy a trending coin →
+                  </Link>
                 )}
                 <button
                   type="button"
@@ -1101,11 +1195,38 @@ export function TokenCreator() {
               </dl>
 
               {shortOnSol && !busy && (
-                <p className="rounded-lg border border-amber-500/25 bg-amber-500/[0.08] px-4 py-3 text-xs leading-relaxed text-amber-200">
-                  You need ~{(requiredSol - (solBalance ?? 0)).toFixed(3)} more
-                  SOL to launch with these options. Top up your wallet or
-                  toggle off optional revokes above.
-                </p>
+                <div className="rounded-xl border border-amber-500/25 bg-amber-500/[0.08] p-3.5 text-xs leading-relaxed text-amber-200">
+                  <p>
+                    You need ~{(requiredSol - (solBalance ?? 0)).toFixed(3)}{" "}
+                    more SOL to launch with these revokes selected.
+                  </p>
+                  {canAffordBase && (
+                    <div className="mt-2.5 flex flex-wrap gap-2">
+                      {affordableRevokes > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => applyAffordableRevokes(affordableRevokes)}
+                          className="rounded-lg border border-amber-400/40 bg-amber-400/15 px-3 py-1.5 font-semibold text-amber-100 transition-colors hover:bg-amber-400/25"
+                        >
+                          Use {affordableRevokes}{" "}
+                          {affordableRevokes === 1 ? "revoke" : "revokes"} (~
+                          {(
+                            minBaseSol +
+                            affordableRevokes * REVOKE_FEE_SOL
+                          ).toFixed(2)}{" "}
+                          SOL)
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => applyAffordableRevokes(0)}
+                        className="rounded-lg border border-white/15 bg-[#12151b] px-3 py-1.5 font-semibold text-zinc-100 transition-colors hover:border-white/30"
+                      >
+                        Turn off revokes (~{minBaseSol.toFixed(2)} SOL)
+                      </button>
+                    </div>
+                  )}
+                </div>
               )}
 
               {/* Designed waiting state during on-chain launch */}

@@ -12,6 +12,7 @@
 import { createHash } from "crypto";
 import { mkdir, readFile, writeFile } from "fs/promises";
 import path from "path";
+import type { FunnelEvent } from "@/lib/funnel";
 
 export interface DayStats {
   pageviews: number;
@@ -20,6 +21,8 @@ export interface DayStats {
   /** Unique visitors per ISO country code (from Vercel's geo header) —
    *  absent on days recorded before this field existed. */
   countries?: Record<string, number>;
+  /** Daily counts for launch-funnel conversion steps. */
+  funnel?: Partial<Record<FunnelEvent, number>>;
 }
 
 /** Keyed by UTC day, "YYYY-MM-DD". */
@@ -33,16 +36,30 @@ export const RETENTION_DAYS = 90;
 const LOCAL_PATH = path.join(process.cwd(), ".uploads", "stats.json");
 const BLOB_PATH = "stats/stats.json";
 
+async function readStatsStrict(): Promise<StatsStore> {
+  if (process.env.BLOB_READ_WRITE_TOKEN) {
+    const { list } = await import("@vercel/blob");
+    const { blobs } = await list({ prefix: BLOB_PATH, limit: 1 });
+    if (!blobs.length) return {};
+    const res = await fetch(blobs[0].url, { cache: "no-store" });
+    if (!res.ok) throw new Error(`stats read failed: ${res.status}`);
+    const data: unknown = await res.json();
+    if (!data || typeof data !== "object" || Array.isArray(data)) {
+      throw new Error("stats read: invalid object");
+    }
+    return data as StatsStore;
+  }
+  try {
+    return JSON.parse(await readFile(LOCAL_PATH, "utf8")) as StatsStore;
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === "ENOENT") return {};
+    throw err;
+  }
+}
+
 export async function readStats(): Promise<StatsStore> {
   try {
-    if (process.env.BLOB_READ_WRITE_TOKEN) {
-      const { list } = await import("@vercel/blob");
-      const { blobs } = await list({ prefix: BLOB_PATH, limit: 1 });
-      if (!blobs.length) return {};
-      const res = await fetch(blobs[0].url, { cache: "no-store" });
-      return (await res.json()) as StatsStore;
-    }
-    return JSON.parse(await readFile(LOCAL_PATH, "utf8")) as StatsStore;
+    return await readStatsStrict();
   } catch {
     return {};
   }
@@ -82,7 +99,7 @@ export async function recordPageview(
   const day = new Date().toISOString().slice(0, 10);
   const visitor = visitorHash(ip, ua);
 
-  const store = await readStats();
+  const store = await readStatsStrict();
   const entry = (store[day] ??= { pageviews: 0, visitors: [] });
   entry.pageviews += 1;
   if (
@@ -101,5 +118,14 @@ export async function recordPageview(
     if (new Date(`${key}T00:00:00Z`).getTime() < cutoff) delete store[key];
   }
 
+  await writeStats(store);
+}
+
+export async function recordFunnelEvent(event: FunnelEvent): Promise<void> {
+  const day = new Date().toISOString().slice(0, 10);
+  const store = await readStatsStrict();
+  const entry = (store[day] ??= { pageviews: 0, visitors: [] });
+  entry.funnel ??= {};
+  entry.funnel[event] = (entry.funnel[event] ?? 0) + 1;
   await writeStats(store);
 }

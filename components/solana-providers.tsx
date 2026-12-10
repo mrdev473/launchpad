@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useContext, useEffect, type ReactNode } from "react";
 import { ConnectionProvider, WalletProvider } from "@solana/wallet-adapter-react";
 import { WalletModalProvider } from "@solana/wallet-adapter-react-ui";
 import { WalletSheetProvider } from "@/components/mobile-wallet-button";
@@ -21,12 +21,49 @@ export function useNetwork(): { network: Network } {
   return useContext(NetworkContext);
 }
 
+let mwaRegistered = false;
+
 export function SolanaProviders({ children }: { children: ReactNode }) {
+  // Register Solana Mobile Wallet Adapter (MWA 2.0) via Wallet Standard with
+  // CoinBlast's identity so Android Chrome users connect natively in-place
+  // with branded prompts (no forced redirect into Phantom's in-app browser).
+  useEffect(() => {
+    if (mwaRegistered || typeof window === "undefined") return;
+    if (!/Android/i.test(navigator.userAgent)) return;
+    mwaRegistered = true;
+    import("@solana-mobile/wallet-standard-mobile")
+      .then(
+        ({
+          registerMwa,
+          createDefaultAuthorizationCache,
+          createDefaultChainSelector,
+          createDefaultWalletNotFoundHandler,
+        }) => {
+          registerMwa({
+            appIdentity: {
+              name: "CoinBlast",
+              uri: window.location.origin,
+              icon: "/icon.svg",
+            },
+            authorizationCache: createDefaultAuthorizationCache(),
+            chains: [
+              NETWORK === "devnet" ? "solana:devnet" : "solana:mainnet",
+            ],
+            chainSelector: createDefaultChainSelector(),
+            onWalletNotFound: createDefaultWalletNotFoundHandler(),
+          });
+        }
+      )
+      .catch(() => {
+        // Fallback: @solana/wallet-adapter-react still registers default MWA.
+      });
+  }, []);
+
   return (
     <NetworkContext.Provider value={{ network: NETWORK }}>
       <ConnectionProvider endpoint={rpcEndpoint(NETWORK)}>
         {/* Empty wallets array: modern wallets (Phantom, Solflare, Backpack)
-            self-register through the Wallet Standard and are auto-detected. */}
+            and Android MWA self-register through the Wallet Standard. */}
         <WalletProvider wallets={[]} autoConnect>
           <WalletModalProvider>
             <WalletSheetProvider>{children}</WalletSheetProvider>

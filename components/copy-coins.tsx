@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { resizeLogo } from "@/lib/upload";
 import { blobToDataUrl, loadDraft, saveDraft } from "@/lib/draft";
+import { trackFunnel } from "@/lib/funnel";
 import {
   CREATE_DRAFT_KEY,
   INITIAL_FORM,
@@ -102,6 +103,7 @@ export function CopyCoins() {
 
   const executeCopy = useCallback(
     async (coin: CopyCoin) => {
+      trackFunnel("copy_clicked", false);
       setConfirmCoin(null);
       setCopying(coin.mint);
       let logo: CreateDraft["logo"] = null;
@@ -120,21 +122,25 @@ export function CopyCoins() {
           // Copy proceeds without the logo; the wizard will ask for one.
         }
       }
+      const cleanName = coin.name.trim().slice(0, 32);
       const cleanSymbol = coin.symbol
         .replace(/[^a-zA-Z0-9]/g, "")
         .slice(0, 10)
         .toUpperCase();
+      // Jump straight to Step 3 (Review & Launch) when all required Step 1
+      // fields (name, symbol, logo) were copied cleanly — saves 2 clicks!
+      const readyToLaunch = Boolean(cleanName && cleanSymbol && logo);
       saveDraft(CREATE_DRAFT_KEY, {
         form: {
           ...INITIAL_FORM,
-          name: coin.name.slice(0, 32),
+          name: cleanName,
           symbol: cleanSymbol,
           description: coin.description.slice(0, 500),
         },
-        wizardStep: 0,
+        wizardStep: readyToLaunch ? 2 : 0,
         showSocials: false,
         logo,
-        copiedFrom: cleanSymbol || coin.name.slice(0, 16),
+        copiedFrom: cleanSymbol || cleanName.slice(0, 16),
       } satisfies CreateDraft);
       router.push("/#create");
     },
