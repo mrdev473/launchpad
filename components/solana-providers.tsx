@@ -2,11 +2,8 @@
 
 import { createContext, useContext, useEffect, type ReactNode } from "react";
 import { ConnectionProvider, WalletProvider } from "@solana/wallet-adapter-react";
-import { WalletModalProvider } from "@solana/wallet-adapter-react-ui";
 import { WalletSheetProvider } from "@/components/mobile-wallet-button";
 import { rpcEndpoint, type Network } from "@/lib/network";
-
-import "@solana/wallet-adapter-react-ui/styles.css";
 
 // The site runs on mainnet. For local testing without real SOL, set
 // NEXT_PUBLIC_NETWORK=devnet in .env.local — there is no user-facing toggle.
@@ -65,9 +62,7 @@ export function SolanaProviders({ children }: { children: ReactNode }) {
         {/* Empty wallets array: modern wallets (Phantom, Solflare, Backpack)
             and Android MWA self-register through the Wallet Standard. */}
         <WalletProvider wallets={[]} autoConnect>
-          <WalletModalProvider>
-            <WalletSheetProvider>{children}</WalletSheetProvider>
-          </WalletModalProvider>
+          <WalletSheetProvider>{children}</WalletSheetProvider>
         </WalletProvider>
       </ConnectionProvider>
     </NetworkContext.Provider>

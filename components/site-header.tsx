@@ -1,26 +1,9 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { MobileWalletButton } from "@/components/mobile-wallet-button";
-
-const WalletMultiButton = dynamic(
-  () =>
-    import("@solana/wallet-adapter-react-ui").then(
-      (m) => m.WalletMultiButton
-    ),
-  {
-    ssr: false,
-    loading: () => (
-      <div
-        className="h-9 w-[124px] rounded-[10px] bg-[#1a1e26] sm:h-[38px] sm:w-[144px]"
-        aria-hidden
-      />
-    ),
-  }
-);
 
 const BASE_FEE_SOL = Number(process.env.NEXT_PUBLIC_FEE_SOL ?? 0);
 const BASE_COST_SOL = +(0.02 + BASE_FEE_SOL).toFixed(2);
@@ -248,9 +231,7 @@ export function SiteHeader() {
           </nav>
 
           <div className="flex items-center gap-2">
-            <div className="site-wallet">
-              <MobileWalletButton fallback={<WalletMultiButton />} />
-            </div>
+            <MobileWalletButton />
             <button
               type="button"
               onClick={() => setMenuOpen((o) => !o)}
