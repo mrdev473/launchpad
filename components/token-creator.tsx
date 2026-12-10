@@ -86,8 +86,7 @@ function formatSol(val: number): string {
 
 export function TokenCreator() {
   const { connection } = useConnection();
-  const { publicKey, sendTransaction, signTransaction, connected } =
-    useWallet();
+  const { publicKey, sendTransaction, connected } = useWallet();
   const { needsWalletApp, setVisible: openWalletModal } = useConnectWallet();
   const { network } = useNetwork();
 
@@ -451,35 +450,17 @@ export function TokenCreator() {
       if (sim.value.err)
         throw new Error(explainSimulationError(sim.value.err, sim.value.logs));
 
-      let signature: string;
-      let rawTx: Buffer | null = null;
-      if (signTransaction) {
-        const signed = await signTransaction(transaction);
-        signed.partialSign(mintKeypair);
-        rawTx = signed.serialize();
-        signature = await connection.sendRawTransaction(rawTx);
-      } else {
-        signature = await sendTransaction(transaction, connection, {
-          signers: [mintKeypair],
-        });
-      }
+      // Delegate signing AND broadcasting to the wallet via signAndSendTransaction
+      // (Phantom's recommended flow — avoids dApp-side sendRawTransaction flags).
+      const signature = await sendTransaction(transaction, connection, {
+        signers: [mintKeypair],
+      });
 
       setPhase({ step: "confirming", signature });
-      const resend = rawTx
-        ? setInterval(() => {
-            connection
-              .sendRawTransaction(rawTx!, { skipPreflight: true })
-              .catch(() => {});
-          }, 2_000)
-        : null;
-      const result = await connection
-        .confirmTransaction(
-          { signature, blockhash, lastValidBlockHeight },
-          "confirmed"
-        )
-        .finally(() => {
-          if (resend) clearInterval(resend);
-        });
+      const result = await connection.confirmTransaction(
+        { signature, blockhash, lastValidBlockHeight },
+        "confirmed"
+      );
       if (result.value.err)
         throw new Error(explainTransactionFailure(result.value.err));
 
@@ -556,7 +537,6 @@ export function TokenCreator() {
     requiredSol,
     connection,
     sendTransaction,
-    signTransaction,
     network,
   ]);
 

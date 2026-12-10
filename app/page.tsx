@@ -46,6 +46,10 @@ const FAQS: [string, string][] = [
     "Never. The transaction is built in your browser and signed inside your own wallet. Your keys never leave your device, and 100% of the supply mints straight to you.",
   ],
   [
+    "Why do some wallets show a security warning?",
+    "Automated wallet scanners often flag newer Solana token-creation sites — especially platforms that include a Copy Coins inspiration feed — by default. CoinBlast uses zero custom smart contracts: every launch calls only Solana's official Token-2022 program (TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb) directly from your wallet. Always double-check the exact SOL amount and instructions in your wallet before approving.",
+  ],
+  [
     "What does “revoke mint authority” mean, and should I?",
     "Revoking mint authority permanently locks the supply — nobody (including you) can ever mint more. DEX screeners like DexScreener check for this before flagging a coin as safe, so for meme coins it's strongly recommended. Same idea for freeze (holder wallets can never be frozen) and update (metadata becomes immutable).",
   ],
