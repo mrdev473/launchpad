@@ -423,8 +423,9 @@ export function TokenCreator() {
       if (form.description.trim())
         additionalMetadata.unshift(["description", form.description.trim()]);
 
-      const { transaction, mintKeypair, mint } =
-        await buildCreateTokenTransaction(connection, {
+      const { transaction, mint } = await buildCreateTokenTransaction(
+        connection,
+        {
           payer: publicKey,
           name: form.name.trim(),
           symbol: form.symbol.trim().toUpperCase(),
@@ -439,7 +440,8 @@ export function TokenCreator() {
             FEE_WALLET && totalFeeSol > 0
               ? { recipient: new PublicKey(FEE_WALLET), sol: totalFeeSol }
               : undefined,
-        });
+        }
+      );
 
       const { blockhash, lastValidBlockHeight } =
         await connection.getLatestBlockhash();
@@ -450,11 +452,10 @@ export function TokenCreator() {
       if (sim.value.err)
         throw new Error(explainSimulationError(sim.value.err, sim.value.logs));
 
-      // Delegate signing AND broadcasting to the wallet via signAndSendTransaction
-      // (Phantom's recommended flow — avoids dApp-side sendRawTransaction flags).
-      const signature = await sendTransaction(transaction, connection, {
-        signers: [mintKeypair],
-      });
+      // 100% unsigned transaction handed straight to Phantom/wallet
+      // signAndSendTransaction — no extra signers / partialSign, leaving room
+      // for Phantom's Lighthouse security guard instructions.
+      const signature = await sendTransaction(transaction, connection);
 
       setPhase({ step: "confirming", signature });
       const result = await connection.confirmTransaction(

@@ -1,7 +1,6 @@
 import {
   ComputeBudgetProgram,
   Connection,
-  Keypair,
   PublicKey,
   SystemProgram,
   Transaction,
@@ -54,29 +53,49 @@ export interface CreateTokenParams {
 }
 
 export interface CreateTokenResult {
+  /** 100% unsigned transaction — only the payer wallet signs (no extra keypair). */
   transaction: Transaction;
-  mintKeypair: Keypair;
   mint: PublicKey;
   tokenAccount: PublicKey;
 }
 
 /**
- * Builds a single transaction that creates a Token-2022 mint with on-chain
- * metadata, mints the full supply to the payer, and optionally revokes the
- * mint authority. The caller signs with the payer wallet plus mintKeypair.
+ * Reserve ~270 bytes under Solana's 1,232-byte packet limit so wallets like
+ * Phantom can inject Lighthouse security guard instructions before signing.
+ */
+const TX_SIZE_LIMIT = 960;
+
+/**
+ * Generates a unique <=32-byte ASCII seed for SystemProgram.createAccountWithSeed.
+ * Works identically in browser and Node 20+.
+ */
+function randomMintSeed(): string {
+  const bytes = new Uint8Array(11);
+  globalThis.crypto.getRandomValues(bytes);
+  let hex = "";
+  for (const b of bytes) hex += b.toString(16).padStart(2, "0");
+  return `cb${hex}`; // 24 ASCII bytes (<= 32-byte Solana seed limit)
+}
+
+/**
+ * Builds a single, 100% unsigned transaction that creates a Token-2022 mint
+ * via `SystemProgram.createAccountWithSeed` (so the user's wallet is the sole
+ * signer — no partialSign needed, full Phantom Lighthouse compatibility),
+ * mints the full supply to the payer, and optionally revokes authorities.
  */
 export async function buildCreateTokenTransaction(
   connection: Connection,
   params: CreateTokenParams
 ): Promise<CreateTokenResult> {
-  // Solana caps a transaction at 1232 bytes, and the on-chain metadata copy
-  // of a long description can exceed it. The full description always lives
-  // in the off-chain metadata JSON (what wallets and DexScreener read), so
-  // shorten only the on-chain copy until the transaction fits.
+  // Keep a fixed seed across size-trimming attempts so the derived mint stays
+  // stable within one build call.
+  const seed = randomMintSeed();
+
   let current = params;
   for (let attempt = 0; attempt < 8; attempt++) {
-    const result = await buildOnce(connection, current);
-    const overflow = measureSize(result.transaction, params.payer) - TX_SIZE_LIMIT;
+    const result = await buildOnce(connection, current, seed);
+    const overflow =
+      measureSize(result.transaction, params.payer) - TX_SIZE_LIMIT;
     if (overflow <= 0) return result;
     const meta = current.additionalMetadata ?? [];
     if (meta.length === 0) return result;
@@ -95,19 +114,17 @@ export async function buildCreateTokenTransaction(
       current = { ...current, additionalMetadata: meta.slice(0, -1) };
     }
   }
-  return buildOnce(connection, current);
+  return buildOnce(connection, current, seed);
 }
 
-const TX_SIZE_LIMIT = 1232;
-
-/** Serialized size with both signatures (payer + mint keypair). */
+/** Serialized size with the single payer signature. */
 function measureSize(tx: Transaction, payer: PublicKey): number {
   const { feePayer, recentBlockhash } = tx;
   tx.feePayer = feePayer ?? payer;
   tx.recentBlockhash = recentBlockhash ?? "11111111111111111111111111111111";
   try {
-    // 1 byte signature count + 2 × 64-byte signatures + the message.
-    return 1 + 2 * 64 + tx.serializeMessage().length;
+    // 1 byte signature count + 1 × 64-byte payer signature + the message.
+    return 1 + 64 + tx.serializeMessage().length;
   } finally {
     tx.feePayer = feePayer;
     tx.recentBlockhash = recentBlockhash;
@@ -116,7 +133,8 @@ function measureSize(tx: Transaction, payer: PublicKey): number {
 
 async function buildOnce(
   connection: Connection,
-  params: CreateTokenParams
+  params: CreateTokenParams,
+  seed: string
 ): Promise<CreateTokenResult> {
   const {
     payer,
@@ -132,8 +150,13 @@ async function buildOnce(
     fee,
   } = params;
 
-  const mintKeypair = Keypair.generate();
-  const mint = mintKeypair.publicKey;
+  // Deterministic mint address derived from (payer, seed, TOKEN_2022_PROGRAM_ID):
+  // payer is the ONLY signer required for createAccountWithSeed.
+  const mint = await PublicKey.createWithSeed(
+    payer,
+    seed,
+    TOKEN_2022_PROGRAM_ID
+  );
 
   const metadata: TokenMetadata = {
     mint,
@@ -149,7 +172,8 @@ async function buildOnce(
   // (legacy Multisig::LEN) by 2 bytes to keep account types unambiguous, so
   // rent must be funded for the padded size or the transaction fails.
   if (accountLen === 355) accountLen += 2;
-  const lamports = await connection.getMinimumBalanceForRentExemption(accountLen);
+  const lamports =
+    await connection.getMinimumBalanceForRentExemption(accountLen);
 
   const tokenAccount = getAssociatedTokenAddressSync(
     mint,
@@ -161,9 +185,10 @@ async function buildOnce(
 
   const tx = new Transaction();
 
-  // Priority fee so the launch lands even when Solana is congested.
-  // ~45k CU used by a full launch (metadata + all revokes + fee).
-  const budget = await priorityFee(connection, 100_000);
+  // Priority fee + generous 200k CU ceiling so wallets like Phantom have plenty
+  // of compute headroom to append Lighthouse guard instructions (~45k CU used
+  // by the launch itself).
+  const budget = await priorityFee(connection, 200_000);
   tx.add(
     ComputeBudgetProgram.setComputeUnitLimit({ units: budget.units }),
     ComputeBudgetProgram.setComputeUnitPrice({
@@ -172,8 +197,10 @@ async function buildOnce(
   );
 
   tx.add(
-    SystemProgram.createAccount({
+    SystemProgram.createAccountWithSeed({
       fromPubkey: payer,
+      basePubkey: payer,
+      seed,
       newAccountPubkey: mint,
       space: mintLen,
       lamports,
@@ -273,5 +300,5 @@ async function buildOnce(
     );
   }
 
-  return { transaction: tx, mintKeypair, mint, tokenAccount };
+  return { transaction: tx, mint, tokenAccount };
 }

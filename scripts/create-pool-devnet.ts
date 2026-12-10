@@ -60,7 +60,7 @@ async function main() {
   }
 
   // ——— 1. Create the token exactly as the site does ———
-  const { transaction, mintKeypair, mint } = await buildCreateTokenTransaction(
+  const { transaction, mint } = await buildCreateTokenTransaction(
     connection,
     {
       payer: payer.publicKey,
@@ -78,7 +78,7 @@ async function main() {
   const tokenSig = await sendAndConfirmTransaction(
     connection,
     transaction,
-    [payer, mintKeypair],
+    [payer],
     { commitment: "confirmed" }
   );
   console.log(`Token:  ${mint.toBase58()} (${tokenSig.slice(0, 8)}…)`);

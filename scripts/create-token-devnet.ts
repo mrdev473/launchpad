@@ -51,7 +51,7 @@ async function main() {
     console.log(`Balance after airdrop: ${balance / LAMPORTS_PER_SOL} SOL`);
   }
 
-  const { transaction, mintKeypair, mint, tokenAccount } =
+  const { transaction, mint, tokenAccount } =
     await buildCreateTokenTransaction(connection, {
       payer: payer.publicKey,
       name: "Devnet Test Doge",
@@ -72,7 +72,7 @@ async function main() {
   const signature = await sendAndConfirmTransaction(
     connection,
     transaction,
-    [payer, mintKeypair],
+    [payer],
     { commitment: "confirmed" }
   );
   console.log(`Tx:     ${signature}`);
