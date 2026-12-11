@@ -13,6 +13,7 @@ import { LogoutButton } from "@/components/admin/logout-button";
 import { LiveTile } from "@/components/admin/live-tile";
 import { ReportList } from "@/components/admin/report-list";
 import { TrafficChart, type ChartDay } from "@/components/admin/traffic-chart";
+import { DemoSimPanel } from "@/components/admin/demo-sim-panel";
 
 export const metadata: Metadata = {
   title: "Admin — CoinBlast",
@@ -304,6 +305,12 @@ export default async function AdminPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            href="/admin/demo"
+            className="btn-subtle h-9 px-3.5 text-xs"
+          >
+            Demo 2.0 →
+          </Link>
           <LiveTile initial={liveNow} />
           <LogoutButton />
         </div>
@@ -404,6 +411,9 @@ export default async function AdminPage() {
           </div>
         </a>
       </div>
+
+      {/* ——— Presentation Mode · CoinBlast 2.0 Simulation Studio ——— */}
+      <DemoSimPanel />
 
       {/* ——— Full-width Interactive Traffic & Launches Chart ——— */}
       <TrafficChart days={chart30d} />

@@ -157,6 +157,28 @@ function NavBadge({ badge }: { badge: NonNullable<NavItem["badge"]> }) {
 export function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
   const pathname = usePathname();
+  const inAdminDemo = pathname.startsWith("/admin/demo");
+
+  const homeHref = inAdminDemo ? "/admin/demo" : "/";
+  const navItems = inAdminDemo
+    ? NAV_ITEMS.map((item) => {
+        if (item.href === "/") {
+          return {
+            ...item,
+            href: "/admin/demo",
+            match: (p: string) => p === "/admin/demo",
+          };
+        }
+        if (item.href === "/liquidity") {
+          return {
+            ...item,
+            href: "/admin/demo/liquidity",
+            match: (p: string) => p.startsWith("/admin/demo/liquidity"),
+          };
+        }
+        return item;
+      })
+    : NAV_ITEMS;
 
   const [menuPath, setMenuPath] = useState(pathname);
   if (menuPath !== pathname) {
@@ -196,7 +218,7 @@ export function SiteHeader() {
 
       <div className="border-b border-white/[0.07] bg-[#0b0d11]/95 backdrop-blur-md">
         <div className="mx-auto flex h-15 max-w-6xl items-center justify-between gap-3 px-4 sm:h-16 sm:px-6">
-          <Link href="/" className="flex shrink-0 items-center gap-2.5">
+          <Link href={homeHref} className="flex shrink-0 items-center gap-2.5">
             <BrandMark className="size-8" />
             <span className="text-[17px] font-bold tracking-tight text-zinc-100">
               Coin<span className="text-accent">Blast</span>
@@ -207,7 +229,7 @@ export function SiteHeader() {
             aria-label="Primary"
             className="hidden items-center gap-1 md:flex"
           >
-            {NAV_ITEMS.map((item) => {
+            {navItems.map((item) => {
               const active = item.match(pathname);
               return (
                 <Link
@@ -265,7 +287,7 @@ export function SiteHeader() {
           className="h-[calc(100dvh-5.5rem)] overflow-y-auto border-t border-white/[0.07] bg-[#0b0d11] px-4 pb-10 pt-4 md:hidden"
         >
           <ul className="grid gap-1.5">
-            {NAV_ITEMS.map((item) => {
+            {navItems.map((item) => {
               const active = item.match(pathname);
               return (
                 <li key={item.href}>

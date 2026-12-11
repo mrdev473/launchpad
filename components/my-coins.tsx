@@ -31,7 +31,11 @@ interface OwnedCoin {
  * browser (localStorage) and launches recorded for the connected wallet
  * (verified on-chain by the API). One section, deduped by mint.
  */
-export function MyCoins() {
+export function MyCoins({
+  liquidityHrefBase = "/liquidity",
+}: {
+  liquidityHrefBase?: string;
+} = {}) {
   const { network } = useNetwork();
   const { publicKey } = useWallet();
   const [local, setLocal] = useState<MyToken[]>([]);
@@ -181,13 +185,13 @@ export function MyCoins() {
               </a>
               <Link
                 className="btn-secondary px-3 py-1.5 text-xs"
-                href={`/liquidity?mint=${t.mint}`}
+                href={`${liquidityHrefBase}?mint=${t.mint}`}
               >
                 Create pool
               </Link>
               <Link
                 className="btn-secondary px-3 py-1.5 text-xs"
-                href={`/liquidity?tab=withdraw&mint=${t.mint}`}
+                href={`${liquidityHrefBase}?tab=withdraw&mint=${t.mint}`}
               >
                 Withdraw liquidity
               </Link>

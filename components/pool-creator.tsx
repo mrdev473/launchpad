@@ -36,7 +36,15 @@ interface PoolDraft {
   solAmount: string;
 }
 
-export function PoolCreator() {
+interface PoolCreatorProps {
+  onPoolCreated?: (info: { mint: string; poolId: string; txId: string }) => void;
+  onOpenWithdraw?: (mint: string) => void;
+}
+
+export function PoolCreator({
+  onPoolCreated,
+  onOpenWithdraw,
+}: PoolCreatorProps = {}) {
   const { connection } = useConnection();
   const { publicKey, sendTransaction, connected } = useWallet();
   const { setVisible: openWalletModal } = useConnectWallet();
@@ -298,6 +306,11 @@ export function PoolCreator() {
       // Pool is live: drop the draft immediately so a refresh can't restore
       // the form for an already-created pool.
       clearDraft(DRAFT_KEY);
+      onPoolCreated?.({
+        mint: mintInput.trim(),
+        poolId: result.poolId,
+        txId: result.txId,
+      });
       setPhase({ step: "done", poolId: result.poolId, txId: result.txId });
       const confetti = (await import("canvas-confetti")).default;
       confetti({ particleCount: 160, spread: 75, origin: { y: 0.6 } });
@@ -320,6 +333,7 @@ export function PoolCreator() {
     connection,
     network,
     mintInput,
+    onPoolCreated,
   ]);
 
   if (phase.step === "done") {
@@ -362,6 +376,15 @@ export function PoolCreator() {
           >
             Transaction ↗
           </a>
+          {onOpenWithdraw && (
+            <button
+              type="button"
+              onClick={() => onOpenWithdraw(mintInput.trim())}
+              className="btn-subtle px-4 py-2.5 text-sm"
+            >
+              Manage / Withdraw →
+            </button>
+          )}
         </div>
       </div>
     );

@@ -84,7 +84,11 @@ function formatSol(val: number): string {
   return Number(val.toFixed(4)).toString();
 }
 
-export function TokenCreator() {
+export function TokenCreator({
+  liquidityHrefBase = "/liquidity",
+}: {
+  liquidityHrefBase?: string;
+} = {}) {
   const { connection } = useConnection();
   const { publicKey, sendTransaction, connected } = useWallet();
   const { needsWalletApp, setVisible: openWalletModal } = useConnectWallet();
@@ -560,6 +564,7 @@ export function TokenCreator() {
         symbol={form.symbol}
         logoPreview={logoPreview}
         network={network}
+        liquidityHrefBase={liquidityHrefBase}
         onReset={() => {
           setForm(INITIAL_FORM);
           setCopiedFrom(null);
@@ -1431,6 +1436,7 @@ function SuccessCard({
   symbol,
   logoPreview,
   network,
+  liquidityHrefBase,
   onReset,
 }: {
   mint: string;
@@ -1439,6 +1445,7 @@ function SuccessCard({
   symbol: string;
   logoPreview: string | null;
   network: "devnet" | "mainnet-beta";
+  liquidityHrefBase: string;
   onReset: () => void;
 }) {
   const [copied, setCopied] = useState(false);
@@ -1489,7 +1496,7 @@ function SuccessCard({
         </p>
         <Link
           className="btn-primary mt-3 h-11 w-full text-sm"
-          href={`/liquidity?mint=${mint}`}
+          href={`${liquidityHrefBase}?mint=${mint}`}
         >
           Create Raydium Liquidity Pool →
         </Link>
